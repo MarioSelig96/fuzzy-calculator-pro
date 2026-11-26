@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#161e27">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fuzzy Calculator Pro">
+<title>Fuzzy Calculator Pro – Schwarte-Rechner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png?v=4" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png?v=4">
+<style>
+  :root {
+    color-scheme: dark;
+    /* Design „Slate Steel“ – Akzent #0069B3 */
+    --bg: #1c2530; --card: #26313d; --card-b: rgba(255,255,255,.07);
+    --text: #eef2f6; --muted: #a3afbb; --dim: #76838f;
+    --accent: #4aa3e8; --accent2: #0069B3; --ok: #4cd39b; --warn: #ff6b81;
+    --input: #1f2832; --input-b: rgba(255,255,255,.12);
+    --glow: 0 0 0 1px #0069B3, 0 0 0 4px rgba(0,105,179,.25);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
+  body {
+    margin: 0; color: var(--text); min-height: 100vh;
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 0 0 calc(env(safe-area-inset-bottom) + 28px);
+  }
+  /* Fixierter Hintergrund als eigene GPU-Ebene: wird beim Scrollen nicht neu gezeichnet */
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    transform: translateZ(0); will-change: transform;
+    background: var(--bg);
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+    background: rgba(22,30,39,.97); border-bottom: 1px solid var(--card-b);
+    transform: translateZ(0);
+  }
+  header img { width: 36px; height: 36px; border-radius: 10px; }
+  header .t { flex: 1; line-height: 1.15; }
+  header h1 { font-size: 1.08rem; margin: 0; font-weight: 650; letter-spacing: .02em; }
+  header .t span { font-size: .72rem; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+  header button {
+    background: transparent; color: var(--muted); border: 1px solid var(--input-b);
+    border-radius: 10px; padding: 8px 12px; font-size: .85rem; font-family: inherit;
+  }
+  header .pbtn { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; color: var(--accent); border-color: rgba(74,163,232,.30); }
+  header .pbtn img { width: 26px; height: 26px; border-radius: 7px; box-shadow: none; }
+  header .pbtn:active { color: var(--accent); border-color: var(--accent); }
+  @media (max-width: 400px) { header .t span { display: none; } header button { padding-left: 9px; padding-right: 9px; } header .pbtn { padding: 4px 8px 4px 4px; } }
+  header button:active { color: var(--warn); border-color: var(--warn); }
+  main { max-width: 640px; margin: 0 auto; padding: 14px 12px; }
+  section {
+    position: relative; background: var(--card); border: 1px solid var(--card-b);
+    border-radius: 16px; padding: 16px 14px; margin-bottom: 12px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+  h2 {
+    font-size: .74rem; margin: 0 0 12px; color: var(--accent); font-weight: 600;
+    text-transform: uppercase; letter-spacing: .16em; display: flex; align-items: center; gap: 8px;
+  }
+  h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); }
+  h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.10), transparent); }
+  label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 4px; }
+  input {
+    width: 100%; font-family: inherit; font-size: 1.08rem; font-weight: 500; padding: 11px 12px; border-radius: 10px;
+    border: 1px solid var(--input-b); background: var(--input); color: var(--text);
+    font-variant-numeric: tabular-nums; transition: border-color .15s, box-shadow .15s;
+  }
+  input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; }
+  input:focus { outline: none; border-color: transparent; box-shadow: var(--glow); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row { display: grid; grid-template-columns: 28px 1fr 1fr 30px; gap: 8px; align-items: end; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.06); }
+  .row:first-of-type { border-top: 0; padding-top: 0; }
+  .row .nr {
+    font: 600 .75rem/1 ui-monospace, "SF Mono", Menlo, monospace; color: var(--accent);
+    height: 28px; width: 28px; margin-bottom: 9px; border-radius: 8px; display: grid; place-items: center;
+    border: 1px solid rgba(74,163,232,.22); background: rgba(74,163,232,.05);
+  }
+  .row .res { grid-column: 2 / 4; font-size: .85rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .row .res:empty { display: none; }
+  .row .del {
+    height: 30px; width: 30px; margin-bottom: 8px; border-radius: 8px; border: 1px solid var(--input-b);
+    background: transparent; color: var(--dim); font-size: 1.1rem; line-height: 1; padding: 0; font-family: inherit;
+  }
+  .row .del:active { color: var(--warn); border-color: var(--warn); }
+  .add {
+    width: 100%; margin-top: 8px; padding: 10px; border-radius: 10px; font: inherit; font-size: .88rem;
+    color: var(--accent); background: rgba(74,163,232,.04); border: 1px dashed rgba(74,163,232,.30);
+  }
+  .add:active { background: rgba(74,163,232,.12); }
+  .row .res b { color: var(--text); font-variant-numeric: tabular-nums; }
+  .unit { font-size: .75rem; color: var(--dim); }
+  .total { text-align: center; padding: 22px 16px 20px; overflow: hidden;
+    background: var(--card); border-color: rgba(0,105,179,.45); }
+  .total h2 { justify-content: center; }
+  .total h2::after { display: none; }
+  .total .big {
+    font-size: 2.8rem; font-weight: 750; line-height: 1.05; letter-spacing: -.01em; font-variant-numeric: tabular-nums;
+    background: linear-gradient(180deg, #ffffff, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .bigwrap { position: relative; display: flex; justify-content: center; align-items: baseline; gap: 10px; }
+  .total .big.fixed { -webkit-background-clip: initial; background: none; color: #ffffff; text-shadow: none; }
+  .bigu { font-size: 2.8rem; font-weight: 750; line-height: 1.1; color: #ffffff; text-shadow: none; }
+  .stepper { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center; }
+  .stepper input { text-align: center; font-size: 1.3rem; font-weight: 650; }
+  .stepper button { height: 46px; border-radius: 10px; border: 1px solid rgba(74,163,232,.35); background: rgba(74,163,232,.06);
+    color: var(--accent); font-size: 1.5rem; line-height: 1; padding: 0; font-family: inherit; }
+  .stepper button:active { background: rgba(74,163,232,.18); }
+  .chips { display: flex; gap: 6px; margin-top: 8px; }
+  .chips button { flex: 1; padding: 7px 0; border-radius: 8px; border: 1px solid var(--input-b); background: transparent; color: var(--muted); font: inherit; font-size: .82rem; }
+  .chips button:active { color: var(--accent); border-color: var(--accent); }
+  .lim { color: var(--accent); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; margin-left: 4px; }
+  .actbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px auto 0; max-width: 230px; }
+  .actbtn { padding: 0; border: 0; border-radius: 8px; background: #26313d; overflow: hidden; aspect-ratio: 16 / 9;
+    box-shadow: 0 2px 8px rgba(0,0,0,.35); transition: transform .08s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
+  .actbtn img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .actbtn:active { transform: scale(.96); }
+  .total .sub { color: var(--muted); font-size: .88rem; margin-top: 6px; }
+  .gauge { margin: 16px auto 0; max-width: 360px; display: none; }
+  .gauge.on { display: block; }
+  .gauge .bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.10); overflow: hidden; }
+  .gauge .fill { height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--accent2), var(--accent));
+    transition: width .35s ease; }
+  .gauge.over .fill { background: linear-gradient(90deg, #e0455c, var(--warn)); box-shadow: 0 0 12px rgba(255,107,129,.6); }
+  .gauge .bar { position: relative; overflow: visible; }
+  .gauge .fill { border-radius: 99px; }
+  .gauge .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #ffd27a; border-radius: 1px; box-shadow: 0 0 6px rgba(255,210,122,.8); }
+  .gauge.stage2 .fill { background: linear-gradient(90deg, var(--accent), #ffd27a); box-shadow: 0 0 12px rgba(255,210,122,.6); }
+  .lim.l2 { color: #ffd27a; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin-top: 12px; border: 1px solid rgba(74,163,232,.30); border-radius: 10px; overflow: hidden; }
+  .seg button { padding: 10px 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .9rem; }
+  .seg button + button { border-left: 1px solid rgba(74,163,232,.30); }
+  .seg button.on { background: rgba(74,163,232,.14); color: var(--accent); font-weight: 600; }
+  input.pv { width: 92px; padding: 6px 8px; font-size: 1rem; font-weight: 600; text-align: right; display: inline-block; }
+  input.pv.pinned { border-color: rgba(74,163,232,.55); background: rgba(74,163,232,.08); }
+  .lim.l3 { color: var(--warn); }
+  .gauge .lbl { display: flex; justify-content: space-between; font-size: .72rem; color: var(--dim); margin-top: 6px; letter-spacing: .06em; text-transform: uppercase; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  td { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.07); color: var(--muted); }
+  td b { color: var(--text); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td:last-child { text-align: right; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; padding-left: 10px; }
+  .ok { color: var(--ok) !important; font-weight: 700; }
+  .warn { color: var(--warn) !important; font-weight: 700; }
+  .hint { font-size: .78rem; color: var(--dim); margin: 10px 0 0; }
+  .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; padding: 2px; text-decoration: underline; cursor: pointer; }
+  select {
+    width: 100%; font-family: inherit; font-size: 1.08rem; padding: 11px 12px; border-radius: 10px;
+    border: 1px solid var(--input-b); background: var(--input); color: var(--text);
+  }
+  select option { background: #26313d; }
+  .dlg { position: fixed; inset: 0; z-index: 20; display: none; align-items: flex-end; justify-content: center;
+    padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px); background: rgba(10,14,19,.72); }
+  .dlg.on { display: flex; }
+  .dlg.setup { background: var(--bg); align-items: center; }
+  .dlg.setup #parClose { display: none; }
+  .par-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .par-head img { width: 56px; height: 56px; border-radius: 14px; box-shadow: none; }
+  .par-head h2 { margin: 0 0 2px; }
+  .par-head h2::after { display: none; }
+  .par-head p { margin: 0; font-size: .85rem; color: var(--muted); }
+  .dlg-card { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: #26313d;
+    border: 1px solid rgba(74,163,232,.22); border-radius: 18px; padding: 18px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
+  .dlg-actions { display: flex; gap: 10px; margin-top: 16px; }
+  .btn { flex: 1; padding: 12px; border-radius: 10px; font: inherit; font-size: .95rem; border: 1px solid var(--input-b); background: transparent; color: var(--muted); }
+  .btn.primary { background: var(--accent2); color: #ffffff; border: 0; font-weight: 650; }
+  .btn:disabled { opacity: .35; }
+  .formula { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .78rem; color: var(--accent);
+    background: var(--input); border: 1px solid var(--input-b); padding: 10px; border-radius: 10px; overflow-x: auto; white-space: nowrap; }
+  /* Klebestellen-Bot */
+  .abicon { width: 56px; height: 56px; border-radius: 14px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(145deg, #2f4a63, #0069B3); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+  .abicon svg { width: 36px; height: 36px; }
+  .abopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-top: 12px; }
+  .abopts button { padding: 9px 8px; border-radius: 10px; border: 1px solid var(--input-b); background: transparent;
+    color: var(--muted); font: inherit; font-size: .82rem; line-height: 1.3; text-align: left; }
+  .abopts button b { display: block; color: var(--text); font-size: .95rem; }
+  .pmmode { grid-template-columns: 1fr 1fr; margin-top: 4px; }
+  .pmhead { margin: 14px 0 4px; font-size: .9rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .pmhead b { color: var(--accent); }
+  .pmhead .pmrest { margin-left: auto; color: var(--text); font-weight: 600; }
+  .abopts button.on { border-color: rgba(74,163,232,.6); background: rgba(74,163,232,.12); color: var(--accent); }
+  .abopts button.on b { color: var(--accent); }
+  .abh { font-size: .74rem; color: var(--accent); text-transform: uppercase; letter-spacing: .14em; margin: 16px 0 4px; font-weight: 600; }
+  #abRows .row { grid-template-columns: 28px 1fr 1fr 30px; }
+  details.adv { margin-top: 10px; border: 1px solid var(--input-b); border-radius: 10px; padding: 0 12px; }
+  details.adv summary { padding: 10px 0; color: var(--muted); font-size: .88rem; cursor: pointer; }
+  details.adv[open] { padding-bottom: 12px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .aibox { margin-top: 18px; border: 1px solid rgba(74,163,232,.30); border-radius: 12px; padding: 12px; background: rgba(74,163,232,.04); }
+  .aibox .aih { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+  .aibox .aih b { color: var(--accent); letter-spacing: .04em; }
+  .aibox .aiquota { margin: 8px 0 0; font-size: .82rem; color: var(--ok); line-height: 1.4; }
+  .aibox .aiquota.off { color: var(--muted); }
+  .aibox .aiquota b { font-variant-numeric: tabular-nums; }
+  .aibox .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-size: .82rem; padding: 4px; text-decoration: underline; }
+  .aibtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .aibtns .btn, .aibox .btn { padding: 10px 8px; font-size: .88rem; }
+  .aibox textarea { width: 100%; min-height: 92px; margin-top: 10px; font: inherit; font-size: .95rem; padding: 10px; border-radius: 10px;
+    border: 1px solid var(--input-b); background: var(--input); color: var(--text); resize: vertical; }
+  .aibox textarea:focus { outline: none; border-color: transparent; box-shadow: var(--glow); }
+  .airesult { margin-top: 10px; font-size: .92rem; line-height: 1.5; white-space: pre-wrap; color: var(--text); }
+  .airesult.err { color: var(--warn); }
+  .airesult.busy { color: var(--muted); }
+  td .sm { display: block; font-size: .8rem; color: var(--dim); font-weight: 400; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.png?v=4" alt="">
+  <div class="t"><h1>Fuzzy Calculator Pro</h1><span>Schwarte-Rechner</span></div>
+  <button id="paramBtn" class="pbtn" type="button"><img src="params.png" alt="">Parameter</button>
+  <button id="clearRows" type="button">Zeilen leeren</button>
+</header>
+
+<main>
+
+  <section>
+    <h2>Stangen</h2>
+    <div id="rows"></div>
+  </section>
+
+  <section>
+    <h2>Ausschuss im Tambour</h2>
+    <div id="ausRows"></div>
+    <p class="hint">Schwarte gemessen vom Eisen nach außen. Das Papier in diesen Bereichen fällt weg, der Tambour muss um diese Papiermenge größer gewickelt werden.</p>
+    <h2 style="margin-top:18px">Klebestelle</h2>
+    <div id="klebRows"></div>
+  </section>
+
+  <section class="total">
+    <h2>Benötigte Tambourschwarte</h2>
+    <div class="bigwrap">
+      <div class="big fixed" id="totalBig">–</div>
+    </div>
+    <div class="actbtns">
+      <button id="scaleBtn" class="actbtn" type="button" aria-label="Increase / Decrease – Schwarte erhöhen / verringern"><img src="btn-incdec.jpg?v=4" alt=""></button>
+      <button id="optBtn" class="actbtn" type="button" aria-label="Optimize – Optimal-Einstellung"><img src="btn-optimize.jpg?v=4" alt=""></button>
+    </div>
+    <div class="sub" id="totalSub"></div>
+    <div class="gauge" id="gauge">
+      <div class="bar"><div class="fill" id="gaugeFill"></div></div>
+      <div class="lbl"><span>Auslastung Max.-Tambour</span><span id="gaugePct"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Klebestellen-Bot</h2>
+    <p class="hint" style="margin:0 0 10px">Mehrere Abriss-Tamboure eingeben: Der Bot rechnet aus, was zusammengeklebt wird, damit möglichst wenige Klebestellen und wenig Rest übrig bleiben.</p>
+    <button class="btn primary" id="abBtn" type="button" style="width:100%">Klebestellen-Bot öffnen</button>
+  </section>
+
+
+  <section>
+    <h2>Formel</h2>
+    <div class="formula">Schwarte = (√(Σ Stangen·(RoDu² − Hülse²) + Kern²) − Kern) / 2 · Faktor</div>
+    <p class="hint">Ausschuss / Klebestelle: Die Papierfläche jedes Rings zwischen „Von“ und „Bis“ ((Kern+2·Bis)² − (Kern+2·Von)²) wird zur benötigten Tambourfläche addiert.</p>
+  </section>
+
+  <section>
+    <h2>Zugabe Hülsenbreite</h2>
+    <div class="grid2">
+      <div><label for="hbreite">Hülsenbreite (cm)</label><input id="hbreite" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="promille">Zugabe (‰)</label><input id="promille" type="number" inputmode="decimal" step="any" min="0"></div>
+    </div>
+    <table id="zugabe" style="margin-top:10px"></table>
+    <p class="hint">Zugabe = Hülsenbreite × Promille / 1000 (z. B. 140 cm × 2,0 ‰ = 2,8 mm → 140,28 cm).</p>
+  </section>
+</main>
+
+<div class="dlg" id="parDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="parTitle">
+    <div class="par-head">
+      <img src="params.png" alt="">
+      <div><h2 id="parTitle">Parameter</h2><p id="parSub">Maschinen- und Rechenwerte</p></div>
+    </div>
+    <div class="grid2">
+      <div><label for="huelse">Hülsendurchmesser <span class="unit u"></span></label><input id="huelse" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="kern">Eisendurchmesser <span class="unit u"></span></label><input id="kern" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="faktor">Korrekturfaktor</label><input id="faktor" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="tambMax">Max. Tambourdurchmesser <span class="unit u"></span></label><input id="tambMax" type="number" inputmode="decimal" step="any"></div>
+      <div><label for="einheit">Einheit (nur Anzeige)</label><input id="einheit" type="text" maxlength="5"></div>
+    </div>
+    <p class="hint" id="parHint">Alle Werte bleiben auf dem Handy gespeichert.</p>
+    <div class="dlg-actions">
+      <button class="btn" id="parClose" type="button">Schließen</button>
+      <button class="btn primary" id="parSave" type="button">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="scDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="scTitle">
+    <div class="par-head">
+      <img src="scale.png" alt="">
+      <div><h2 id="scTitle">Schwarte ändern</h2><p>Durchmesser im gleichen Verhältnis, innerhalb der Soll-Grenzen</p></div>
+    </div>
+    <label for="sT">Neue Tambourschwarte <span class="unit u"></span> <span class="unit" id="sCur"></span></label>
+    <div class="stepper">
+      <button type="button" data-st="-1" aria-label="weniger">−</button>
+      <input id="sT" type="number" inputmode="decimal" step="any" min="0">
+      <button type="button" data-st="1" aria-label="mehr">+</button>
+    </div>
+    <div class="chips">
+      <button type="button" data-ch="-1">−1</button><button type="button" data-ch="-0.1">−0,1</button>
+      <button type="button" data-ch="0.1">+0,1</button><button type="button" data-ch="1">+1</button>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div><label for="sD">Soll-Ø Stangen <span class="unit u"></span></label><input id="sD" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label>Erlaubt <span class="unit u"></span></label><input id="sLim" type="text" readonly tabindex="-1" style="color:var(--muted)"></div>
+    </div>
+    <div class="seg">
+      <button type="button" data-mode="prop">Proportional</button>
+      <button type="button" data-mode="balance">⚖ Balance</button>
+    </div>
+    <div class="gauge" id="sGauge" style="margin:14px 0 4px;max-width:none">
+      <div class="bar"><div class="fill" id="sFill"></div><div class="tick" id="sTick"></div></div>
+      <div class="lbl"><span>Soll-Bereich · min → +3 mm | +5 mm</span><span id="sPct"></span></div>
+    </div>
+    <p class="hint" id="sInfo"></p>
+    <table id="sRes" style="margin-top:8px"></table>
+    <div class="dlg-actions">
+      <button class="btn" id="sCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="sApply" type="button" disabled>Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="optDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="optTitle">
+    <div class="par-head">
+      <img src="optimal.png" alt="">
+      <div><h2 id="optTitle">Optimal-Einstellung</h2><p>Letzte Stange möglichst nah am Soll</p></div>
+    </div>
+    <div class="grid2">
+      <div><label for="oT">Tambourschwarte <span class="unit u"></span></label><input id="oT" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="oD">Soll-Ø letzte Stange <span class="unit u"></span></label><input id="oD" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="oR">Stangen runden auf <span class="unit u"></span></label>
+        <select id="oR"><option value="0.1">0,1</option><option value="0.5">0,5</option><option value="1">1</option></select></div>
+    </div>
+    <p class="hint" id="oInfo"></p>
+    <table id="oRes" style="margin-top:8px"></table>
+    <div class="dlg-actions">
+      <button class="btn" id="oCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="oApply" type="button" disabled>Übernehmen</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="abDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="abTitle">
+    <div class="par-head">
+      <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><circle cx="11" cy="18" r="8"/><circle cx="11" cy="18" r="2.5"/><circle cx="26" cy="18" r="6"/><circle cx="26" cy="18" r="2"/><path d="M11 10h15" stroke-dasharray="2 2.5"/><path d="M11 26h15"/></svg></div>
+      <div><h2 id="abTitle">Klebestellen-Bot</h2><p>Wenigste Klebestellen · geringster Rest</p></div>
+    </div>
+    <div class="grid2">
+      <div><label for="abSoll">Soll-Ø Stangen <span class="unit u"></span></label><input id="abSoll" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label>Erlaubt <span class="unit u"></span></label><input id="abLim" type="text" readonly tabindex="-1" style="color:var(--muted)"></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="abG0">Klebegrenze ohne Ausschuss <span class="unit u"></span></label><input id="abG0" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="abGA">Klebegrenze mit Ausschuss <span class="unit u"></span></label><input id="abGA" type="number" inputmode="decimal" step="any" min="0"></div>
+    </div>
+    <details class="adv" id="abAdv">
+      <summary>Erweiterte Regeln</summary>
+      <div class="grid2">
+        <div><label for="abOver">Übermaß max. (mm)</label><input id="abOver" type="number" inputmode="decimal" step="any" min="0" max="5"></div>
+        <div><label for="abUnder">Untermaß max. (cm)</label><input id="abUnder" type="number" inputmode="decimal" step="any" min="0" max="5"></div>
+        <div><label for="abWorth">Klebestelle lohnt ab (%)</label><input id="abWorth" type="number" inputmode="decimal" step="any" min="0"></div>
+        <div><label for="abMaxK">Max. Klebestellen je Stange</label><input id="abMaxK" type="number" inputmode="numeric" step="1" min="0"></div>
+        <div><label for="abRS">Rollenschneider</label><input id="abRS" type="number" inputmode="numeric" step="1" min="1"></div>
+        <div><label for="abPmAus">Ausschuss unten am PM-Tambour <span class="unit u"></span></label><input id="abPmAus" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+      </div>
+      <p class="hint" style="margin-bottom:0">Übermaß (absolutes Limit 5 mm), wenn der Rest dadurch unter die Klebegrenze fällt oder sonst Ausschuss wäre – nicht, wenn ohnehin an die PM geklebt wird. Mehrere Stumpen für die PM bekommt standardmäßig jeder seinen eigenen PM-Tambour, verteilt auf die Rollenschneider. Untermaß, wenn das Papier knapp nicht für eine weitere Stange auf Soll reicht (0 = nie). Eine Klebestelle mehr wird vorgeschlagen, wenn sie mindestens so viel Prozent einer Stange an Ausschuss spart. In keiner Stange liegen mehr Klebestellen als erlaubt – die Reihenfolge der Tamboure wird passend gewählt.</p>
+    </details>
+    <p class="hint" id="abRuleHint"></p>
+    <div class="abh">Abriss-Tamboure</div>
+    <div id="abRows"></div>
+    <div id="abOut"></div>
+    <div class="aibox" id="aiBox">
+      <div class="aih"><b id="aiTitle">✨ Claude · Admin</b><span id="aiWho"></span></div>
+      <p class="aiquota" id="aiQuota" hidden></p>
+      <div id="aiOut">
+        <button class="btn" id="aiLoginBtn" type="button" style="width:100%;margin-top:10px">Admin-Login</button>
+      </div>
+      <div id="aiIn" hidden>
+        <div class="aibtns">
+          <button class="btn" id="aiRulesBtn" type="button">Regeln anpassen</button>
+          <button class="btn" id="aiExplainBtn" type="button">Plan in Worten</button>
+        </div>
+        <div id="aiRulesPane" hidden>
+          <textarea id="aiRulesText" placeholder="Beschreib in eigenen Worten, wie es bei euch läuft oder was am Plan nicht passt – z. B. „Untermaß wollen wir nur im Notfall, höchstens 1 cm“."></textarea>
+          <button class="btn primary" id="aiRulesSend" type="button" style="width:100%;margin-top:8px">An Claude senden</button>
+        </div>
+        <div class="airesult" id="aiResult"></div>
+        <div id="aiActions" class="aibtns" hidden></div>
+      </div>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn" id="abClear" type="button">Liste leeren</button>
+      <button class="btn primary" id="abClose" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="loginDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" style="max-width:380px">
+    <div class="par-head" style="margin-bottom:10px"><div><h2 id="loginTitle">Admin-Login</h2><p>Zugang für die Claude-Funktionen</p></div></div>
+    <label for="lgUser">Name</label><input id="lgUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+    <label for="lgPass" style="margin-top:10px">Passwort</label><input id="lgPass" type="password" autocomplete="current-password">
+    <p class="hint warn" id="lgErr"></p>
+    <div class="dlg-actions">
+      <button class="btn" id="lgCancel" type="button">Abbrechen</button>
+      <button class="btn primary" id="lgGo" type="button">Anmelden</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'tambourcalc-v1';
+const emptyRow = () => ({ n: '', d: '' });
+const emptyRange = () => ({ von: '', bis: '' });
+const emptyAb = () => ({ s: '', a: '' });
+const firstAus = () => ({ von: '0', bis: '' });   // 1. Ausschusszeile startet bei 0
+const defaults = { huelse: '', kern: '', faktor: '1.025', tambMax: '', einheit: 'cm', hbreite: '105', promille: '2.4',
+  rows: [emptyRow()], aus: [firstAus()], kleb: [emptyRange()], ab: [emptyAb()], abSoll: '' };
+let state;
+try { state = Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { state = { ...defaults }; }
+// Übernahme älterer Versionen
+if ('ausVon' in state || 'ausBis' in state) {
+  state.aus = [{ von: state.ausVon || '', bis: state.ausBis || '' }];
+  delete state.ausVon; delete state.ausBis;
+}
+if (state.kleb && !Array.isArray(state.kleb)) state.kleb = [state.kleb];
+// Leere Zeilen am Ende entfernen (früher fest 6 bzw. 3 Zeilen), mindestens eine behalten
+const isEmpty = r => !r || Object.values(r).every(v => String(v ?? '').trim() === '');
+function tidy(list, make) {
+  list = Array.isArray(list) ? list.filter(r => r && typeof r === 'object') : [];
+  while (list.length && isEmpty(list[list.length - 1])) list.pop();
+  return list.length ? list : [make()];
+}
+state.rows = tidy(state.rows, emptyRow);
+state.aus = tidy(state.aus, firstAus);
+if (String(state.aus[0].von ?? '').trim() === '') state.aus[0].von = '0';
+['hbreite', 'promille'].forEach(f => { if (String(state[f] ?? '').trim() === '') state[f] = defaults[f]; });
+state.kleb = tidy(state.kleb, emptyRange);
+state.ab = tidy(state.ab, emptyAb);
+
+const $ = id => document.getElementById(id);
+const fields = ['huelse', 'kern', 'faktor', 'tambMax', 'einheit', 'hbreite', 'promille'];
+const num = v => { const x = parseFloat(String(v).replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
+// Zufällige Geräte-ID – nur für das Tageslimit der freigegebenen Claude-Anfragen (keine Statistik)
+function logDev() {
+  let id = localStorage.getItem('fuzzypro-dev');
+  if (!id) {
+    id = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    localStorage.setItem('fuzzypro-dev', id);
+  }
+  return id;
+}
+const fmt = (x, d = 1) => Number.isFinite(x) ? x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+
+// Dynamische Listen: Stangen, Ausschuss, Klebestelle
+const LISTS = {
+  rows: { el: 'rows', make: emptyRow, prefix: '', addTxt: 'Stangen-Zeile hinzufügen',
+    cells: [['n', 'Anzahl Stangen', 'numeric', '1'], ['d', 'Rollendurchm.', 'decimal', 'any', true]], res: true },
+  aus: { el: 'ausRows', make: emptyRange, first: firstAus, prefix: '', addTxt: 'Ausschuss-Bereich hinzufügen',
+    cells: [['von', 'Von Schwarte', 'decimal', 'any', true], ['bis', 'Bis Schwarte', 'decimal', 'any', true]] },
+  kleb: { el: 'klebRows', make: emptyRange, prefix: 'K', addTxt: 'Klebestelle hinzufügen',
+    cells: [['von', 'Von Schwarte', 'decimal', 'any', true], ['bis', 'Bis Schwarte', 'decimal', 'any', true]] },
+  ab: { el: 'abRows', make: emptyAb, prefix: 'T', addTxt: 'Abriss-Tambour hinzufügen', keep: true, after: () => abSoon(),
+    cells: [['s', 'Schwarte', 'decimal', 'any', true], ['a', 'Ausschuss unten', 'decimal', 'any', true]] },
+};
+
+function renderList(key, focusLast) {
+  const cfg = LISTS[key], list = state[key], box = $(cfg.el);
+  box.innerHTML = '';
+  list.forEach((item, i) => {
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.innerHTML = `<div class="nr">${cfg.prefix}${i + 1}</div>` +
+      cfg.cells.map(([k, lbl, mode, step, unit]) =>
+        `<div><label>${lbl}${unit ? ' <span class="unit u"></span>' : ''}</label><input data-k="${k}" type="number" inputmode="${mode}" step="${step}" min="0"></div>`
+      ).join('') +
+      (list.length > 1 ? `<button class="del" type="button" aria-label="Zeile entfernen">×</button>` : '<span></span>') +
+      (cfg.res ? `<div class="res" id="res${i}"></div>` : '');
+    r.querySelectorAll('input').forEach(inp => {
+      inp.value = item[inp.dataset.k] ?? '';
+      inp.addEventListener('input', e => { item[e.target.dataset.k] = e.target.value; update(); cfg.after && cfg.after(); });
+    });
+    const del = r.querySelector('.del');
+    if (del) del.addEventListener('click', () => {
+      list.splice(i, 1); renderList(key); update(); cfg.after && cfg.after();
+    });
+    box.appendChild(r);
+  });
+  const add = document.createElement('button');
+  add.type = 'button'; add.className = 'add'; add.textContent = '+ ' + cfg.addTxt;
+  add.addEventListener('click', () => { list.push(cfg.make()); renderList(key, true); update(); cfg.after && cfg.after(); });
+  box.appendChild(add);
+  if (focusLast) { const inps = box.querySelectorAll('.row:last-of-type input'); if (inps[0]) inps[0].focus(); }
+}
+Object.keys(LISTS).forEach(k => renderList(k));
+
+// Fill inputs from state
+fields.forEach(f => { $(f).value = state[f]; $(f).addEventListener('input', e => { state[f] = e.target.value; update(); }); });
+$('clearRows').addEventListener('click', () => {
+  if (!confirm('Alle Stangen-Zeilen, Ausschuss und Klebestellen leeren?')) return;
+  Object.keys(LISTS).filter(k => !LISTS[k].keep).forEach(k => { state[k] = [(LISTS[k].first || LISTS[k].make)()]; renderList(k); });
+  update();
+});
+
+// Gültigen Bereich lesen (von < bis), sonst null
+function readRange(r) {
+  let von = num(r.von), bis = num(r.bis);
+  if (!Number.isFinite(von) || !Number.isFinite(bis) || von === bis) return null;
+  if (von > bis) [von, bis] = [bis, von];
+  return { von: Math.max(0, von), bis };
+}
+
+// Schwarte from paper area sum A = Σ Stangen·(RoDu² − Hülse²)
+const schwarte = (A, kern, faktor) => (Math.sqrt(A + kern * kern) - kern) / 2 * faktor;
+
+// Zugabe Hülsenbreite: Breite (cm) × Promille / 1000
+function updateZugabe() {
+  const b = num(state.hbreite), p = num(state.promille), el = $('zugabe');
+  if (!(b > 0) || !Number.isFinite(p)) { el.innerHTML = ''; return; }
+  const zCm = b * p / 1000;
+  el.innerHTML = `
+    <tr><td>Zugabe</td><td>${fmt(zCm * 10, 2)} mm</td></tr>
+    <tr><td><b>Hülsenbreite mit Zugabe</b></td><td>${fmt(b + zCm, 2)} cm</td></tr>`;
+}
+
+let lastTotal = NaN;
+const r1 = x => Math.round(x * 10) / 10;
+function setTotal(x) { $('totalBig').textContent = Number.isFinite(x) ? `${fmt(x)} ${state.einheit || ''}` : '–'; }
+
+// Gemeinsame Rechengrößen für Rückrechnung / Optimal
+function calcCtx() {
+  const H = num(state.huelse) || 0, K = num(state.kern) || 0;
+  const F = Number.isFinite(num(state.faktor)) ? num(state.faktor) : 1;
+  const ring = r => (K + 2 * r.bis) ** 2 - (K + 2 * r.von) ** 2;
+  const L = state.aus.concat(state.kleb).map(readRange).filter(Boolean).reduce((a, r) => a + ring(r), 0);
+  const rows = state.rows.map((r, i) => ({ i, n: num(r.n), d: num(r.d) })).filter(r => r.n > 0 && r.d > H);
+  return { H, K, F, L, rows };
+}
+// Papierfläche Σ n·(d² − H²), die zu einer Tambourschwarte s (inkl. Ausschuss/Klebestelle) gehört
+function paperFor(c, s) {
+  const dT = c.K + 2 * s, dN2 = dT * dT - c.L;
+  if (!(c.F > 0) || dN2 <= c.K * c.K) return 0;
+  const x = 2 * ((Math.sqrt(dN2) - c.K) / 2) / c.F + c.K;
+  return x * x - c.K * c.K;
+}
+// Gleiche Änderung δ für alle Rollendurchmesser, so dass Σ n·((d+δ)² − H²) = Aneed
+function solveDelta(rows, Aneed, H) {
+  let N = 0, S1 = 0, S2 = 0;
+  rows.forEach(r => { N += r.n; S1 += r.n * r.d; S2 += r.n * r.d * r.d; });
+  const disc = S1 * S1 - N * (S2 - Aneed - H * H * N);
+  if (!(N > 0) || disc < 0) return null;
+  const dl = (-S1 + Math.sqrt(disc)) / N;
+  return rows.every(r => r.d + dl > H) ? dl : null;
+}
+
+function update() {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  updateZugabe();
+  const u = state.einheit || '';
+  document.querySelectorAll('.u').forEach(s => s.textContent = u ? `(${u})` : '');
+
+  const H = num(state.huelse) || 0;
+  const K = num(state.kern) || 0;
+  const F = Number.isFinite(num(state.faktor)) ? num(state.faktor) : 1;
+  const Tmax = num(state.tambMax);
+
+  let A = 0, used = 0, invalid = false, totalStangen = 0;
+  state.rows.forEach((r, i) => {
+    const n = num(r.n), d = num(r.d), res = $('res' + i);
+    if (!(n > 0) || !(d > 0)) { res.innerHTML = ''; return; }
+    if (d <= H) { res.innerHTML = `<span class="warn">Rollendurchmesser muss größer als Hülse sein</span>`; invalid = true; return; }
+    const a = n * (d * d - H * H);
+    A += a; used++; totalStangen += n;
+    res.innerHTML = `<span>Einzeln: <b>${fmt(schwarte(a, K, F))} ${u}</b></span><span>Kumuliert: <b>${fmt(schwarte(A, K, F))} ${u}</b></span>`;
+  });
+
+  // Ausschuss- und Klebestellen-Ringe auf dem Tambour (reale Maße, vom Eisen gemessen)
+  const ring = r => (K + 2 * r.bis) ** 2 - (K + 2 * r.von) ** 2;
+  const ausList = state.aus.map(readRange).filter(Boolean);
+  const klebList = state.kleb.map(readRange).filter(Boolean);
+  // Jede Zeile zählt einzeln (z. B. 2 zusammengeklebte Tamboure mit je 0–3 Ausschuss = 2 × Ring)
+  const merged = ausList.concat(klebList);
+
+  // Rechnen, sobald Stangen ODER Ausschuss/Klebestelle eingetragen sind
+  if (!used && !merged.length) {
+    lastTotal = NaN; setTotal(NaN);
+    $('totalSub').textContent = invalid ? 'Bitte Eingaben prüfen' : 'Stangen und Durchmesser eingeben';
+    $('gauge').className = 'gauge';
+    return;
+  }
+
+  // Netto-Schwarte (ohne Ausschuss), real auf dem Tambour
+  const sNetto = schwarte(A, K, F);
+  const lossFlaeche = merged.reduce((s, r) => s + ring(r), 0);
+  const dNetto = K + 2 * sNetto;
+  const sTotal = (Math.sqrt(dNetto * dNetto + lossFlaeche) - K) / 2;
+  const dTotal = K + 2 * sTotal;
+  // Anteil von Ausschuss bzw. Klebestelle einzeln
+  const zuschlag = list => {
+    const a = list.reduce((s, r) => s + ring(r), 0);
+    return (Math.sqrt(dNetto * dNetto + a) - K) / 2 - sNetto;
+  };
+  // Warnung nur sinnvoll, wenn auch Stangen gerechnet werden
+  const outside = used > 0 && merged.some(r => r.bis > sTotal + 1e-6);
+  const rangeTxt = list => list.map(r => `${fmt(r.von)}–${fmt(r.bis)}`).join(', ');
+
+  lastTotal = sTotal; setTotal(sTotal);
+  let sub = `Tambourdurchmesser: ${fmt(dTotal)} ${u}`;
+  let maxRow = '';
+  const g = $('gauge');
+  g.className = 'gauge';
+  if (Tmax > 0) {
+    const pct = dTotal / Tmax * 100;
+    g.className = 'gauge on' + (pct > 100 ? ' over' : '');
+    $('gaugeFill').style.width = Math.min(pct, 100) + '%';
+    $('gaugePct').textContent = fmt(pct, 0) + ' %';
+    const sMax = (Tmax - K) / 2;
+    const rest = sMax - sTotal;
+    const ok = dTotal <= Tmax;
+    sub += ok ? ` · <span class="ok">passt</span>` : ` · <span class="warn">zu groß!</span>`;
+    maxRow = `<tr><td>Max. Schwarte (aus Max. Tambour-Ø)</td><td>${fmt(sMax)} ${u}</td></tr>
+      <tr><td>${ok ? 'Reserve' : 'Überschreitung'}</td><td class="${ok ? 'ok' : 'warn'}">${fmt(Math.abs(rest))} ${u}</td></tr>`;
+  }
+  $('totalSub').innerHTML = sub;
+
+}
+update();
+
+// Parameter-Fenster (beim ersten Start Pflicht)
+const parDlg = $('parDlg'), parSave = $('parSave');
+const paramsOk = () => num(state.huelse) > 0 && num(state.kern) > 0;
+if (state.setupDone === undefined) state.setupDone = paramsOk();   // bestehende Nutzer: schon eingerichtet
+function checkParams() {
+  if (!parDlg.classList.contains('setup')) return;
+  parSave.disabled = !paramsOk();
+  $('parHint').textContent = paramsOk() ? 'Alle Werte bleiben auf dem Handy gespeichert und sind jederzeit über „Parameter“ änderbar.'
+    : 'Bitte mindestens Hülsen- und Eisendurchmesser eingeben.';
+}
+function openParams(setup) {
+  parDlg.classList.add('on');
+  parDlg.classList.toggle('setup', !!setup);
+  $('parSub').textContent = setup ? 'Willkommen! Bitte zuerst die Grundwerte eingeben.' : 'Maschinen- und Rechenwerte';
+  parSave.textContent = setup ? 'Weiter zum Rechner' : 'Fertig';
+  parSave.disabled = false;
+  $('parHint').textContent = 'Alle Werte bleiben auf dem Handy gespeichert.';
+  checkParams();
+  if (setup) $('huelse').focus();
+}
+function closeParams() {
+  if (parDlg.classList.contains('setup') && !paramsOk()) return;
+  state.setupDone = true; update();
+  parDlg.classList.remove('on', 'setup');
+  if (document.activeElement) document.activeElement.blur();
+}
+fields.forEach(f => $(f).addEventListener('input', checkParams));
+$('paramBtn').addEventListener('click', () => openParams(false));
+$('parClose').addEventListener('click', closeParams);
+parSave.addEventListener('click', closeParams);
+parDlg.addEventListener('click', e => { if (e.target === parDlg && !parDlg.classList.contains('setup')) closeParams(); });
+parDlg.querySelectorAll('input').forEach((inp, i, all) => inp.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); all[i + 1] ? all[i + 1].focus() : closeParams(); }
+}));
+if (!state.setupDone) openParams(true);
+
+// Schwarte ändern: Proportional oder Balance, Werte in der Vorschau editierbar.
+// Grenzen: Soll −5 cm … +3 mm (Stufe 1), erst wenn alle dort sind gemeinsam bis +5 mm (absolutes Limit).
+const scDlg = $('scDlg'), sT = $('sT'), sD = $('sD'), sRes = $('sRes'), sInfo = $('sInfo'), sApply = $('sApply');
+let scResult = null, scMode = 'prop', pins = new Map(), scNote = '';
+const unitScale = () => ({ mm: 10, cm: 1, m: 0.01 })[(state.einheit || '').trim().toLowerCase()] ?? 1;  // cm → Einheit
+function scCtx() {
+  const c = calcCtx(), H = c.H, k = unitScale(), D = num(sD.value), hasSoll = D > 0;
+  const T0 = num(sT.value), T = Math.abs(T0 - r1(lastTotal)) < 1e-9 ? lastTotal : T0;
+  const lo = hasSoll ? D - 5 * k : H + 1e-6, hi = hasSoll ? D + 0.3 * k : Infinity, hiAbs = hasSoll ? D + 0.5 * k : Infinity;
+  const A = paperFor(c, T);
+  const pap = (list, val) => list.reduce((a, r) => a + r.n * (val(r) ** 2 - H * H), 0);
+  const schwOf = p => { const dn = c.K + 2 * schwarte(p, c.K, c.F); return (Math.sqrt(dn * dn + c.L) - c.K) / 2; };
+  return { c, H, D, hasSoll, T, lo, hi, hiAbs, A, pap, schwOf };
+}
+// Freie Zeilen so verteilen, dass ihre Papierfläche = Arem ist
+function distribute(x, free, Arem) {
+  const { H, lo, hi, hiAbs, hasSoll, pap } = x, out = new Map();
+  const NF = free.reduce((a, r) => a + r.n, 0);
+  if (!NF) return { out, stage2: false };
+  const eq = Math.min(hiAbs, Math.max(lo, Math.sqrt(Math.max(Arem, 0) / NF + H * H)));
+  if (scMode === 'balance') { free.forEach(r => out.set(r.i, eq)); return { out, stage2: hasSoll && eq > hi + 1e-9 }; }
+  if (hasSoll && Arem > pap(free, () => hi) + 1e-9) { free.forEach(r => out.set(r.i, eq)); return { out, stage2: true }; }
+  const cl = f => r => Math.min(hi, Math.max(lo, r.d * f));
+  let a = 0, b = 1;
+  while (pap(free, cl(b)) < Arem && b < 1e6) b *= 2;
+  for (let i = 0; i < 100; i++) { const m = (a + b) / 2; if (pap(free, cl(m)) < Arem) a = m; else b = m; }
+  free.forEach(r => out.set(r.i, cl((a + b) / 2)(r)));
+  return { out, stage2: false };
+}
+function scCalc() {
+  state.sSoll = sD.value; localStorage.setItem(KEY, JSON.stringify(state));
+  const x = scCtx(), { c, H, hasSoll, lo, hi, hiAbs, pap, schwOf } = x, u = state.einheit || '';
+  const g = $('sGauge'); g.className = 'gauge';
+  scResult = null; sApply.disabled = true; sRes.innerHTML = '';
+  scDlg.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === scMode));
+  $('sLim').value = hasSoll ? `${fmt(lo)} – ${fmt(hi)} / ${fmt(hiAbs)}` : '';
+  const info = (t, cls = '') => { sInfo.innerHTML = cls ? `<span class="${cls}">${t}</span>` : t; };
+  if (!c.rows.length) return info('Bitte zuerst die Stangen (Anzahl + Rollendurchmesser) eintragen.', 'warn');
+  [...pins.keys()].forEach(i => { if (!c.rows.some(r => r.i === i)) pins.delete(i); });
+  const pinned = c.rows.filter(r => pins.has(r.i)), free = c.rows.filter(r => !pins.has(r.i));
+  let A = x.A;
+  if (!free.length) A = pap(pinned, r => pins.get(r.i));            // alles fixiert → Schwarte ergibt sich daraus
+  else if (!(x.T > 0)) return info('Neue Schwarte eingeben.');
+  if (lo <= H) return info('Soll-Durchmesser ist zu klein (Untergrenze liegt unter der Hülse).', 'warn');
+  const all = c.rows;
+  if (hasSoll && A < pap(all, () => lo) - 1e-9) return info(`Nicht möglich: kleinste Schwarte mit allen Stangen auf ${fmt(lo)} ${u} ist ${fmt(schwOf(pap(all, () => lo)))} ${u}.`, 'warn');
+  if (hasSoll && A > pap(all, () => hiAbs) + 1e-9) return info(`Nicht möglich: absolutes Limit (alle Stangen auf ${fmt(hiAbs)} ${u}) ist ${fmt(schwOf(pap(all, () => hiAbs)))} ${u}.`, 'warn');
+
+  const { out, stage2 } = distribute(x, free, A - pap(pinned, r => pins.get(r.i)));
+  const val = r => pins.has(r.i) ? pins.get(r.i) : Math.min(hiAbs, Math.max(lo, r1(out.get(r.i))));
+  const dd = all.map(val), newTot = schwOf(pap(all, val));
+  if (!free.length) sT.value = String(r1(newTot));
+
+  if (hasSoll) {   // Prozentbalken: 0 % = alle auf min, 100 % = alle auf +5 mm, Strich = alle auf +3 mm
+    const tMin = schwOf(pap(all, () => lo)), tMax = schwOf(pap(all, () => hiAbs)), span = tMax - tMin || 1;
+    const pctB = (newTot - tMin) / span * 100, anyOver = dd.some(v => v > hi + 1e-9);
+    g.className = 'gauge on' + (stage2 || anyOver ? ' stage2' : '');
+    $('sFill').style.width = Math.max(0, Math.min(100, pctB)) + '%';
+    $('sTick').style.left = ((schwOf(pap(all, () => hi)) - tMin) / span * 100) + '%';
+    $('sPct').textContent = fmt(pctB, 0) + ' %';
+  }
+  scResult = { rows: all, dd };
+  sApply.disabled = false;
+  const pct = (all.reduce((a, r, j) => a + r.n * dd[j], 0) / all.reduce((a, r) => a + r.n * r.d, 0) - 1) * 100;
+  info(`${scMode === 'balance' ? 'Balance: freie Stangen gleich groß' : 'Proportional'} · Durchmesser im Mittel ${pct >= 0 ? '+' : '−'}${fmt(Math.abs(pct), 2)} %` +
+    (pinned.length ? ` · ${pinned.length} fixiert` : '') +
+    (stage2 ? `<br><span style="color:#ffd27a">Alle freien Stangen über +3 mm – Stufe 2 bis absolut ${fmt(hiAbs)} ${u}.</span>` : '') +
+    (!hasSoll ? `<br><span class="warn">Ohne Soll-Ø keine Grenzen – Soll eintragen, damit keine Zeile über/unter das Soll gerät.</span>` : '') +
+    (scNote ? `<br><span style="color:#ffd27a">${scNote}</span>` : ''));
+  scNote = '';
+  sRes.innerHTML = all.map((r, j) => {
+    const v = dd[j];
+    const lim = (pins.has(r.i) ? '<span class="lim">fix</span>' : '') + (!hasSoll ? '' : v >= hiAbs - 1e-9 ? '<span class="lim l3">limit</span>' : v > hi + 1e-9 ? '<span class="lim l2">max +</span>'
+      : v >= hi - 1e-9 ? '<span class="lim">max</span>' : v <= lo + 1e-9 ? '<span class="lim">min</span>' : '');
+    return `<tr><td>Zeile ${r.i + 1} · ${fmt(r.n, 0)}× <span class="unit">(bisher ${fmt(r.d)})</span>${lim}</td>
+      <td><input class="pv${pins.has(r.i) ? ' pinned' : ''}" data-i="${r.i}" type="number" inputmode="decimal" step="0.1" value="${r1(v)}"> ${u}</td></tr>`;
+  }).join('') + `<tr><td><b>Neue Schwarte</b> <span class="unit">(bisher ${fmt(lastTotal)})</span></td><td><b>${fmt(newTot)} ${u}</b></td></tr>
+    <tr><td>Änderung</td><td class="ok">${Math.abs(newTot - lastTotal) < 0.05 ? '' : newTot > lastTotal ? '+ ' : '− '}${fmt(Math.abs(newTot - lastTotal))} ${u}</td></tr>`;
+  sRes.querySelectorAll('.pv').forEach(inp => {
+    inp.addEventListener('change', () => editRow(+inp.dataset.i, num(inp.value)));
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') inp.blur(); });
+    inp.addEventListener('focus', () => inp.select());
+  });
+}
+// Wert einer Zeile in der Vorschau geändert: Zeile fixieren, andere gleichen aus – Grenzen sind Pflicht
+function editRow(i, v) {
+  const x = scCtx(), { c, H, lo, hiAbs, hasSoll, pap } = x, u = state.einheit || '';
+  const row = c.rows.find(r => r.i === i);
+  if (!row || !(v > H)) { scCalc(); return; }
+  const want = v;
+  if (hasSoll) v = Math.min(hiAbs, Math.max(lo, v));
+  pins.delete(i); pins.set(i, v);                                   // neueste Änderung zuletzt
+  if (c.rows.length > 1) {
+    // mindestens eine freie Zeile behalten: älteste andere Fixierung lösen
+    while (c.rows.every(r => pins.has(r.i))) pins.delete([...pins.keys()].find(k => k !== i));
+    const range = () => {
+      const others = c.rows.filter(r => pins.has(r.i) && r.i !== i), free = c.rows.filter(r => !pins.has(r.i));
+      const pO = pap(others, r => pins.get(r.i));
+      const fMin = hasSoll ? pap(free, () => lo) : 0, fMax = hasSoll ? pap(free, () => hiAbs) : Infinity;
+      return [Math.sqrt(Math.max((x.A - pO - fMax) / row.n + H * H, H * H)), Math.sqrt(Math.max((x.A - pO - fMin) / row.n + H * H, 0))];
+    };
+    let [vMin, vMax] = range();
+    if (vMin > vMax + 1e-9) { [...pins.keys()].forEach(k => { if (k !== i) pins.delete(k); }); [vMin, vMax] = range(); }
+    v = Math.min(vMax, Math.max(vMin, v));
+    if (hasSoll) v = Math.min(hiAbs, Math.max(lo, v));
+    pins.set(i, r1(v) > vMax + 1e-9 ? Math.floor(v * 10) / 10 : r1(v) < vMin - 1e-9 ? Math.ceil(v * 10) / 10 : r1(v));
+  } else pins.set(i, r1(v));
+  if (Math.abs(pins.get(i) - want) > 0.05) scNote = hasSoll && (want < lo || want > hiAbs)
+    ? `Zeile ${i + 1} auf ${fmt(pins.get(i))} ${u} begrenzt – erlaubt sind ${fmt(lo)} bis ${fmt(hiAbs)} ${u}.`
+    : `Zeile ${i + 1} auf ${fmt(pins.get(i))} ${u} begrenzt – sonst würden andere Zeilen die Grenzen verlassen.`;
+  scCalc();
+}
+const resetPins = () => pins.clear();
+const stepBy = d => { const v = num(sT.value); sT.value = String(r1((Number.isFinite(v) ? v : lastTotal || 0) + d)); resetPins(); scCalc(); };
+scDlg.querySelectorAll('[data-st]').forEach(bt => bt.addEventListener('click', () => stepBy(num(bt.dataset.st) * 0.1)));
+scDlg.querySelectorAll('[data-ch]').forEach(bt => bt.addEventListener('click', () => stepBy(num(bt.dataset.ch))));
+[sT, sD].forEach(el => el.addEventListener('input', () => { resetPins(); scCalc(); }));
+scDlg.querySelectorAll('[data-mode]').forEach(bt => bt.addEventListener('click', () => { scMode = bt.dataset.mode; resetPins(); scCalc(); }));
+$('scaleBtn').addEventListener('click', () => {
+  sT.value = Number.isFinite(lastTotal) ? String(r1(lastTotal)) : '';
+  $('sCur').textContent = Number.isFinite(lastTotal) ? `· aktuell ${fmt(lastTotal)}` : '';
+  sD.value = state.sSoll || state.oSoll || '';
+  document.querySelectorAll('.u').forEach(x => x.textContent = state.einheit ? `(${state.einheit})` : '');
+  scMode = 'prop'; resetPins();
+  scDlg.classList.add('on');
+  scCalc();
+});
+const closeSc = () => { scDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
+$('sCancel').addEventListener('click', closeSc);
+scDlg.addEventListener('click', e => { if (e.target === scDlg) closeSc(); });
+sApply.addEventListener('click', () => {
+  if (!scResult) return;
+  scResult.rows.forEach((r, j) => { state.rows[r.i].d = String(r1(scResult.dd[j])); });
+  renderList('rows'); closeSc(); update();
+});
+
+// Optimal-Einstellung: letzte Stange möglichst genau auf Soll-Ø
+const dlg = $('optDlg'), oT = $('oT'), oD = $('oD'), oR = $('oR'), oRes = $('oRes'), oInfo = $('oInfo'), oApply = $('oApply');
+let optResult = null;
+const tolerance = () => ({ mm: 50, cm: 5, m: 0.05 })[(state.einheit || '').trim().toLowerCase()] ?? 5;
+function optCalc() {
+  state.oSoll = oD.value; state.oRound = oR.value;
+  localStorage.setItem(KEY, JSON.stringify(state));
+  const u = state.einheit || '', c = calcCtx(), H = c.H;
+  const T = num(oT.value), D = num(oD.value), step = num(oR.value) || 0.1, tol = tolerance(), lo = D - tol;
+  optResult = null; oApply.disabled = true; oRes.innerHTML = '';
+  const info = (t, cls = '') => { oInfo.innerHTML = cls ? `<span class="${cls}">${t}</span>` : t; };
+  if (!(T > 0) || !(D > 0)) return info('Tambourschwarte und Soll-Durchmesser eingeben.');
+  if (D <= H) return info('Soll-Durchmesser muss größer als die Hülse sein.', 'warn');
+  if (!c.rows.length) return info('Bitte zuerst die Stangen (Anzahl + Rollendurchmesser) eintragen.', 'warn');
+
+  // Schwarte unverändert übernommen? Dann mit dem exakten (ungerundeten) Wert rechnen,
+  // sonst erzeugt die Anzeige-Rundung „Phantom-Papier“, das auf die Stangen verteilt würde.
+  const unchanged = Number.isFinite(lastTotal) && Math.abs(T - r1(lastTotal)) < 1e-9;
+  const Tx = unchanged ? lastTotal : T;
+  // Alle Stangen haben schon den Soll-Durchmesser und die Schwarte passt → nichts aufteilen
+  if (unchanged && c.rows.every(r => Math.abs(r.d - D) < 1e-9)) {
+    const Nn = c.rows.reduce((a, r) => a + r.n, 0);
+    optResult = { noop: true }; oApply.disabled = false;
+    info(`<span class="ok">Passt bereits:</span> alle ${fmt(Nn, 0)} Stangen haben den Soll-Durchmesser – nichts aufzuteilen.`);
+    oRes.innerHTML = `<tr><td>Stange 1–${fmt(Nn, 0)} · ${fmt(Nn, 0)}×</td><td>${fmt(D)} ${u}</td></tr>
+     <tr><td>Abweichung zum Soll</td><td class="ok">0,0 ${u}</td></tr>`;
+    return;
+  }
+
+  // Anzahl bleibt gleich: die letzte Stange der letzten Zeile wird die "letzte Stange",
+  // alle anderen Stangen werden gleichmäßig angepasst, aber nie kleiner als Soll − Toleranz.
+  const N = c.rows.reduce((a, r) => a + r.n, 0);
+  const lastRow = c.rows[c.rows.length - 1];
+  const early = c.rows.map(r => ({ ...r, n: r === lastRow ? r.n - 1 : r.n })).filter(r => r.n > 0);
+  const A = paperFor(c, Tx), lastA = D * D - H * H, minD = Math.max(lo, H + 1e-6);
+  const paper = dd => early.reduce((a, r, j) => a + r.n * (dd[j] * dd[j] - H * H), 0);
+  const clampD = dl => early.map(r => Math.max(r.d + dl, minD));
+
+  let exact;
+  if (!early.length) exact = [];
+  else if (paper(clampD(-1e9)) >= A - lastA) exact = clampD(-1e9);   // zu wenig Papier: alle vorderen auf Minimum
+  else {                                                                 // gleiche Änderung δ, so dass letzte = Soll
+    let a = -Math.max(...early.map(r => r.d)), b = 2 * D + Math.sqrt(Math.max(A, 0));
+    for (let k = 0; k < 100; k++) { const m = (a + b) / 2; if (paper(clampD(m)) < A - lastA) a = m; else b = m; }
+    exact = clampD((a + b) / 2);
+  }
+  const q = v => Math.round(v * 1000) / 1000;
+  const fl = x => q(Math.floor(x / step + 1e-6) * step), ce = x => q(Math.ceil(x / step - 1e-6) * step);
+  let best = null, short = false;
+  // Papier reicht nicht für alle Stangen ≥ Soll − Toleranz → gleichmäßig auf alle Stangen verteilen
+  if (A - paper(exact) < minD * minD - H * H) {
+    short = true;
+    const dEq = Math.sqrt(A / N + H * H), dd = early.map(() => fl(dEq));
+    if (dd.some(v => v <= H)) return info('Tambour reicht nicht für diese Stangen.', 'warn');
+    best = { dd, last: Math.sqrt(A - paper(dd) + H * H) };
+  }
+
+  // Auf Raster runden: beste Kombination aus Ab-/Aufrunden, letzte Stange ≤ Soll und so nah wie möglich
+  const R = exact.length, combos = short ? 0 : R <= 12 ? 1 << R : 1;
+  for (let m = 0; m < combos; m++) {
+    const dd = exact.map((x, j) => (R <= 12 ? (m >> j) & 1 : 1) ? ce(x) : fl(x));
+    if (dd.some(v => v < minD - 1e-9)) continue;
+    const rest = A - paper(dd);
+    if (rest <= 0) continue;
+    const last = Math.sqrt(rest + H * H);
+    if (last > D + 1e-9) continue;
+    if (!best || last > best.last) best = { dd, last };
+  }
+  if (!best) return info('Keine passende Rundung gefunden – feineres Raster wählen.', 'warn');
+
+  const lastShow = Math.floor(best.last * 10 + 1e-6) / 10, diff = D - lastShow, ok = diff <= tol + 1e-9;
+  const over = best.dd.some(v => v > D + 1e-9);
+  optResult = { lastRow, early, dd: best.dd, last: lastShow };
+  oApply.disabled = false;
+  if (short) info(`Papier reicht nicht für ${fmt(N, 0)} Stangen mit mind. ${fmt(lo)} ${u} – größtmöglich gleichmäßig verteilt.`, 'warn');
+  else info(`${fmt(N, 0)} Stangen bleiben. ${N > 1 ? `Stange 1–${fmt(N - 1, 0)} gleichmäßig angepasst (mind. ${fmt(lo)} ${u}), ` : ''}Stange ${fmt(N, 0)} möglichst nah am Soll.` +
+    (over ? `<br><span class="warn">Hinweis: Tambour hat mehr Papier als ${fmt(N, 0)} × Soll – vordere Stangen liegen über dem Soll.</span>` : ''));
+  let nr = 1;
+  oRes.innerHTML = early.map((r, j) => {
+    const from = nr, to = nr + r.n - 1; nr = to + 1;
+    const lbl = from === to ? `Stange ${from}` : `Stange ${from}–${to}`;
+    return `<tr><td>${lbl} · ${fmt(r.n, 0)}× <span class="unit">(bisher ${fmt(r.d)})</span></td><td>${fmt(best.dd[j], step < 1 ? 1 : 0)} ${u}</td></tr>`;
+  }).join('') +
+    `<tr><td><b>Stange ${fmt(N, 0)} (letzte) · 1×</b> <span class="unit">(bisher ${fmt(lastRow.d)})</span></td><td><b>${fmt(lastShow)} ${u}</b></td></tr>
+     <tr><td>Abweichung zum Soll</td><td class="${ok ? 'ok' : 'warn'}">${diff < 0.05 ? '0,0' : '− ' + fmt(diff)} ${u}${ok ? '' : ' – zu wenig Papier'}</td></tr>`;
+}
+[oT, oD].forEach(el => el.addEventListener('input', optCalc));
+oR.addEventListener('change', optCalc);
+$('optBtn').addEventListener('click', () => {
+  oT.value = Number.isFinite(lastTotal) ? String(r1(lastTotal)) : '';
+  oD.value = state.oSoll || '';
+  oR.value = state.oRound || '0.1';
+  document.querySelectorAll('.u').forEach(s => s.textContent = state.einheit ? `(${state.einheit})` : '');
+  dlg.classList.add('on');
+  optCalc();
+  if (!oD.value) oD.focus();
+});
+const closeDlg = () => dlg.classList.remove('on');
+$('oCancel').addEventListener('click', closeDlg);
+dlg.addEventListener('click', e => { if (e.target === dlg) closeDlg(); });
+oApply.addEventListener('click', () => {
+  if (!optResult) return;
+  if (optResult.noop) return closeDlg();
+  const { lastRow, early, dd, last } = optResult;
+  // Neue Zeilen: vordere Stangen (gleiche Reihenfolge) + letzte Stange einzeln, Anzahl bleibt gleich
+  const newRows = early.map((r, j) => ({ n: String(r.n), d: String(dd[j]) }));
+  newRows.push({ n: '1', d: String(last) });
+  const used = new Set(optResult.early.map(r => r.i).concat([lastRow.i]));
+  const firstIdx = Math.min(...used);
+  state.rows = state.rows.filter((r, i) => !used.has(i));
+  state.rows.splice(Math.min(firstIdx, state.rows.length), 0, ...newRows);
+  renderList('rows');
+  closeDlg();
+  update();
+});
+
+// ---------- Klebestellen-Bot ----------
+// Regeln:
+// • Rest unter der Klebegrenze (ohne Ausschuss unten z. B. 10 cm, mit Ausschuss 12,3 cm Schwarte) = Ausschuss, wird nicht geklebt.
+// • Rest ab der Grenze muss geklebt werden (an den nächsten PM-Tambour) → zählt als Klebestelle.
+// • Stangen auf Soll. Nur wenn der Rest dadurch unter die Grenze kommt, bis +5 mm größer.
+//   Reicht das Papier knapp nicht für eine weitere Stange auf Soll, wird gleichmäßig bis Soll −5 cm verteilt.
+// Exakte Optimierung über alle Gruppierungen (DP über Teilmengen): je Anzahl Klebestellen der kleinste Ausschuss.
+const abDlg = $('abDlg'), abSoll = $('abSoll'), abOut = $('abOut'), abG0 = $('abG0'), abGA = $('abGA'), abRS = $('abRS'), abPmAus = $('abPmAus');
+let abSel = -1, abKey = '';
+// Papierfläche P (Σ d² − H²) → reale Schwarte auf einem Tambour mit Verlustfläche L (Ausschuss/Klebestelle)
+function schwForPaper(c, P, L) {
+  const dN = c.K + c.F * (Math.sqrt(P + c.K * c.K) - c.K);
+  return (Math.sqrt(dN * dN + L) - c.K) / 2;
+}
+function abCalc() {
+  // Abgekapselt vom Hauptrechner: nur Parameter (Hülse, Eisen, Faktor), keine Stangen/Ausschuss/Klebestellen von dort.
+  // Verlust am neuen PM-Tambour nur aus dem eigenen Feld „Ausschuss unten am PM-Tambour“.
+  const c0 = calcCtx(), pmAus = Math.max(0, num(abPmAus.value) || 0);
+  const c = { H: c0.H, K: c0.K, F: c0.F, L: (c0.K + 2 * pmAus) ** 2 - c0.K ** 2 };
+  const u = state.einheit || '', k = unitScale(), H = c.H;
+  const opt0 = abRules();
+  const D = num(abSoll.value), lo = D - opt0.underMax * k, hi = D + opt0.overMax / 10 * k, step = 0.1 * k;
+  $('abRuleHint').textContent = `Rest unter der Grenze = Ausschuss, ab der Grenze wird geklebt. Stangen auf Soll; bis +${fmt(opt0.overMax, 1)} mm größer, wenn der Rest dadurch unter die Grenze fällt oder sonst Ausschuss wäre (nicht bei PM-Klebung)${opt0.underMax > 0 ? `, knapp bis −${fmt(opt0.underMax, 1)} cm kleiner` : ', kein Untermaß'}.`;
+  abLast = null;
+  const g0 = num(abG0.value), gA = num(abGA.value);
+  $('abLim').value = D > 0 ? `${fmt(lo)} – ${fmt(hi)}` : '';
+  const msg = t => { abOut.innerHTML = `<p class="hint">${t}</p>`; };
+  if (!paramsOk()) return msg('Bitte zuerst unter „Parameter“ Hülsen- und Eisendurchmesser eingeben.');
+  if (!(D > 0)) return msg('Soll-Ø der Stangen eingeben.');
+  if (!(lo > H)) return msg('Soll-Ø ist zu klein für die Hülse.');
+  if (!(g0 >= 0) || !(gA >= 0)) return msg('Klebegrenzen eingeben.');
+
+  const bad = [], T = [];
+  state.ab.forEach((t, i) => {
+    const s = num(t.s), a = Math.max(0, num(t.a) || 0);
+    if (!(s > 0)) return;
+    if (a >= s) { bad.push('T' + (i + 1)); return; }
+    const L = (c.K + 2 * a) ** 2 - c.K * c.K, cc = { K: c.K, F: c.F, L };
+    const p = paperFor(cc, s), lim = a > 0 ? gA : g0;
+    if (p > 0) T.push({ i, s, a, L, p, lim, Lp: lim > a ? paperFor(cc, lim) : 0 });
+  });
+  const warn = bad.length ? `<p class="hint warn">${bad.join(', ')}: Ausschuss ist größer als die Schwarte – nicht berücksichtigt.</p>` : '';
+  if (!T.length) return (abOut.innerHTML = warn || '<p class="hint">Schwarte der Abriss-Tamboure eingeben (Ausschuss unten optional).</p>');
+  if (T.length > 12) return msg('Maximal 12 Abriss-Tamboure gleichzeitig.');
+
+  const P = D * D - H * H, Pmin = lo * lo - H * H, tiny = 0.01 * P, eps = P * 1e-7;
+  const m = T.length, full = (1 << m) - 1, S = 2 * m + 1;
+  // Wert jeder möglichen Kette (Teilmenge)
+  const N1 = full + 1;
+  const gScrap = new Float64Array(N1), gGlue = new Float64Array(N1), gDev = new Float64Array(N1), gD = new Float64Array(N1);
+  const gSpl = new Int32Array(N1), gK = new Int32Array(N1), gLast = new Int32Array(N1);
+  const flr = x => Math.floor(x / step + 1e-9) * step, cel = x => Math.ceil(x / step - 1e-9) * step;
+  // Max. Klebestellen je Stange: Klebestellen liegen an den Tambour-Übergängen (kumulierte Papiermenge);
+  // pro Stange (Papier a) dürfen höchstens maxK davon liegen. Gesucht wird eine passende Reihenfolge.
+  const maxK = opt0.maxSplice;
+  const permIdx = [];                                 // Index-Permutationen je Länge, einmal berechnet
+  const idxPerms = n => permIdx[n] || (permIdx[n] = n <= 1 ? [[0].slice(0, n)]
+    : idxPerms(n - 1).flatMap(q => Array.from({ length: n }, (_, i) => [...q.slice(0, i), n - 1, ...q.slice(i)])));
+  const perms = arr => idxPerms(arr.length).map(q => q.map(i => arr[i]));   // alle Reihenfolgen (nur kleine Ketten)
+  const spliceFits = (amounts, a, nSt) => {           // amounts: Papier je Stück vor einer Klebestelle, in Reihenfolge
+    const cnt = new Int16Array(Math.max(1, nSt)); let pos = 0;
+    for (const x of amounts) { pos += x; const si = Math.min(cnt.length - 1, Math.floor(pos / a + 1e-9)); if (++cnt[si] > maxK) return false; }
+    return true;
+  };
+  const candOrders = list => {
+    if (list.length <= 6) return perms(list);
+    const desc = list.slice().sort((x, y) => T[y].p - T[x].p), alt = [];
+    for (let i = 0, j = desc.length - 1; i <= j; i++, j--) { alt.push(desc[i]); if (i !== j) alt.push(desc[j]); }
+    return [desc, desc.slice().reverse(), alt, alt.slice().reverse()];
+  };
+  const gOrd = new Array(N1);
+  for (let sub = 1; sub <= full; sub++) {
+    let X = 0, n = 0;
+    for (let j = 0; j < m; j++) if (sub >> j & 1) { X += T[j].p; n++; }
+    const kk = Math.floor(X / Pmin + 1e-9);
+    let d = NaN, r;
+    if (kk && X <= kk * P + eps) {                    // knapp: gleichmäßig zwischen Soll −5 cm und Soll
+      d = Math.max(lo, Math.min(D, flr(Math.sqrt(X / kk + H * H))));
+      r = X - kk * (d * d - H * H);
+    } else { if (kk) d = D; r = X - kk * P; }
+    // Rest bleibt auf dem Tambour, auf dem er am ehesten unter die Klebegrenze fällt
+    const pickLast = rr => {
+      let bj = -1;
+      for (let j = 0; j < m; j++) if (sub >> j & 1 && T[j].p >= rr - eps && (bj < 0 || T[j].Lp > T[bj].Lp)) bj = j;
+      if (bj < 0) for (let j = 0; j < m; j++) if (sub >> j & 1 && (bj < 0 || T[j].p < T[bj].p)) bj = j;
+      return bj;
+    };
+    let last = pickLast(r), glue = r > tiny && r >= T[last].Lp - eps;
+    if (glue && kk) {                                 // bis +5 mm größer, wenn der Rest dadurch unter die Grenze fällt
+      const Lp = Math.max(...T.filter((t, j) => sub >> j & 1).map(t => t.Lp));
+      let dn = cel(Math.sqrt(Math.max(0, (X - Lp) / kk) + H * H));
+      if (X - kk * (dn * dn - H * H) >= Lp - eps) dn += step;
+      dn = Math.min(dn, flr(Math.sqrt(X / kk + H * H)));   // nicht mehr Papier verbrauchen als da ist
+      if (dn > D && dn <= hi + 1e-9) {
+        const r2 = X - kk * (dn * dn - H * H), l2 = pickLast(r2);
+        if (r2 <= tiny || r2 < T[l2].Lp - eps) { d = dn; r = r2; last = l2; glue = false; }
+      }
+    }
+    if (!glue && kk && d >= D && r > tiny) {         // Rest wäre Ausschuss: bis +5 mm größer fahren, damit weniger übrig bleibt
+      const dn = Math.min(hi, flr(Math.sqrt(X / kk + H * H)));
+      if (dn > d + 1e-9) { d = dn; r = X - kk * (d * d - H * H); last = pickLast(r); }
+    }
+    gK[sub] = kk; gD[sub] = d; gLast[sub] = last;
+    // Reihenfolge mit höchstens maxK Klebestellen je Stange suchen (Rest-Tambour immer zuletzt)
+    let order = [last];
+    if (n > 1) {
+      order = null;
+      if (kk && n - 1 <= maxK * kk) {
+        const others = []; for (let j = 0; j < m; j++) if (sub >> j & 1 && j !== last) others.push(j);
+        const a = d * d - H * H;
+        if (others.length <= maxK) order = [...others.sort((x, y) => T[y].p - T[x].p), last];   // passt in jeder Reihenfolge
+        else for (const ord of candOrders(others)) if (spliceFits(ord.map(j => T[j].p), a, kk)) { order = [...ord, last]; break; }
+      }
+    }
+    gOrd[sub] = order;
+    if (!order) { gScrap[sub] = Infinity; gGlue[sub] = 0; gSpl[sub] = n - 1; gDev[sub] = 0; continue; }
+    gScrap[sub] = glue ? 0 : Math.max(0, r);
+    gGlue[sub] = glue ? r : 0;
+    gSpl[sub] = n - 1 + (glue ? 1 : 0);
+    gDev[sub] = kk ? kk * Math.abs(d - D) : 0;
+  }
+  // DP: f[mask][Klebestellen] = kleinster Ausschuss; bei Gleichstand näher am Soll, dann weniger Kleberest
+  const NS = N1 * S;
+  const fS = new Float64Array(NS).fill(Infinity), fV = new Float64Array(NS), fW = new Float64Array(NS), ch = new Int32Array(NS);
+  const better = (ix, r, v, w, s) => {
+    const cur = fS[ix];
+    if (r < cur - eps || (Math.abs(r - cur) <= eps && (v < fV[ix] - 1e-9 || (Math.abs(v - fV[ix]) <= 1e-9 && w < fW[ix] - eps)))) {
+      fS[ix] = r; fV[ix] = v; fW[ix] = w; ch[ix] = s;
+    }
+  };
+  const pc = new Int8Array(N1);
+  for (let x = 1; x <= full; x++) pc[x] = pc[x >> 1] + (x & 1);
+  for (let mask = 1; mask <= full; mask++) {
+    const low = mask & -mask, rem = mask ^ low, base = mask * S;
+    for (let sub = rem; ; sub = (sub - 1) & rem) {
+      const s = sub | low, o = mask ^ s, a = gSpl[s];
+      if (!o) better(base + a, gScrap[s], gDev[s], gGlue[s], s);
+      else for (let b = 0, bm = 2 * pc[o], ob = o * S; b <= bm; b++) {
+        const oi = ob + b;
+        if (fS[oi] < Infinity) better(base + a + b, gScrap[s] + fS[oi], gDev[s] + fV[oi], gGlue[s] + fW[oi], s);
+      }
+      if (!sub) break;
+    }
+  }
+  // Optionen: mehr Klebestellen nur, wenn der Ausschuss dadurch spürbar kleiner wird
+  const opts = [];
+  for (let sp = 0, best = Infinity; sp < S; sp++) {
+    const r = fS[full * S + sp];
+    if (r < best - 0.005 * P) { opts.push({ sp, scrap: r }); best = r; }
+  }
+  const key = JSON.stringify([D, g0, gA, opt0, T.map(t => [t.s, t.a]), c.H, c.K, c.F]);
+  if (key !== abKey || abSel < 0 || abSel >= opts.length) {
+    // weitere Klebestelle nur, wenn sie pro Klebestelle mind. „lohnt ab“ % einer Stange Ausschuss spart
+    abSel = 0;
+    for (let i = 1; i < opts.length; i++)
+      if ((opts[abSel].scrap - opts[i].scrap) / (opts[i].sp - opts[abSel].sp) >= opt0.spliceWorth / 100 * P - eps) abSel = i;
+    abKey = key;
+  }
+  const opt = opts[abSel];
+  const groups = [];
+  for (let mask = full, sp = opt.sp; mask; ) { const s = ch[mask * S + sp]; groups.push(s); mask ^= s; sp -= gSpl[s]; }
+
+  const stg = r => `${fmt(r / P, 2)} Stg.`;      // Papier als Anteil einer Soll-Stange
+  const name = j => 'T' + (T[j].i + 1);
+  const mmTxt = x => { const v = x / k * 10; return `${v > 0 ? '+' : '−'}${fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} mm`; };
+  let html = warn + '<div class="abh">Vorschläge</div><div class="abopts">' + opts.map((o, i) =>
+    `<button type="button" data-ab="${i}" class="${i === abSel ? 'on' : ''}"><b>${o.sp} Klebestelle${o.sp === 1 ? '' : 'n'}</b>Ausschuss ${o.scrap > tiny ? stg(o.scrap) : '0'}</button>`).join('') + '</div>';
+
+  let stangen = 0, glueSum = 0, pmSpl = 0;
+  const gluePieces = [], scrapPieces = [], planGroups = [], glueAmts = [];
+  const rowsHtml = groups.map(s => {
+    const lj = gLast[s], js = gOrd[s];                // Reihenfolge so, dass je Stange max. maxK Klebestellen liegen
+    const kl = js.length - 1, kk = gK[s], d = gD[s], last = T[lj];
+    stangen += kk;
+    let right = '–';
+    if (gGlue[s] > 0) {
+      const sl = schwForPaper(c, gGlue[s], last.L);
+      glueSum += gGlue[s]; pmSpl++; gluePieces.push(`${name(lj)}: ${fmt(sl)} ${u}`); glueAmts.push({ txt: `${name(lj)}: ${fmt(sl)} ${u}`, p: gGlue[s] });
+      right = `${name(lj)}: ${fmt(sl)} ${u}<span class="sm warn">an PM kleben</span>`;
+    } else if (gScrap[s] > tiny) {
+      const sl = schwForPaper(c, gScrap[s], last.L);
+      const sf = Math.floor(sl * 10 + 1e-9) / 10;  // abrunden: 12,29 nicht als 12,3 (= Grenze) anzeigen
+      scrapPieces.push(`${name(lj)}: ${fmt(sf)} ${u}`);
+      right = `${name(lj)}: ${fmt(sf)} ${u}<span class="sm">Ausschuss</span>`;
+    }
+    const dev = kk && Math.abs(d - D) > 1e-9 ? ` <span class="lim ${d > D ? 'l2' : ''}">${mmTxt(d - D)}</span>` : '';
+    const what = kk ? `${kk} Stange${kk === 1 ? '' : 'n'} à ${fmt(d)} ${u}${dev}` : 'reicht für keine Stange';
+    planGroups.push({ first: Math.min(...js.map(j => T[j].i)), kette: js.map(name), klebestellen: kl, stangen: kk, durchmesser: kk ? r1(d) : null,
+      rest: gGlue[s] > 0 ? { tambour: name(lj), schwarte: r1(schwForPaper(c, gGlue[s], last.L)), art: 'an PM kleben' }
+        : gScrap[s] > tiny ? { tambour: name(lj), schwarte: Math.floor(schwForPaper(c, gScrap[s], last.L) * 10 + 1e-9) / 10, art: 'Ausschuss' } : null });
+    return { first: Math.min(...js.map(j => T[j].i)), html: `<tr><td><b>${js.map(name).join(' + ')}</b>${kl ? ` · ${kl} Klebestelle${kl === 1 ? '' : 'n'}` : ''}<span class="sm">${what}</span></td><td>${right}</td></tr>` };
+  }).sort((x, y) => x.first - y.first).map(x => x.html).join('');
+
+  html += `<div class="abh">Plan</div><table>${rowsHtml}
+    <tr><td><b>Stangen gesamt</b></td><td>${stangen}</td></tr>
+    <tr><td><b>Klebestellen</b>${pmSpl ? `<span class="sm">davon ${pmSpl} an den PM-Tambour</span>` : ''}</td><td>${opt.sp}</td></tr>
+    <tr><td><b>Ausschuss</b><span class="sm">Reste unter der Klebegrenze${opt.scrap > tiny ? ` · ≙ ${stg(opt.scrap)}` : ''}</span></td><td>${scrapPieces.length ? scrapPieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
+    <tr><td><b>Restliche Schwarte zum Kleben</b>${glueSum ? `<span class="sm">ab Klebegrenze · ≙ ${stg(glueSum)}</span>` : ''}</td><td>${gluePieces.length ? gluePieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
+  </table>`;
+
+  // Nächster Tambour an der PM: Kleberest ankleben, Rest + neuer Tambour = volle Stangen genau auf Soll
+  abPM = null;
+  if (glueSum > 0) {
+    // Reste so auf PM-Tamboure verteilen, dass in keiner Stange mehr als maxK Klebestellen liegen
+    const bestOrd = list => {
+      for (const ord of (list.length <= 6 ? perms(list) : [list])) if (spliceFits(ord.map(x => x.p), P, 99)) return ord;
+      return null;
+    };
+    let remaining = glueAmts.slice().sort((x, y) => y.p - x.p);
+    const batches = [];
+    while (remaining.length) {
+      let batch = [], ord = null;
+      for (const g of remaining) { const o = bestOrd([...batch, g]); if (o) { batch.push(g); ord = o; } }
+      if (!batch.length) { batch = [remaining[0]]; ord = batch; }
+      batches.push(ord);
+      remaining = remaining.filter(g => !batch.includes(g));
+    }
+    const Tmax = num(state.tambMax), sMax = Tmax > 0 ? (Tmax - c.K) / 2 : Infinity;
+    // Wechselgrößen-Tabelle für einen PM-Tambour mit den Resten „pieces“
+    const pmTable = pieces => {
+      const g = pieces.reduce((t, x) => t + x.p, 0), list = [];
+      for (let kk = 1; kk <= 60; kk++) {
+        const Nn = kk * P - g;
+        if (Nn <= 0) continue;
+        const sx = schwForPaper(c, Nn, c.L);
+        if (sx > sMax + 1e-9) break;
+        list.push({ kk, s: sx });
+      }
+      const s0 = schwForPaper(c, g, c.L), show = Tmax > 0 ? list : list.slice(0, 8);
+      const rowsPM = [`<tr><td><b>Nur Kleberest</b> · ohne zusätzliche Stangen<span class="sm">${pieces.map(x => x.txt).join(' + ')} · Ø ${fmt(c.K + 2 * s0)} ${u}</span></td><td>${fmt(s0)} ${u}</td></tr>`];
+      show.forEach((x, i) => rowsPM.push(`<tr><td><b>${x.kk} Stange${x.kk === 1 ? '' : 'n'}</b>${Tmax > 0 && i === show.length - 1 ? ' <span class="lim">größter</span>' : ''}<span class="sm">Tambour-Ø ${fmt(c.K + 2 * x.s)} ${u}</span></td><td>${fmt(x.s)} ${u}</td></tr>`));
+      return {
+        html: `<table>${rowsPM.join('')}</table>` + (list.length ? '' : `<p class="hint warn">Schon für 1 Stange wäre der Tambour größer als der Max. Tambour-Ø.</p>`),
+        data: { kleberest: pieces.map(x => x.txt), nurKleberestSchwarte: r1(s0), wechselgroessen: show.map(x => ({ stangen: x.kk, schwarte: r1(x.s), tambourDurchmesser: r1(c.K + 2 * x.s) })) },
+      };
+    };
+    const lossTxt = pmAus > 0 ? ` (inkl. ${fmt(pmAus)} ${u} Ausschuss unten am PM-Tambour)` : '';
+    const nRS = Math.max(1, Math.round(num(abRS.value)) || 2);
+    const multi = glueAmts.length > 1, split = multi && state.abPmMode !== 'one';
+    html += `<div class="abh">Nächster Tambour an der PM</div>`;
+    if (multi) html += `<div class="abopts pmmode">
+        <button type="button" data-pm="split" class="${split ? 'on' : ''}"><b>Je Stumpen ein PM-Tambour</b>${glueAmts.length} PM-Klebestellen · empfohlen</button>
+        <button type="button" data-pm="one" class="${split ? '' : 'on'}"><b>Alle an einen PM-Tambour</b>${glueAmts.length} Klebestellen in einem Tambour</button></div>`;
+    if (split) {
+      // Jeder Stumpen bekommt einen eigenen PM-Tambour; die PM-Tamboure gehen reihum an die Rollenschneider
+      const pieces = glueAmts.slice().sort((x, y) => y.p - x.p);
+      html += `<p class="hint" style="margin-top:12px">Jeder Stumpen wird an einen eigenen PM-Tambour geklebt${nRS > 1 ? `, reihum auf ${nRS} Rollenschneider verteilt` : ''}. Wechselgröße so, dass Stumpen + neuer Tambour volle Stangen genau auf Soll ${fmt(D)} ${u} ergeben${lossTxt}.</p>`;
+      const pmList = [];
+      pieces.forEach((pc, i) => {
+        const rs = i % nRS + 1, round = Math.floor(i / nRS), t = pmTable([pc]);
+        const when = round === 0 ? 'nächster' : round === 1 ? 'übernächster' : `${round + 1}. nächster`;
+        html += `<div class="pmhead"><b>${i + 1}. PM-Tambour</b> → ${nRS > 1 ? `Rollenschneider ${rs}` : 'Rollenschneider'}${round ? ` <span class="sm">(dort ${when} PM-Tambour)</span>` : ''}<span class="pmrest">${pc.txt}</span></div>` + t.html;
+        pmList.push({ pmTambour: i + 1, rollenschneider: rs, ...t.data });
+      });
+      abPM = { modus: 'je Stumpen ein eigener PM-Tambour', rollenschneider: nRS, pmTamboure: pmList };
+    } else {
+      const first = batches[0], t = pmTable(first);
+      html += `<p class="hint" style="margin-top:12px">Rest ${first.length > 1 ? `(${first.length} Stück, in dieser Reihenfolge) ` : ''}an den nächsten Tambour kleben. Wechselgröße so, dass Rest + neuer Tambour volle Stangen genau auf Soll ${fmt(D)} ${u} ergeben${lossTxt}.</p>`;
+      if (multi) html += `<p class="hint warn">Nur als Ausweichlösung: ${first.length} Stumpen in einem PM-Tambour.</p>`;
+      if (batches.length > 1) html += `<p class="hint warn">Max. ${maxK} Klebestelle${maxK === 1 ? '' : 'n'} je Stange: ${batches.slice(1).map((bt, i) => `${bt.map(x => x.txt).join(' + ')} an den ${i === 0 ? 'übernächsten' : (i + 2) + '. nächsten'} PM-Tambour`).join('; ')}.</p>`;
+      else if (maxK < 1) html += `<p class="hint warn">Max. 0 Klebestellen je Stange eingestellt – der Rest lässt sich eigentlich nicht ankleben.</p>`;
+      html += t.html;
+      abPM = { modus: multi ? 'alle Stumpen an einen PM-Tambour' : 'ein Stumpen', ...t.data, spaetereKleberestePM: batches.slice(1).map(bt => bt.map(x => x.txt)) };
+    }
+  } else {
+    html += `<p class="hint ok" style="margin-top:12px">Kein Rest über der Klebegrenze – nichts an den nächsten Tambour zu kleben.</p>`;
+  }
+  abOut.innerHTML = html;
+  abLast = {
+    einheit: u, soll: D, erlaubt: [r1(lo), r1(hi)], regeln: { klebegrenzeOhneAusschuss: g0, klebegrenzeMitAusschuss: gA, ausschussUntenAmPMTambour: pmAus, ...opt0 },
+    tamboure: T.map(t => ({ name: 'T' + (t.i + 1), schwarte: t.s, ausschussUnten: t.a })),
+    gewaehlt: { klebestellen: opt.sp, ausschussStangenAnteil: +(opt.scrap / P).toFixed(2) },
+    ketten: planGroups.sort((x, y) => x.first - y.first).map(({ first, ...g }) => g),
+    stangenGesamt: stangen, nachPM: abPM,
+  };
+  abOut.querySelectorAll('[data-ab]').forEach(b => b.addEventListener('click', () => { abSel = +b.dataset.ab; abCalc(); }));
+  abOut.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { state.abPmMode = b.dataset.pm; localStorage.setItem(KEY, JSON.stringify(state)); abCalc(); }));
+}
+let abT = 0;
+function abSoon() { clearTimeout(abT); abT = setTimeout(abCalc, 120); }
+abSoll.addEventListener('input', () => { state.abSoll = abSoll.value; update(); abSoon(); });
+abG0.addEventListener('input', () => { state.abG0 = abG0.value; update(); abSoon(); });
+abGA.addEventListener('input', () => { state.abGA = abGA.value; update(); abSoon(); });
+const AB_DEF = { overMax: 5, underMax: 5, spliceWorth: 2, maxSplice: 2 };
+const AB_IN = { overMax: 'abOver', underMax: 'abUnder', spliceWorth: 'abWorth', maxSplice: 'abMaxK' };
+const AB_ST = { overMax: 'abOver', underMax: 'abUnder', spliceWorth: 'abWorth', maxSplice: 'abMaxK' };
+function abRules() {
+  const r = {};
+  for (const key in AB_DEF) { const v = num($(AB_IN[key]).value); r[key] = Number.isFinite(v) && v >= 0 ? v : AB_DEF[key]; }
+  r.overMax = Math.min(5, r.overMax); r.underMax = Math.min(5, r.underMax);   // 5 mm Übermaß ist das absolute Limit
+  r.maxSplice = Math.floor(r.maxSplice);
+  return r;
+}
+for (const key in AB_IN) $(AB_IN[key]).addEventListener('input', e => { state[AB_ST[key]] = e.target.value; update(); abSoon(); });
+abRS.addEventListener('input', () => { state.abRS = abRS.value; update(); abSoon(); });
+abPmAus.addEventListener('input', () => { state.abPmAus = abPmAus.value; update(); abSoon(); });
+let abLast = null, abPM = null;
+$('abBtn').addEventListener('click', () => {
+  const k = unitScale();
+  abSoll.value = state.abSoll || state.oSoll || state.sSoll || '';
+  abG0.value = state.abG0 || String(r1(10 * k));
+  abGA.value = state.abGA || String(r1(12.3 * k));
+  for (const key in AB_IN) $(AB_IN[key]).value = state[AB_ST[key]] ?? String(AB_DEF[key]);
+  abRS.value = state.abRS ?? '2';
+  abPmAus.value = state.abPmAus ?? '';
+  aiRender(); aiStatus();
+  document.querySelectorAll('.u').forEach(s => s.textContent = state.einheit ? `(${state.einheit})` : '');
+  abDlg.classList.add('on');
+  abCalc();
+  if (!abSoll.value) abSoll.focus();
+});
+const abHide = () => { abDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
+$('abClose').addEventListener('click', abHide);
+abDlg.addEventListener('click', e => { if (e.target === abDlg) abHide(); });
+$('abClear').addEventListener('click', () => { state.ab = [emptyAb()]; renderList('ab'); update(); abCalc(); });
+
+// ---------- Claude (nur Admins, über den Server – der API-Schlüssel liegt nie in der App) ----------
+const API = location.protocol.startsWith('http') ? '/api' : 'https://fuzzypro.app/api';
+const AUTH_KEY = 'fuzzypro-admin';
+let auth = null;
+try { auth = JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { auth = null; }
+const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
+async function api(path, body) {
+  const res = await fetch(API + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + auth.token } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  let data = {}; try { data = await res.json(); } catch { /* leer */ }
+  if (res.status === 401 && path !== '/login') { auth = null; localStorage.removeItem(AUTH_KEY); aiRender(); }
+  if (!res.ok) throw new Error(data.error || `Fehler ${res.status}`);
+  return data;
+}
+const aiResult = $('aiResult'), aiActions = $('aiActions');
+function aiShow(text, cls = '') { aiResult.className = 'airesult ' + cls; aiResult.textContent = text; }
+// Freigabe „Claude für alle“ aus dem Control Panel: { public, left, total, deviceLeft }
+let aiPub = null, aiSpent = false;
+async function aiStatus() {
+  try { aiPub = await api('/ai/status?dev=' + encodeURIComponent(logDev())); } catch { /* offline: nur Admin */ }
+  aiRender();
+}
+function aiQuota(q) {
+  if (!q) return;
+  aiPub = { ...aiPub, ...q, public: q.left > 0 && (q.deviceLeft == null || q.deviceLeft > 0) };
+  if (!aiPub.public) aiSpent = true;
+  aiRender();
+}
+function aiRender() {
+  const admin = !!auth, pub = !admin && !!aiPub?.public, keep = !admin && aiSpent && !!aiResult.textContent;
+  $('aiOut').hidden = admin || pub; $('aiIn').hidden = !(admin || pub || keep);
+  ['aiRulesBtn', 'aiExplainBtn', 'aiRulesSend'].forEach(id => $(id).disabled = !(admin || pub));
+  $('aiTitle').textContent = pub ? '✨ Claude · für alle frei' : '✨ Claude · Admin';
+  $('aiWho').innerHTML = admin ? `${esc(auth.user)} · <button class="linkbtn" id="aiLogout" type="button">Abmelden</button>`
+    : pub ? '<button class="linkbtn" id="aiLoginLink" type="button">Admin-Login</button>' : '';
+  if (admin) $('aiLogout').addEventListener('click', () => { auth = null; localStorage.removeItem(AUTH_KEY); aiShow(''); aiActions.hidden = true; aiStatus(); });
+  if (pub) $('aiLoginLink').addEventListener('click', () => $('aiLoginBtn').click());
+  const q = $('aiQuota');
+  if (pub) {
+    q.className = 'aiquota';
+    q.innerHTML = `Freigeschaltet: noch <b>${aiPub.left}</b> von ${aiPub.total} Anfragen für alle – danach wieder nur für Admins.` +
+      (aiPub.deviceLeft != null ? ` Auf diesem Gerät heute noch <b>${aiPub.deviceLeft}</b>.` : '');
+  } else if (!admin && aiPub && (aiSpent || aiPub.total > 0) && aiPub.aiEnabled !== false) {
+    q.className = 'aiquota off';
+    q.textContent = aiPub.left > 0 && aiPub.deviceLeft === 0 ? 'Auf diesem Gerät sind die freien Claude-Anfragen für heute verbraucht – nur noch für Admins.'
+      : 'Freie Claude-Anfragen sind aufgebraucht – Claude ist wieder nur für Admins verfügbar.';
+  }
+  q.hidden = admin || !(pub || q.className.includes('off') && aiPub && (aiSpent || aiPub.total > 0));
+}
+// Login
+const loginDlg = $('loginDlg');
+$('aiLoginBtn').addEventListener('click', () => { $('lgErr').textContent = ''; loginDlg.classList.add('on'); $('lgUser').focus(); });
+$('lgCancel').addEventListener('click', () => loginDlg.classList.remove('on'));
+async function doLogin() {
+  $('lgErr').textContent = ''; $('lgGo').disabled = true;
+  try {
+    const d = await api('/login', { user: $('lgUser').value, pass: $('lgPass').value });
+    auth = { token: d.token, user: d.user }; localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+    $('lgPass').value = ''; loginDlg.classList.remove('on'); aiShow(''); aiRender();
+  } catch (e) { $('lgErr').textContent = e.message === 'Failed to fetch' ? 'Keine Verbindung zum Server.' : e.message; }
+  $('lgGo').disabled = false;
+}
+$('lgGo').addEventListener('click', doLogin);
+$('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+const netErr = e => e.message === 'Failed to fetch' ? 'Keine Verbindung zum Server.' : e.message;
+// Regeln anpassen
+$('aiRulesBtn').addEventListener('click', () => { const p = $('aiRulesPane'); p.hidden = !p.hidden; aiActions.hidden = true; aiShow(''); if (!p.hidden) $('aiRulesText').focus(); });
+$('aiRulesSend').addEventListener('click', async () => {
+  const text = $('aiRulesText').value.trim();
+  if (!text) return aiShow('Bitte zuerst beschreiben, was angepasst werden soll.', 'err');
+  const k = unitScale(), cur = { g0: num(abG0.value) / k, gA: num(abGA.value) / k, ...abRules() };
+  aiShow('Claude denkt nach …', 'busy'); aiActions.hidden = true; $('aiRulesSend').disabled = true;
+  try {
+    const d = await api('/ai/rules', { text, settings: cur, dev: logDev() });
+    aiQuota(d.quota);
+    const n = d.settings, lbl = { g0: 'Klebegrenze ohne Ausschuss (cm)', gA: 'Klebegrenze mit Ausschuss (cm)', overMax: 'Übermaß max. (mm)', underMax: 'Untermaß max. (cm)', spliceWorth: 'Klebestelle lohnt ab (%)', maxSplice: 'Max. Klebestellen je Stange' };
+    const changes = Object.keys(lbl).filter(key => Math.abs(n[key] - cur[key]) > 1e-9).map(key => `• ${lbl[key]}: ${fmt(cur[key], key === 'maxSplice' ? 0 : 1)} → ${fmt(n[key], key === 'maxSplice' ? 0 : 1)}`);
+    aiShow(d.explanation + (changes.length ? '\n\n' + changes.join('\n') : '\n\nKeine Änderung nötig.'));
+    if (changes.length) {
+      aiActions.innerHTML = '<button class="btn" type="button" data-ai="no">Verwerfen</button><button class="btn primary" type="button" data-ai="yes">Übernehmen</button>';
+      aiActions.hidden = false;
+      aiActions.querySelector('[data-ai="no"]').onclick = () => { aiActions.hidden = true; aiShow(''); };
+      aiActions.querySelector('[data-ai="yes"]').onclick = () => {
+        abG0.value = String(r1(n.g0 * k)); abGA.value = String(r1(n.gA * k));
+        state.abG0 = abG0.value; state.abGA = abGA.value;
+        for (const key in AB_IN) { $(AB_IN[key]).value = String(n[key]); state[AB_ST[key]] = String(n[key]); }
+        update(); abCalc(); aiActions.hidden = true; $('aiRulesPane').hidden = true;
+        aiShow('Übernommen. Der Plan oben ist neu berechnet.');
+        $('abAdv').open = true;
+      };
+    }
+  } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
+  $('aiRulesSend').disabled = !(auth || aiPub?.public);
+});
+// Plan in Worten
+$('aiExplainBtn').addEventListener('click', async () => {
+  $('aiRulesPane').hidden = true; aiActions.hidden = true;
+  if (!abLast) return aiShow('Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).', 'err');
+  aiShow('Claude schreibt die Anweisung …', 'busy'); $('aiExplainBtn').disabled = true;
+  try {
+    const d = await api('/ai/explain', { plan: abLast, dev: logDev() });
+    aiShow(d.text); aiQuota(d.quota);
+    aiActions.innerHTML = '<button class="btn" type="button" data-ai="copy" style="grid-column:1/3">Text kopieren</button>';
+    aiActions.hidden = false;
+    aiActions.querySelector('[data-ai="copy"]').onclick = async e => {
+      try { await navigator.clipboard.writeText(d.text); e.target.textContent = 'Kopiert ✓'; }
+      catch { e.target.textContent = 'Kopieren nicht möglich – Text gedrückt halten'; }
+    };
+  } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
+  $('aiExplainBtn').disabled = !(auth || aiPub?.public);
+});
+aiRender();
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>

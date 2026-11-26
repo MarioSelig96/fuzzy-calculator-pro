@@ -1,0 +1,128 @@
+# Fuzzy Calculator Pro – Schwarte-Rechner
+
+Ein Rechner für die Papierindustrie. Er beantwortet am Rollenschneider drei Fragen:
+
+1. **Wie viel Tambourschwarte brauche ich** für eine bestimmte Anzahl Stangen (Rollen) mit einem bestimmten Durchmesser, inklusive Ausschuss und Klebestellen?
+2. **Wie verteile ich eine vorhandene Schwarte** so auf die Stangen, dass alles innerhalb der Soll-Toleranzen bleibt und die letzte Stange möglichst genau auf Soll kommt?
+3. **Wie klebe ich mehrere Abriss-Tamboure (Stumpen) am besten zusammen**, mit möglichst wenig Klebestellen und möglichst wenig Ausschuss? Das macht der *Klebestellen-Bot*.
+
+Live-Version: **https://fuzzypro.app**
+
+Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt und ohne Framework. Sie läuft als installierbare PWA und funktioniert nach dem ersten Öffnen auch offline. Alle Eingaben bleiben im `localStorage` des Geräts.
+
+---
+
+## Inhalt
+
+- [Funktionen](#funktionen)
+- [Begriffe](#begriffe)
+- [Kurzfassung der Rechnung](#kurzfassung-der-rechnung)
+- [Ausführliche Rechenwege und Strategie](docs/RECHENWEGE.md)
+- [Selbst betreiben](#selbst-betreiben)
+- [Projektaufbau](#projektaufbau)
+- [Was nicht in diesem Repository ist](#was-nicht-in-diesem-repository-ist)
+- [Lizenz](#lizenz)
+
+---
+
+## Funktionen
+
+| Bereich | Was er macht |
+|---|---|
+| **Stangen** | Zeilen aus *Anzahl × Rollendurchmesser*. Je Zeile zeigt die App die Schwarte einzeln und kumuliert. |
+| **Ausschuss im Tambour / Klebestelle** | Bereiche *von–bis* (gemessen vom Eisen aus), die auf dem Tambour verloren gehen. Sie werden als Ringfläche aufgeschlagen. |
+| **Benötigte Tambourschwarte** | Großes Ergebnis mit Tambourdurchmesser, „passt / zu groß“ und Auslastungsbalken gegen den max. Tambourdurchmesser. |
+| **Schwarte ändern** | Gibt eine neue Schwarte vor und rechnet die Stangendurchmesser zurück, entweder *proportional* oder *Balance* (alle gleich groß). Einzelne Werte lassen sich festsetzen, die anderen gleichen aus. Die Soll-Grenzen gelten dabei immer. |
+| **Optimal-Einstellung** | Bei gleicher Stangenanzahl kommt die *letzte* Stange so nah wie möglich an das Soll. Alle Werte werden auf ein Raster gerundet. |
+| **Klebestellen-Bot** | Exakte Optimierung über alle Gruppierungen von bis zu 12 Abriss-Tambouren. Er zeigt für jede sinnvolle Anzahl Klebestellen den geringsten Ausschuss und schlägt die Wechselgröße für den nächsten PM-Tambour vor. |
+| **Zugabe Hülsenbreite** | Breite × Promille / 1000. |
+| **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit. |
+
+## Begriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| **Tambour** | Große Mutterrolle von der Papiermaschine (PM), aufgewickelt auf ein Eisen (Tambourwelle). |
+| **Eisen-Ø (K)** | Durchmesser der Tambourwelle, also der leere Tambour. |
+| **Schwarte (s)** | Papierdicke auf dem Tambour, radial gemessen: `s = (Tambour-Ø − Eisen-Ø) / 2`. |
+| **Stange** | Fertige Rolle nach dem Rollenschneider, gewickelt auf eine Hülse. |
+| **Hülse (H)** | Innendurchmesser der Stange (Papphülse). |
+| **RoDu (d)** | Rollendurchmesser einer Stange. |
+| **Soll (D)** | Gewünschter Stangendurchmesser. |
+| **Ausschuss** | Papier, das nicht verwertbar ist, z. B. die untersten Lagen am Eisen. |
+| **Klebestelle** | Übergang, an dem zwei Tamboure aneinandergeklebt werden. |
+| **Abriss-Tambour / Stumpen** | Teilweise abgewickelter Tambour mit Restschwarte. |
+| **Klebegrenze** | Restschwarte, ab der sich das Ankleben lohnt. Darunter ist der Rest Ausschuss. |
+| **Korrekturfaktor (F)** | Empirischer Faktor für den Unterschied zwischen Wickelhärte am Tambour und an der Stange. 1 = kein Unterschied. |
+
+## Kurzfassung der Rechnung
+
+Die Grundidee: **Papier bleibt erhalten.** Die Querschnittsfläche des Papiers auf dem Tambour ist gleich der Summe der Querschnittsflächen aller Stangen. Ein Kreisring mit Außen-Ø *a* und Innen-Ø *i* hat die Fläche π/4 · (a² − i²). Der Faktor π/4 kürzt sich überall heraus. Deshalb rechnet die App direkt mit „Durchmesser zum Quadrat“.
+
+```
+Papier        A = Σ  Anzahl · (RoDu² − Hülse²)
+Netto-Schwarte  s₀ = (√(A + K²) − K) / 2 · F
+Ring je Ausschuss/Klebestelle (von–bis, ab Eisen gemessen):
+                ring = (K + 2·bis)² − (K + 2·von)²
+Gesamt-Schwarte s  = (√((K + 2·s₀)² + Σ ring) − K) / 2
+Tambour-Ø         = K + 2·s
+```
+
+**Beispiel:** Hülse 15, Eisen 50, Faktor 1, 10 Stangen à 125, Ausschuss 0–3.
+
+- A = 10 · (125² − 15²) = 154 000
+- s₀ = (√(154 000 + 2 500) − 50) / 2 = **172,8**
+- Tambour-Ø ohne Ausschuss = 395,6
+- Ring 0–3 = 56² − 50² = 636
+- s = (√(395,6² + 636) − 50) / 2 = **173,2**, also Tambour-Ø 396,4
+
+Die Rückrechnungen (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) lösen dieselbe Gleichung in die andere Richtung. Wie das genau geht, wo Bisektion und Rundung ins Spiel kommen und wie der Klebestellen-Bot seine Pläne findet, steht in **[docs/RECHENWEGE.md](docs/RECHENWEGE.md)**.
+
+## Selbst betreiben
+
+Es gibt nichts zu bauen. Die Dateien lassen sich von jedem statischen Webserver ausliefern:
+
+```bash
+git clone https://github.com/xmatrixneo1/fuzzy-calculator-pro.git
+cd fuzzy-calculator-pro
+python3 -m http.server 8000
+# → http://localhost:8000
+```
+
+- Für den Offline-Betrieb (Service Worker) braucht es `https://` oder `localhost`.
+- Die **Einheit** ist nur eine Anzeige. Rechnen kann man in jeder Einheit, solange alle Eingaben dieselbe benutzen. Die festen Toleranzen (z. B. „Soll −5 cm / +5 mm“) skaliert die App nach der eingetragenen Einheit `mm`, `cm` oder `m`. Ohne Einheit nimmt sie cm an.
+- Nach einer Änderung an den Dateien den Cache-Namen in `sw.js` hochzählen (`fuzzycalc-vNN`), damit installierte Apps das Update holen.
+
+## Projektaufbau
+
+```
+index.html        Komplette App: HTML, CSS und JavaScript in einer Datei
+sw.js             Service Worker: Netz zuerst, sonst Cache (offline-fähig)
+manifest.json     PWA-Manifest (Name, Icons, Farben)
+*.png / *.jpg     Icons und Button-Grafiken
+docs/RECHENWEGE.md  Ausführliche Herleitung aller Rechnungen
+```
+
+Die wichtigsten Funktionen in `index.html`:
+
+| Funktion | Aufgabe |
+|---|---|
+| `schwarte(A, K, F)` | Papierfläche → Netto-Schwarte |
+| `paperFor(c, s)` | Umkehrung: Schwarte (inkl. Ausschuss/Klebestellen) → Papierfläche |
+| `update()` | Hauptrechner |
+| `scCalc()`, `distribute()`, `editRow()` | Schwarte ändern (proportional / Balance / festgesetzte Zeilen) |
+| `optCalc()` | Optimal-Einstellung (letzte Stange auf Soll) |
+| `abCalc()` | Klebestellen-Bot (DP über Teilmengen, PM-Wechselgrößen) |
+| `schwForPaper(c, P, L)` | Papierfläche → Schwarte auf einem Tambour mit Verlustring L |
+
+## Was nicht in diesem Repository ist
+
+Die Live-Version hat im Klebestellen-Bot eine optionale **Claude-Hilfe** (KI). Sie passt die Regeln nach einer Beschreibung in eigenen Worten an oder erklärt einen Plan. Sie läuft über einen eigenen Server, auf dem der API-Schlüssel liegt. Dieser Server gehört **nicht** zu diesem Repository.
+
+Wer die App selbst hostet, bekommt den kompletten Rechner inklusive Klebestellen-Bot. Nur die Claude-Knöpfe bleiben ohne passenden Server ohne Funktion. Die App ruft dafür `/api/...` auf derselben Domain auf (bzw. `https://fuzzypro.app/api`, wenn sie als Datei geöffnet wird).
+
+Die App enthält kein Tracking und keine Analyse. Gerechnet wird ausschließlich auf dem Gerät. Nur beim Öffnen des Klebestellen-Bots fragt die App beim Server nach, ob Claude gerade verfügbar ist. Dabei schickt sie eine zufällige Geräte-ID mit, die nur für das Tageslimit der freien Claude-Anfragen dient.
+
+## Lizenz
+
+[MIT](LICENSE): frei nutzbar, veränderbar und weitergebbar, auch kommerziell. Bedingung ist nur, dass der Lizenzhinweis erhalten bleibt. Ohne Gewähr: Die Ergebnisse sind Rechenhilfen und ersetzen nicht die Kontrolle an der Maschine.

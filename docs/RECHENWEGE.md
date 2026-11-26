@@ -1,0 +1,287 @@
+# Rechenwege und Strategie
+
+Dieses Dokument erklärt jede Rechnung der App: woher die Formeln kommen, wie sie umgekehrt werden und nach welcher Strategie die Optimierer (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) ihre Vorschläge finden. Die Funktionsnamen beziehen sich auf `index.html`.
+
+**Bezeichnungen**
+
+| Zeichen | Bedeutung |
+|---|---|
+| `H` | Hülsen-Ø (innen, Stange) |
+| `K` | Eisen-Ø (Tambourwelle) |
+| `F` | Korrekturfaktor |
+| `d` | Rollendurchmesser einer Stange |
+| `n` | Anzahl Stangen in einer Zeile |
+| `D` | Soll-Ø |
+| `s` | Schwarte (radial) |
+| `Tmax` | max. Tambour-Ø |
+
+Alle Längen sind in derselben Einheit angegeben.
+
+---
+
+## 1. Grundprinzip: Flächenerhaltung
+
+Eine aufgewickelte Papierbahn mit Dicke *t* und Länge *ℓ* hat die Querschnittsfläche *t · ℓ*. Aufgewickelt bildet sie einen Kreisring. Der Kreisring mit Außen-Ø *a* und Innen-Ø *i* hat die Fläche
+
+```
+π/4 · (a² − i²)
+```
+
+Beim Umwickeln vom Tambour auf Stangen bleiben Bahnlänge und Dicke gleich, also auch die Fläche:
+
+```
+π/4 · ((K + 2s)² − K²)  =  Σ π/4 · n · (d² − H²)
+```
+
+Der Faktor π/4 steht auf beiden Seiten und fällt weg. Die App rechnet deshalb überall mit der **Papierfläche** in „Durchmesser²“:
+
+```
+A = Σ n · (d² − H²)
+```
+
+## 2. Hauptrechner: Stangen → Schwarte (`schwarte`, `update`)
+
+Aus `(K + 2s)² − K² = A` folgt:
+
+```
+s₀ = (√(A + K²) − K) / 2 · F
+```
+
+**Korrekturfaktor F:** Papier liegt auf dem Tambour meist etwas anders gewickelt (härter oder weicher) als auf der fertigen Stange. Die reine Geometrie stimmt dann nicht genau mit der Praxis überein. F ist ein empirischer Faktor, den man an der eigenen Maschine einmal kalibriert:
+
+```
+F = gemessene Schwarte / berechnete Schwarte
+```
+
+Er wirkt direkt auf die Netto-Schwarte.
+
+**Einzeln / kumuliert:** Unter jeder Stangenzeile stehen zwei Werte. *Einzeln* ist die Schwarte nur dieser Zeile. *Kumuliert* ist die Schwarte aller Zeilen bis hierhin. Am kumulierten Wert sieht man, bei welcher Schwarte am Tambour die jeweilige Zeile fertig ist.
+
+### Ausschuss und Klebestellen als Ringe
+
+Ausschuss und Klebestellen werden als Bereiche *von–bis* eingetragen. Gemessen wird vom Eisen aus, also so, wie man am Tambour messen würde. Jeder Bereich ist ein Ring auf dem Tambour:
+
+```
+ring = (K + 2·bis)² − (K + 2·von)²
+```
+
+Die Ringe sind Papier, das zusätzlich auf dem Tambour sein muss. Ihre Flächen werden zur Netto-Fläche addiert:
+
+```
+d₀    = K + 2·s₀                     (Tambour-Ø nur für die Stangen)
+L     = Σ ring                       (alle Zeilen einzeln, z. B. 2 Tamboure à 0–3 = 2 Ringe)
+s     = (√(d₀² + L) − K) / 2         (benötigte Schwarte)
+Ø     = K + 2·s
+```
+
+**Warum die Ringfläche mit ihren echten Radien eingeht:** Die Ringe liegen an einer festen Stelle des Tambours. Unten am Eisen ist ein Zentimeter Schwarte weniger Papier als außen. Die Ringfläche gibt also genau die Papiermenge an, die dort verloren geht. Diese Menge wird auf den Netto-Tambour aufgeschlagen.
+
+**Auslastung:** Die App zeigt `Ø / Tmax` als Prozentbalken. Über 100 % zeigt sie „zu groß!“.
+
+### Umkehrung: Schwarte → Papierfläche (`paperFor`)
+
+Die Optimierer brauchen den umgekehrten Weg. Gegeben ist eine Schwarte *s* inklusive aller Ringe *L*. Gesucht ist, wie viel Stangenpapier darin steckt:
+
+```
+dT   = K + 2s
+dN²  = dT² − L                          (Ringe abziehen)
+s₀   = (√dN² − K) / 2                   (reale Netto-Schwarte)
+x    = 2·s₀ / F + K                     (Faktor herausrechnen)
+A    = x² − K²
+```
+
+Ist `dN² ≤ K²`, besteht die Schwarte nur aus Ausschuss. Dann ist `A = 0`.
+
+Die Funktion `schwForPaper(c, P, L)` ist das Gegenstück dazu. Sie rechnet Papierfläche *P* auf einem Tambour mit Verlustring *L* in Schwarte um:
+
+```
+dN = K + F · (√(P + K²) − K)
+s  = (√(dN² + L) − K) / 2
+```
+
+---
+
+## 3. Schwarte ändern (`scCalc`, `distribute`, `editRow`)
+
+**Aufgabe:** Eine neue Tambourschwarte ist vorgegeben, etwa weil der Tambour größer oder kleiner ausfällt. Gesucht sind neue Stangendurchmesser, die genau dieses Papier verbrauchen.
+
+1. Zielpapier `A = paperFor(T)`.
+2. Grenzen relativ zum Soll D. Die festen Werte skalieren mit der Einheit:
+
+   | Grenze | Wert | Bedeutung |
+   |---|---|---|
+   | `lo` | D − 5 cm | Untergrenze |
+   | `hi` | D + 3 mm | Stufe 1: normales Übermaß |
+   | `hiAbs` | D + 5 mm | Stufe 2: absolutes Limit |
+
+   Liegt A außerhalb von `[Σ n(lo²−H²), Σ n(hiAbs²−H²)]`, ist die Aufgabe unlösbar. Die App nennt dann die kleinste bzw. größte erreichbare Schwarte.
+
+**Modus „Proportional“:** Alle freien Zeilen werden mit demselben Faktor *f* skaliert und auf `[lo, hi]` begrenzt:
+
+```
+d'(f) = clamp(d · f, lo, hi)
+```
+
+`Σ n · (d'(f)² − H²)` steigt monoton in *f*. Deshalb findet die App das passende *f* per **Bisektion** (100 Schritte). Die Begrenzung bewirkt Folgendes: Zeilen, die an eine Grenze stoßen, bleiben dort stehen, und die anderen übernehmen den Rest.
+
+**Modus „Balance“:** Alle freien Zeilen bekommen denselben Durchmesser:
+
+```
+d_eq = √(A_rest / N_frei + H²)
+```
+
+**Stufe 2:** Reicht selbst „alle auf +3 mm“ nicht aus, werden alle freien Zeilen *gemeinsam* gleichmäßig über +3 mm bis höchstens +5 mm gefahren. So sticht keine einzelne Stange über das Normalmaß hinaus, solange andere noch Luft haben.
+
+**Werte festsetzen:** Ändert man einen Wert in der Vorschau, wird die Zeile fixiert. Die übrigen freien Zeilen gleichen aus. Damit das immer lösbar bleibt, rechnet `editRow` vorher den erlaubten Bereich dieser Zeile aus:
+
+```
+v_min = √((A − A_fix − Σ_frei n(hiAbs² − H²)) / n + H²)
+v_max = √((A − A_fix − Σ_frei n(lo² − H²))   / n + H²)
+```
+
+Eingaben außerhalb dieses Bereichs werden begrenzt, und die App zeigt einen Hinweis. Mindestens eine Zeile bleibt immer frei. Dafür wird bei Bedarf die älteste andere Fixierung gelöst.
+
+---
+
+## 4. Optimal-Einstellung (`optCalc`)
+
+**Aufgabe:** Die Stangenanzahl bleibt gleich. Die *letzte* Stange soll so nah wie möglich an das Soll D kommen, aber nicht darüber. Die übrigen Stangen werden gleichmäßig angepasst und nie kleiner als `D − Toleranz` (5 cm).
+
+1. Zielpapier `A = paperFor(T)`. Wurde die angezeigte Schwarte unverändert übernommen, rechnet die App mit dem exakten, ungerundeten Wert. Sonst würde die Anzeigerundung „Phantom-Papier“ erzeugen, das dann auf die Stangen verteilt würde.
+2. Die letzte Stange braucht `lastA = D² − H²`.
+3. Alle vorderen Stangen bekommen **dieselbe Änderung δ**, mindestens aber `D − Toleranz`. δ wird per Bisektion gesucht, bis gilt:
+
+   ```
+   Σ n · (max(d + δ, minD)² − H²) = A − lastA
+   ```
+
+   Gleiche Änderung statt gleichem Faktor bedeutet: Alle Zeilen behalten ihren Abstand zueinander, so wie man es an der Maschine einstellen würde.
+4. **Rundung auf das Raster** (z. B. 0,1 oder 1). Jede vordere Zeile kann ab- oder aufgerundet werden. Bei bis zu 12 Zeilen probiert die App **alle 2ᴿ Kombinationen** durch und behält die, bei der die letzte Stange `≤ D` und am nächsten an D liegt:
+
+   ```
+   last = √(A − Σ n(dᵢ² − H²) + H²)
+   ```
+
+5. Reicht das Papier nicht für alle Stangen mit mindestens `D − Toleranz`, verteilt die App gleichmäßig auf alle Stangen (`√(A/N + H²)`) und zeigt eine Warnung.
+
+---
+
+## 5. Klebestellen-Bot (`abCalc`)
+
+### 5.1 Aufgabe
+
+Es liegen bis zu 12 **Abriss-Tamboure** mit Restschwarte vor, teils mit Ausschuss unten am Eisen. Daraus sollen Stangen auf Soll entstehen. Tamboure lassen sich zu **Ketten** zusammenkleben: Wenn der eine leer ist, geht es am nächsten weiter. Jede Klebestelle kostet Zeit und ist ein Qualitätsrisiko, und jeder Rest ist Ausschuss. Gesucht ist die Aufteilung der Tamboure in Ketten mit **möglichst wenig Ausschuss bei möglichst wenig Klebestellen**.
+
+### 5.2 Regeln
+
+| Regel | Standard | Bedeutung |
+|---|---|---|
+| Klebegrenze ohne Ausschuss | 10 cm | Restschwarte, ab der der Rest angeklebt werden muss. Darunter ist er Ausschuss. |
+| Klebegrenze mit Ausschuss | 12,3 cm | Dasselbe für Tamboure mit Ausschuss unten. |
+| Übermaß max. | 5 mm | Stangen dürfen so viel größer als das Soll werden, nie mehr als 5 mm. |
+| Untermaß max. | 5 cm | Stangen dürfen so viel kleiner werden, aber nur, wenn das Papier knapp nicht für eine weitere Stange auf Soll reicht. |
+| Klebestelle lohnt ab | 2 % | Eine zusätzliche Klebestelle wird nur vorgeschlagen, wenn sie mindestens so viel Ausschuss spart, gemessen in Prozent einer Soll-Stange. |
+| Max. Klebestellen je Stange | 2 | So viele Klebestellen dürfen höchstens in einer fertigen Stange liegen. |
+| Rollenschneider | 2 | Anzahl Rollenschneider, auf die die PM-Tamboure verteilt werden. |
+| Ausschuss unten am PM-Tambour | 0 | Verlustring am neuen Tambour von der PM. |
+
+Der Bot ist **abgekapselt**. Von den Hauptrechner-Werten nimmt er nur die Parameter Hülse, Eisen, Faktor, max. Tambour-Ø und Einheit. Stangen, Ausschuss und Klebestellen aus dem Hauptmenü fließen nicht ein.
+
+### 5.3 Vorbereitung je Tambour
+
+Für jeden Abriss-Tambour mit Schwarte *s* und Ausschuss unten *a* rechnet der Bot:
+
+```
+L  = (K + 2a)² − K²             eigener Verlustring
+p  = paperFor(s, L)             nutzbares Papier
+Lp = paperFor(Grenze, L)        Papier, das der Klebegrenze entspricht
+```
+
+Mit `P = D² − H²` (Papier einer Soll-Stange) und `Pmin = (D − Untermaß)² − H²` sind alle Mengen in „Stangen-Anteilen“ vergleichbar.
+
+### 5.4 Bewertung einer Kette (jede Teilmenge)
+
+Für **jede** der `2^m − 1` Teilmengen von Tambouren (bei 12 Tambouren 4095) bewertet der Bot, was passiert, wenn genau diese Tamboure zusammengeklebt werden:
+
+1. Papier `X = Σ p`. Anzahl Stangen `k = ⌊X / Pmin⌋`.
+2. **Durchmesser:**
+   - Fall *knapp*, also `X ≤ k · P`: Das Papier reicht für k Stangen, aber nicht für k auf Soll. Die k Stangen werden gleichmäßig verkleinert, auf das Raster abgerundet und auf `[D − Untermaß, D]` begrenzt.
+   - Sonst: k Stangen genau auf Soll.
+
+   Der Rest ist dann `r = X − k · (d² − H²)`.
+3. **Wo bleibt der Rest?** Der Rest steckt im *letzten* Tambour der Kette. Der Bot wählt als letzten den Tambour, auf dem der Rest am ehesten **unter die Klebegrenze** fällt: Unter den Tambouren, die den Rest fassen können, nimmt er den mit dem größten Grenzwert `Lp`.
+4. **Ankleben oder Ausschuss?** Ist der Rest mindestens die Klebegrenze, muss er an den nächsten PM-Tambour geklebt werden. Das ist eine Klebestelle mehr, aber kein Ausschuss. Liegt er darunter, ist er Ausschuss.
+5. **Übermaß gegen Klebestellen:** Müsste geklebt werden, prüft der Bot, ob die k Stangen um bis zu +5 mm größer genug Papier verbrauchen, damit der Rest unter die Klebegrenze fällt. Dann entfällt die Klebestelle.
+6. **Übermaß gegen Ausschuss:** Bleibt ein Rest als Ausschuss, werden die Stangen bis zum Übermaß-Limit größer gefahren (`d = min(D + Übermaß, √(X/k + H²))`). So landet möglichst viel Papier in den Stangen statt im Ausschuss. Ausgenommen ist ein Rest, der ohnehin an die PM geht.
+7. **Reihenfolge prüfen:** Die Klebestellen liegen dort, wo ein Tambour endet, also an kumulierten Papiermengen. Fällt eine solche Stelle in eine Stange, liegt die Klebestelle *in* dieser Stange. Der Bot sucht eine Reihenfolge der Tamboure, bei der keine Stange mehr als „Max. Klebestellen je Stange“ enthält. Bei bis zu 6 Tambouren probiert er alle Permutationen durch, darüber nutzt er Heuristiken (absteigend, aufsteigend, abwechselnd groß/klein). Der Rest-Tambour steht immer am Ende. Gibt es keine gültige Reihenfolge, ist die Kette ungültig.
+8. **Kennzahlen der Kette:**
+
+   | Kennzahl | Wert |
+   |---|---|
+   | Ausschuss | Rest, wenn er nicht geklebt wird, sonst 0 |
+   | Klebestellen | (Tamboure in der Kette − 1) + 1, falls an die PM geklebt wird |
+   | Abweichung | k · \|d − D\| |
+   | Kleberest | Papier, das an die PM geht |
+
+### 5.5 Exakte Optimierung: dynamische Programmierung über Teilmengen
+
+Gesucht ist die beste **Zerlegung** aller Tamboure in Ketten. Die Zielfunktion ist
+
+```
+f[Menge][Klebestellen] = kleinster Gesamt-Ausschuss
+```
+
+Bei Gleichstand gewinnt die kleinere Abweichung vom Soll, danach der kleinere Kleberest.
+
+Rekursion: Für jede Menge *M* und jede Teilmenge *S ⊆ M*, die das niedrigste Element von *M* enthält, gilt:
+
+```
+f[M][a + b] = min( Kette(S) + f[M \ S][b] ),   a = Klebestellen von S
+```
+
+Die Bedingung „S enthält das niedrigste Element“ sorgt dafür, dass jede Zerlegung nur einmal gezählt wird. Die Laufzeit ist `O(3^m · S)`. Bei 12 Tambouren sind das rund 530 000 Teilmengen-Paare, was im Browser in Millisekunden durchläuft. Das Ergebnis ist **beweisbar optimal** unter den Regeln von 5.4, nicht bloß eine Heuristik.
+
+### 5.6 Welche Vorschläge angezeigt werden
+
+Aus `f[alle][0 … 2m]` ergibt sich eine Kurve „Klebestellen ↔ Ausschuss“. Angezeigt werden nur die **Pareto-Punkte**: Eine Option mit mehr Klebestellen erscheint nur, wenn sie den Ausschuss um mehr als 0,5 % einer Stange senkt.
+
+**Vorauswahl:** Der Bot geht von der Option mit den wenigsten Klebestellen aus. Er wechselt zu einer Option mit mehr Klebestellen nur dann, wenn diese *pro zusätzlicher Klebestelle* mindestens „Klebestelle lohnt ab“ % einer Stange an Ausschuss spart. Jede andere Option lässt sich per Tipp auswählen.
+
+Der Ausschuss wird als Restschwarte auf dem jeweiligen Tambour angezeigt. Die App rundet hier ab, damit z. B. 12,29 nicht als 12,3 erscheint und mit der Grenze verwechselt wird. Daneben steht der Anteil einer Soll-Stange.
+
+### 5.7 Nächster Tambour an der PM: Wechselgröße
+
+Reste über der Klebegrenze („Stumpen“) werden an einen frischen Tambour von der Papiermaschine geklebt. Die Frage ist, bei welcher Schwarte man den PM-Tambour wechseln muss, damit *Stumpen + neues Papier* genau volle Stangen auf Soll ergeben.
+
+Für einen Stumpen mit Papier *g* und k Stangen gilt:
+
+```
+neues Papier  N = k · P − g
+Wechsel-Schwarte  = schwForPaper(N, L_PM)      (L_PM = Ausschuss unten am PM-Tambour)
+```
+
+Die App listet die Werte für k = 1, 2, … bis zum max. Tambour-Ø. Dazu kommt die Zeile „Nur Kleberest“: die Schwarte, die der Stumpen allein auf dem neuen Tambour ergäbe.
+
+**Mehrere Stumpen:** Standard ist **„Je Stumpen ein PM-Tambour“**. Jeder Stumpen bekommt einen eigenen PM-Tambour und damit eine eigene PM-Klebestelle. Die PM-Tamboure werden reihum auf die Rollenschneider verteilt: Stumpen 1 → RS 1, Stumpen 2 → RS 2, Stumpen 3 → RS 1 (übernächster PM-Tambour) usw. So werden keine nicht zueinander passenden Stumpen in einen Tambour gezwungen.
+
+Als Ausweichlösung lässt sich **„Alle an einen PM-Tambour“** wählen. Dann werden die Stumpen nacheinander an einen PM-Tambour geklebt, wobei die Regel „Max. Klebestellen je Stange“ geprüft wird. Was nicht mehr passt, geht an den übernächsten PM-Tambour.
+
+---
+
+## 6. Rundung und Toleranzen
+
+- Alle Ergebnisse werden auf eine Nachkommastelle angezeigt. Intern rechnet die App ungerundet weiter, damit sich Rundungsfehler nicht aufsummieren.
+- Stangendurchmesser im Klebestellen-Bot liegen auf einem 1-mm-Raster (0,1 cm). Wenn Papier verbraucht wird, rundet die App ab, damit nie mehr Papier verplant wird, als vorhanden ist.
+- Die festen Grenzen sind in cm hinterlegt und werden über die Einheit umgerechnet:
+
+  | Einheit | Faktor |
+  |---|---|
+  | `mm` | × 10 |
+  | `cm` | × 1 |
+  | `m` | × 0,01 |
+
+## 7. Grenzen des Modells
+
+- Das Modell setzt eine gleichmäßige Papierdicke und Wickeldichte voraus. Abweichungen fängt der Korrekturfaktor F global ab, nicht je Lage.
+- Stangen mit unterschiedlicher Hülse in einer Rechnung sind nicht vorgesehen.
+- Der Klebestellen-Bot rechnet mit bis zu 12 Abriss-Tambouren gleichzeitig. Darüber würde die exakte Optimierung zu langsam.
