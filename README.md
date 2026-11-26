@@ -34,7 +34,7 @@ Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt un
 | **Benötigte Tambourschwarte** | Großes Ergebnis mit Tambourdurchmesser, „passt / zu groß“ und Auslastungsbalken gegen den max. Tambourdurchmesser. |
 | **Schwarte ändern** | Gibt eine neue Schwarte vor und rechnet die Stangendurchmesser zurück, entweder *proportional* oder *Balance* (alle gleich groß). Einzelne Werte lassen sich festsetzen, die anderen gleichen aus. Die Soll-Grenzen gelten dabei immer. |
 | **Optimal-Einstellung** | Bei gleicher Stangenanzahl kommt die *letzte* Stange so nah wie möglich an das Soll. Alle Werte werden auf ein Raster gerundet. |
-| **Klebestellen-Bot** | Exakte Optimierung über alle Gruppierungen von bis zu 12 Abriss-Tambouren. Er zeigt für jede sinnvolle Anzahl Klebestellen den geringsten Ausschuss und schlägt die Wechselgröße für den nächsten PM-Tambour vor. |
+| **Klebestellen-Bot** | Exakte Optimierung über alle Gruppierungen von bis zu 12 Abriss-Tambouren. Er zeigt für jede sinnvolle Anzahl Klebestellen den geringsten Ausschuss, dazu die zwei nächstbesten Aufteilungen (z. B. um einen Stumpen nicht zur anderen Maschine fahren zu müssen), und schlägt die Wechselgröße für den nächsten PM-Tambour vor. |
 | **Zugabe Hülsenbreite** | Breite × Promille / 1000. |
 | **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit. |
 
@@ -112,7 +112,7 @@ Die wichtigsten Funktionen in `index.html`:
 | `update()` | Hauptrechner |
 | `scCalc()`, `distribute()`, `editRow()` | Schwarte ändern (proportional / Balance / festgesetzte Zeilen) |
 | `optCalc()` | Optimal-Einstellung (letzte Stange auf Soll) |
-| `abCalc()` | Klebestellen-Bot (DP über Teilmengen, PM-Wechselgrößen) |
+| `abCalc()` | Klebestellen-Bot (k-best-DP über Teilmengen, Alternativen, PM-Wechselgrößen) |
 | `schwForPaper(c, P, L)` | Papierfläche → Schwarte auf einem Tambour mit Verlustring L |
 
 ## Was nicht in diesem Repository ist

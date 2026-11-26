@@ -228,7 +228,7 @@ Für **jede** der `2^m − 1` Teilmengen von Tambouren (bei 12 Tambouren 4095) b
 Gesucht ist die beste **Zerlegung** aller Tamboure in Ketten. Die Zielfunktion ist
 
 ```
-f[Menge][Klebestellen] = kleinster Gesamt-Ausschuss
+f[Menge][Klebestellen] = die 3 besten Zerlegungen (kleinster Gesamt-Ausschuss zuerst)
 ```
 
 Bei Gleichstand gewinnt die kleinere Abweichung vom Soll, danach der kleinere Kleberest.
@@ -239,7 +239,7 @@ Rekursion: Für jede Menge *M* und jede Teilmenge *S ⊆ M*, die das niedrigste 
 f[M][a + b] = min( Kette(S) + f[M \ S][b] ),   a = Klebestellen von S
 ```
 
-Die Bedingung „S enthält das niedrigste Element“ sorgt dafür, dass jede Zerlegung nur einmal gezählt wird. Die Laufzeit ist `O(3^m · S)`. Bei 12 Tambouren sind das rund 530 000 Teilmengen-Paare, was im Browser in Millisekunden durchläuft. Das Ergebnis ist **beweisbar optimal** unter den Regeln von 5.4, nicht bloß eine Heuristik.
+Die Bedingung „S enthält das niedrigste Element“ sorgt dafür, dass jede Zerlegung nur einmal gezählt wird. Die Laufzeit ist `O(3^m · S)`. Bei 12 Tambouren sind das rund 530 000 Teilmengen-Paare, was im Browser in etwa einer Sekunde durchläuft. Bei den üblichen 2–6 Stumpen geht es ohne spürbare Wartezeit. Das Ergebnis ist **beweisbar optimal** unter den Regeln von 5.4, nicht bloß eine Heuristik.
 
 ### 5.6 Welche Vorschläge angezeigt werden
 
@@ -249,7 +249,28 @@ Aus `f[alle][0 … 2m]` ergibt sich eine Kurve „Klebestellen ↔ Ausschuss“.
 
 Der Ausschuss wird als Restschwarte auf dem jeweiligen Tambour angezeigt. Die App rundet hier ab, damit z. B. 12,29 nicht als 12,3 erscheint und mit der Grenze verwechselt wird. Daneben steht der Anteil einer Soll-Stange.
 
-### 5.7 Nächster Tambour an der PM: Wechselgröße
+### 5.7 Nächstbeste Aufteilungen
+
+Der rechnerisch beste Plan ist in der Praxis nicht immer der klügste. Muss ein Stumpen dafür z. B. erst einige Minuten von einer Rollenschneidmaschine zur anderen gefahren werden, ist eine etwas schlechtere Aufteilung oft die bessere Wahl. Deshalb zeigt der Bot zur gewählten Anzahl Klebestellen neben dem Optimum die **zwei nächstbesten Aufteilungen**.
+
+Dafür speichert die dynamische Programmierung je Zustand `(Menge, Klebestellen)` nicht nur die beste Lösung, sondern die **3 besten** („k-best-DP“). Diese Liste ist sortiert nach derselben Reihenfolge wie beim Optimum: Ausschuss, dann Abweichung vom Soll, dann Kleberest. Beim Kombinieren `Kette(S) + f[M \ S][b]` wird jede der 3 Lösungen des Rests berücksichtigt. Weil die Listen sortiert sind, bricht die Schleife ab, sobald eine Kombination schlechter ist als der bisher drittbeste Eintrag. Jede Lösung merkt sich, welche der 3 Lösungen des Rests sie benutzt. So lässt sich jeder der 3 Pläne vollständig zurückverfolgen.
+
+Weil jede Zerlegung nur über genau einen Weg entsteht (niedrigstes Element in S, siehe 5.5), sind die 3 Pläne immer **verschiedene Aufteilungen**. Es sind auch wirklich die drei besten, nicht nur drei beliebige gute.
+
+Auf jedem Knopf stehen:
+
+- **die Ketten**, z. B. `T2 · T1+T4 · T3+T5`. So sieht man sofort, welche Stumpen zusammenkommen.
+- **was die Alternative kostet**:
+
+  | Anzeige | Bedeutung |
+  |---|---|
+  | `+x Stg. Ausschuss` | mehr Ausschuss, als Anteil einer Soll-Stange (angezeigt ab 0,5 % einer Stange) |
+  | `gleicher Ausschuss · weiter vom Soll` | gleicher Ausschuss, die Stangen weichen aber stärker vom Soll ab |
+  | `gleichwertig` | kein Unterschied in den Kennzahlen |
+
+Antippen zeigt den kompletten Plan der Alternative, inklusive der PM-Wechselgrößen.
+
+### 5.8 Nächster Tambour an der PM: Wechselgröße
 
 Reste über der Klebegrenze („Stumpen“) werden an einen frischen Tambour von der Papiermaschine geklebt. Die Frage ist, bei welcher Schwarte man den PM-Tambour wechseln muss, damit *Stumpen + neues Papier* genau volle Stangen auf Soll ergeben.
 

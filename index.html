@@ -181,6 +181,9 @@
     color: var(--muted); font: inherit; font-size: .82rem; line-height: 1.3; text-align: left; }
   .abopts button b { display: block; color: var(--text); font-size: .95rem; }
   .pmmode { grid-template-columns: 1fr 1fr; margin-top: 4px; }
+  .alts { grid-template-columns: 1fr; }
+  .alts button { text-align: left; }
+  .alts button .sm { display: block; font-size: .78rem; color: var(--muted); margin-top: 2px; }
   .pmhead { margin: 14px 0 4px; font-size: .9rem; color: var(--muted); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
   .pmhead b { color: var(--accent); }
   .pmhead .pmrest { margin-left: auto; color: var(--text); font-weight: 600; }
@@ -935,7 +938,7 @@ oApply.addEventListener('click', () => {
 //   Reicht das Papier knapp nicht für eine weitere Stange auf Soll, wird gleichmäßig bis Soll −5 cm verteilt.
 // Exakte Optimierung über alle Gruppierungen (DP über Teilmengen): je Anzahl Klebestellen der kleinste Ausschuss.
 const abDlg = $('abDlg'), abSoll = $('abSoll'), abOut = $('abOut'), abG0 = $('abG0'), abGA = $('abGA'), abRS = $('abRS'), abPmAus = $('abPmAus');
-let abSel = -1, abKey = '';
+let abSel = -1, abKey = '', abAlt = 0;
 // Papierfläche P (Σ d² − H²) → reale Schwarte auf einem Tambour mit Verlustfläche L (Ausschuss/Klebestelle)
 function schwForPaper(c, P, L) {
   const dN = c.K + c.F * (Math.sqrt(P + c.K * c.K) - c.K);
@@ -1048,14 +1051,19 @@ function abCalc() {
     gSpl[sub] = n - 1 + (glue ? 1 : 0);
     gDev[sub] = kk ? kk * Math.abs(d - D) : 0;
   }
-  // DP: f[mask][Klebestellen] = kleinster Ausschuss; bei Gleichstand näher am Soll, dann weniger Kleberest
-  const NS = N1 * S;
-  const fS = new Float64Array(NS).fill(Infinity), fV = new Float64Array(NS), fW = new Float64Array(NS), ch = new Int32Array(NS);
-  const better = (ix, r, v, w, s) => {
-    const cur = fS[ix];
-    if (r < cur - eps || (Math.abs(r - cur) <= eps && (v < fV[ix] - 1e-9 || (Math.abs(v - fV[ix]) <= 1e-9 && w < fW[ix] - eps)))) {
-      fS[ix] = r; fV[ix] = v; fW[ix] = w; ch[ix] = s;
+  // DP: f[mask][Klebestellen] = die KB besten Aufteilungen (kleinster Ausschuss; bei Gleichstand näher am Soll, dann weniger Kleberest)
+  const KB = 3, NS = N1 * S * KB;
+  const fS = new Float64Array(NS).fill(Infinity), fV = new Float64Array(NS), fW = new Float64Array(NS), ch = new Int32Array(NS), chI = new Int8Array(NS);
+  const less = (r, v, w, j) => r < fS[j] - eps || (Math.abs(r - fS[j]) <= eps && (v < fV[j] - 1e-9 || (Math.abs(v - fV[j]) <= 1e-9 && w < fW[j] - eps)));
+  const better = (ix, r, v, w, s, si) => {
+    const b0 = ix * KB;
+    if (!less(r, v, w, b0 + KB - 1)) return;
+    let t = KB - 1;
+    for (; t > 0 && less(r, v, w, b0 + t - 1); t--) {
+      const j = b0 + t;
+      fS[j] = fS[j - 1]; fV[j] = fV[j - 1]; fW[j] = fW[j - 1]; ch[j] = ch[j - 1]; chI[j] = chI[j - 1];
     }
+    const j = b0 + t; fS[j] = r; fV[j] = v; fW[j] = w; ch[j] = s; chI[j] = si;
   };
   const pc = new Int8Array(N1);
   for (let x = 1; x <= full; x++) pc[x] = pc[x >> 1] + (x & 1);
@@ -1063,10 +1071,15 @@ function abCalc() {
     const low = mask & -mask, rem = mask ^ low, base = mask * S;
     for (let sub = rem; ; sub = (sub - 1) & rem) {
       const s = sub | low, o = mask ^ s, a = gSpl[s];
-      if (!o) better(base + a, gScrap[s], gDev[s], gGlue[s], s);
+      if (gScrap[s] === Infinity) { if (!sub) break; continue; }
+      if (!o) better(base + a, gScrap[s], gDev[s], gGlue[s], s, -1);
       else for (let b = 0, bm = 2 * pc[o], ob = o * S; b <= bm; b++) {
-        const oi = ob + b;
-        if (fS[oi] < Infinity) better(base + a + b, gScrap[s] + fS[oi], gDev[s] + fV[oi], gGlue[s] + fW[oi], s);
+        const ix = base + a + b, worst = fS[ix * KB + KB - 1] + eps;
+        for (let t = 0, oi = (ob + b) * KB; t < KB; t++) {
+          const r = gScrap[s] + fS[oi + t];
+          if (!(r <= worst)) break;                     // sortiert: alle weiteren sind noch schlechter (oder leer)
+          better(ix, r, gDev[s] + fV[oi + t], gGlue[s] + fW[oi + t], s, t);
+        }
       }
       if (!sub) break;
     }
@@ -1074,7 +1087,7 @@ function abCalc() {
   // Optionen: mehr Klebestellen nur, wenn der Ausschuss dadurch spürbar kleiner wird
   const opts = [];
   for (let sp = 0, best = Infinity; sp < S; sp++) {
-    const r = fS[full * S + sp];
+    const r = fS[(full * S + sp) * KB];
     if (r < best - 0.005 * P) { opts.push({ sp, scrap: r }); best = r; }
   }
   const key = JSON.stringify([D, g0, gA, opt0, T.map(t => [t.s, t.a]), c.H, c.K, c.F]);
@@ -1083,17 +1096,37 @@ function abCalc() {
     abSel = 0;
     for (let i = 1; i < opts.length; i++)
       if ((opts[abSel].scrap - opts[i].scrap) / (opts[i].sp - opts[abSel].sp) >= opt0.spliceWorth / 100 * P - eps) abSel = i;
-    abKey = key;
+    abKey = key; abAlt = 0;
   }
   const opt = opts[abSel];
-  const groups = [];
-  for (let mask = full, sp = opt.sp; mask; ) { const s = ch[mask * S + sp]; groups.push(s); mask ^= s; sp -= gSpl[s]; }
+  // Aufteilung (Ketten) einer der KB besten Lösungen bei opt.sp Klebestellen
+  const groupsOf = alt => {
+    const out = [];
+    for (let mask = full, sp = opt.sp, t = alt; mask; ) {
+      const j = (mask * S + sp) * KB + t, s = ch[j]; out.push(s); t = chI[j]; mask ^= s; sp -= gSpl[s];
+    }
+    return out;
+  };
+  const alts = [];
+  for (let t = 0; t < KB; t++) { const j = (full * S + opt.sp) * KB + t; if (fS[j] < Infinity) alts.push({ t, scrap: fS[j], dev: fV[j], groups: groupsOf(t) }); }
+  if (abAlt >= alts.length) abAlt = 0;
+  const groups = alts[abAlt].groups;
 
   const stg = r => `${fmt(r / P, 2)} Stg.`;      // Papier als Anteil einer Soll-Stange
   const name = j => 'T' + (T[j].i + 1);
   const mmTxt = x => { const v = x / k * 10; return `${v > 0 ? '+' : '−'}${fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} mm`; };
   let html = warn + '<div class="abh">Vorschläge</div><div class="abopts">' + opts.map((o, i) =>
     `<button type="button" data-ab="${i}" class="${i === abSel ? 'on' : ''}"><b>${o.sp} Klebestelle${o.sp === 1 ? '' : 'n'}</b>Ausschuss ${o.scrap > tiny ? stg(o.scrap) : '0'}</button>`).join('') + '</div>';
+  if (alts.length > 1) {
+    // Nächstbeste Aufteilungen mit gleich vielen Klebestellen – z. B. wenn ein Stumpen nicht zur anderen Rollenschneidmaschine soll
+    const kette = gs => gs.map(s => { const js = gOrd[s] || []; return js.map(name).join('+'); }).sort().join(' · ');
+    const best = alts[0];
+    html += `<div class="abh">Nächstbeste Aufteilungen</div><div class="abopts alts">` + alts.map((a, i) => {
+      const dS = a.scrap - best.scrap, dmm = (a.dev - best.dev) / k * 10;
+      const diff = i === 0 ? 'beste' : dS >= 0.005 * P ? `+${stg(dS)} Ausschuss` : Math.abs(dmm) > 0.05 ? `gleicher Ausschuss · ${dmm > 0 ? 'weiter vom' : 'näher am'} Soll` : 'gleichwertig';
+      return `<button type="button" data-alt="${i}" class="${i === abAlt ? 'on' : ''}"><b>${i === 0 ? 'Optimal' : i + '. Alternative'}</b>${kette(a.groups)}<span class="sm">${diff}</span></button>`;
+    }).join('') + '</div>';
+  }
 
   let stangen = 0, glueSum = 0, pmSpl = 0;
   const gluePieces = [], scrapPieces = [], planGroups = [], glueAmts = [];
@@ -1123,7 +1156,7 @@ function abCalc() {
   html += `<div class="abh">Plan</div><table>${rowsHtml}
     <tr><td><b>Stangen gesamt</b></td><td>${stangen}</td></tr>
     <tr><td><b>Klebestellen</b>${pmSpl ? `<span class="sm">davon ${pmSpl} an den PM-Tambour</span>` : ''}</td><td>${opt.sp}</td></tr>
-    <tr><td><b>Ausschuss</b><span class="sm">Reste unter der Klebegrenze${opt.scrap > tiny ? ` · ≙ ${stg(opt.scrap)}` : ''}</span></td><td>${scrapPieces.length ? scrapPieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
+    <tr><td><b>Ausschuss</b><span class="sm">Reste unter der Klebegrenze${alts[abAlt].scrap > tiny ? ` · ≙ ${stg(alts[abAlt].scrap)}` : ''}</span></td><td>${scrapPieces.length ? scrapPieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
     <tr><td><b>Restliche Schwarte zum Kleben</b>${glueSum ? `<span class="sm">ab Klebegrenze · ≙ ${stg(glueSum)}</span>` : ''}</td><td>${gluePieces.length ? gluePieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
   </table>`;
 
@@ -1198,11 +1231,12 @@ function abCalc() {
   abLast = {
     einheit: u, soll: D, erlaubt: [r1(lo), r1(hi)], regeln: { klebegrenzeOhneAusschuss: g0, klebegrenzeMitAusschuss: gA, ausschussUntenAmPMTambour: pmAus, ...opt0 },
     tamboure: T.map(t => ({ name: 'T' + (t.i + 1), schwarte: t.s, ausschussUnten: t.a })),
-    gewaehlt: { klebestellen: opt.sp, ausschussStangenAnteil: +(opt.scrap / P).toFixed(2) },
+    gewaehlt: { klebestellen: opt.sp, ausschussStangenAnteil: +(alts[abAlt].scrap / P).toFixed(2), aufteilung: abAlt === 0 ? 'optimal' : `${abAlt}. nächstbeste Alternative` },
     ketten: planGroups.sort((x, y) => x.first - y.first).map(({ first, ...g }) => g),
     stangenGesamt: stangen, nachPM: abPM,
   };
-  abOut.querySelectorAll('[data-ab]').forEach(b => b.addEventListener('click', () => { abSel = +b.dataset.ab; abCalc(); }));
+  abOut.querySelectorAll('[data-ab]').forEach(b => b.addEventListener('click', () => { abSel = +b.dataset.ab; abAlt = 0; abCalc(); }));
+  abOut.querySelectorAll('[data-alt]').forEach(b => b.addEventListener('click', () => { abAlt = +b.dataset.alt; abCalc(); }));
   abOut.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { state.abPmMode = b.dataset.pm; localStorage.setItem(KEY, JSON.stringify(state)); abCalc(); }));
 }
 let abT = 0;
