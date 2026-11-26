@@ -288,6 +288,7 @@
       <div><label for="faktor">Korrekturfaktor</label><input id="faktor" type="number" inputmode="decimal" step="any"></div>
       <div><label for="tambMax">Max. Tambourdurchmesser <span class="unit u"></span></label><input id="tambMax" type="number" inputmode="decimal" step="any"></div>
       <div><label for="einheit">Einheit (nur Anzeige)</label><input id="einheit" type="text" maxlength="5"></div>
+      <div><label for="lang">Sprache / Language</label><select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></div>
     </div>
     <p class="hint" id="parHint">Alle Werte bleiben auf dem Handy gespeichert.</p>
     <div class="dlg-actions">
@@ -466,7 +467,10 @@ function logDev() {
   }
   return id;
 }
-const fmt = (x, d = 1) => Number.isFinite(x) ? x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';
+// Sprache (Parameter → Sprache): Texte mit Zahlen über L(de, en), feste Texte über die Tabelle I18N unten
+const EN = () => state.lang === 'en';
+const L = (de, en) => EN() ? en : de;
+const fmt = (x, d = 1) => Number.isFinite(x) ? x.toLocaleString(EN() ? 'en-US' : 'de-DE', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: !EN() }) : '–';
 
 // Dynamische Listen: Stangen, Ausschuss, Klebestelle
 const LISTS = {
@@ -513,7 +517,7 @@ Object.keys(LISTS).forEach(k => renderList(k));
 // Fill inputs from state
 fields.forEach(f => { $(f).value = state[f]; $(f).addEventListener('input', e => { state[f] = e.target.value; update(); }); });
 $('clearRows').addEventListener('click', () => {
-  if (!confirm('Alle Stangen-Zeilen, Ausschuss und Klebestellen leeren?')) return;
+  if (!confirm(L('Alle Stangen-Zeilen, Ausschuss und Klebestellen leeren?', 'Clear all set rows, waste and splices?'))) return;
   Object.keys(LISTS).filter(k => !LISTS[k].keep).forEach(k => { state[k] = [(LISTS[k].first || LISTS[k].make)()]; renderList(k); });
   update();
 });
@@ -621,7 +625,7 @@ function update() {
   const rangeTxt = list => list.map(r => `${fmt(r.von)}–${fmt(r.bis)}`).join(', ');
 
   lastTotal = sTotal; setTotal(sTotal);
-  let sub = `Tambourdurchmesser: ${fmt(dTotal)} ${u}`;
+  let sub = `${L('Tambourdurchmesser', 'Reel diameter')}: ${fmt(dTotal)} ${u}`;
   let maxRow = '';
   const g = $('gauge');
   g.className = 'gauge';
@@ -723,8 +727,8 @@ function scCalc() {
   else if (!(x.T > 0)) return info('Neue Schwarte eingeben.');
   if (lo <= H) return info('Soll-Durchmesser ist zu klein (Untergrenze liegt unter der Hülse).', 'warn');
   const all = c.rows;
-  if (hasSoll && A < pap(all, () => lo) - 1e-9) return info(`Nicht möglich: kleinste Schwarte mit allen Stangen auf ${fmt(lo)} ${u} ist ${fmt(schwOf(pap(all, () => lo)))} ${u}.`, 'warn');
-  if (hasSoll && A > pap(all, () => hiAbs) + 1e-9) return info(`Nicht möglich: absolutes Limit (alle Stangen auf ${fmt(hiAbs)} ${u}) ist ${fmt(schwOf(pap(all, () => hiAbs)))} ${u}.`, 'warn');
+  if (hasSoll && A < pap(all, () => lo) - 1e-9) return info(L(`Nicht möglich: kleinste Schwarte mit allen Stangen auf ${fmt(lo)} ${u} ist ${fmt(schwOf(pap(all, () => lo)))} ${u}.`, `Not possible: smallest build-up with all sets at ${fmt(lo)} ${u} is ${fmt(schwOf(pap(all, () => lo)))} ${u}.`), 'warn');
+  if (hasSoll && A > pap(all, () => hiAbs) + 1e-9) return info(L(`Nicht möglich: absolutes Limit (alle Stangen auf ${fmt(hiAbs)} ${u}) ist ${fmt(schwOf(pap(all, () => hiAbs)))} ${u}.`, `Not possible: absolute limit (all sets at ${fmt(hiAbs)} ${u}) is ${fmt(schwOf(pap(all, () => hiAbs)))} ${u}.`), 'warn');
 
   const { out, stage2 } = distribute(x, free, A - pap(pinned, r => pins.get(r.i)));
   const val = r => pins.has(r.i) ? pins.get(r.i) : Math.min(hiAbs, Math.max(lo, r1(out.get(r.i))));
@@ -742,9 +746,9 @@ function scCalc() {
   scResult = { rows: all, dd };
   sApply.disabled = false;
   const pct = (all.reduce((a, r, j) => a + r.n * dd[j], 0) / all.reduce((a, r) => a + r.n * r.d, 0) - 1) * 100;
-  info(`${scMode === 'balance' ? 'Balance: freie Stangen gleich groß' : 'Proportional'} · Durchmesser im Mittel ${pct >= 0 ? '+' : '−'}${fmt(Math.abs(pct), 2)} %` +
-    (pinned.length ? ` · ${pinned.length} fixiert` : '') +
-    (stage2 ? `<br><span style="color:#ffd27a">Alle freien Stangen über +3 mm – Stufe 2 bis absolut ${fmt(hiAbs)} ${u}.</span>` : '') +
+  info(`${scMode === 'balance' ? L('Balance: freie Stangen gleich groß', 'Balance: free sets equal size') : 'Proportional'} · ${L('Durchmesser im Mittel', 'Average diameter')} ${pct >= 0 ? '+' : '−'}${fmt(Math.abs(pct), 2)} %` +
+    (pinned.length ? ` · ${pinned.length} ${L('fixiert', 'fixed')}` : '') +
+    (stage2 ? `<br><span style="color:#ffd27a">${L(`Alle freien Stangen über +3 mm – Stufe 2 bis absolut ${fmt(hiAbs)} ${u}.`, `All free sets above +3 mm – stage 2 up to an absolute ${fmt(hiAbs)} ${u}.`)}</span>` : '') +
     (!hasSoll ? `<br><span class="warn">Ohne Soll-Ø keine Grenzen – Soll eintragen, damit keine Zeile über/unter das Soll gerät.</span>` : '') +
     (scNote ? `<br><span style="color:#ffd27a">${scNote}</span>` : ''));
   scNote = '';
@@ -752,9 +756,9 @@ function scCalc() {
     const v = dd[j];
     const lim = (pins.has(r.i) ? '<span class="lim">fix</span>' : '') + (!hasSoll ? '' : v >= hiAbs - 1e-9 ? '<span class="lim l3">limit</span>' : v > hi + 1e-9 ? '<span class="lim l2">max +</span>'
       : v >= hi - 1e-9 ? '<span class="lim">max</span>' : v <= lo + 1e-9 ? '<span class="lim">min</span>' : '');
-    return `<tr><td>Zeile ${r.i + 1} · ${fmt(r.n, 0)}× <span class="unit">(bisher ${fmt(r.d)})</span>${lim}</td>
+    return `<tr><td>${L('Zeile', 'Row')} ${r.i + 1} · ${fmt(r.n, 0)}× <span class="unit">(${L('bisher', 'was')} ${fmt(r.d)})</span>${lim}</td>
       <td><input class="pv${pins.has(r.i) ? ' pinned' : ''}" data-i="${r.i}" type="number" inputmode="decimal" step="0.1" value="${r1(v)}"> ${u}</td></tr>`;
-  }).join('') + `<tr><td><b>Neue Schwarte</b> <span class="unit">(bisher ${fmt(lastTotal)})</span></td><td><b>${fmt(newTot)} ${u}</b></td></tr>
+  }).join('') + `<tr><td><b>Neue Schwarte</b> <span class="unit">(${L('bisher', 'was')} ${fmt(lastTotal)})</span></td><td><b>${fmt(newTot)} ${u}</b></td></tr>
     <tr><td>Änderung</td><td class="ok">${Math.abs(newTot - lastTotal) < 0.05 ? '' : newTot > lastTotal ? '+ ' : '− '}${fmt(Math.abs(newTot - lastTotal))} ${u}</td></tr>`;
   sRes.querySelectorAll('.pv').forEach(inp => {
     inp.addEventListener('change', () => editRow(+inp.dataset.i, num(inp.value)));
@@ -786,8 +790,8 @@ function editRow(i, v) {
     pins.set(i, r1(v) > vMax + 1e-9 ? Math.floor(v * 10) / 10 : r1(v) < vMin - 1e-9 ? Math.ceil(v * 10) / 10 : r1(v));
   } else pins.set(i, r1(v));
   if (Math.abs(pins.get(i) - want) > 0.05) scNote = hasSoll && (want < lo || want > hiAbs)
-    ? `Zeile ${i + 1} auf ${fmt(pins.get(i))} ${u} begrenzt – erlaubt sind ${fmt(lo)} bis ${fmt(hiAbs)} ${u}.`
-    : `Zeile ${i + 1} auf ${fmt(pins.get(i))} ${u} begrenzt – sonst würden andere Zeilen die Grenzen verlassen.`;
+    ? L(`Zeile ${i + 1} auf ${fmt(pins.get(i))} ${u} begrenzt – erlaubt sind ${fmt(lo)} bis ${fmt(hiAbs)} ${u}.`, `Row ${i + 1} limited to ${fmt(pins.get(i))} ${u} – allowed are ${fmt(lo)} to ${fmt(hiAbs)} ${u}.`)
+    : L(`Zeile ${i + 1} auf ${fmt(pins.get(i))} ${u} begrenzt – sonst würden andere Zeilen die Grenzen verlassen.`, `Row ${i + 1} limited to ${fmt(pins.get(i))} ${u} – otherwise other rows would leave the limits.`);
   scCalc();
 }
 const resetPins = () => pins.clear();
@@ -798,7 +802,7 @@ scDlg.querySelectorAll('[data-ch]').forEach(bt => bt.addEventListener('click', (
 scDlg.querySelectorAll('[data-mode]').forEach(bt => bt.addEventListener('click', () => { scMode = bt.dataset.mode; resetPins(); scCalc(); }));
 $('scaleBtn').addEventListener('click', () => {
   sT.value = Number.isFinite(lastTotal) ? String(r1(lastTotal)) : '';
-  $('sCur').textContent = Number.isFinite(lastTotal) ? `· aktuell ${fmt(lastTotal)}` : '';
+  $('sCur').textContent = Number.isFinite(lastTotal) ? `· ${L('aktuell', 'current')} ${fmt(lastTotal)}` : '';
   sD.value = state.sSoll || state.oSoll || '';
   document.querySelectorAll('.u').forEach(x => x.textContent = state.einheit ? `(${state.einheit})` : '');
   scMode = 'prop'; resetPins();
@@ -837,9 +841,9 @@ function optCalc() {
   if (unchanged && c.rows.every(r => Math.abs(r.d - D) < 1e-9)) {
     const Nn = c.rows.reduce((a, r) => a + r.n, 0);
     optResult = { noop: true }; oApply.disabled = false;
-    info(`<span class="ok">Passt bereits:</span> alle ${fmt(Nn, 0)} Stangen haben den Soll-Durchmesser – nichts aufzuteilen.`);
-    oRes.innerHTML = `<tr><td>Stange 1–${fmt(Nn, 0)} · ${fmt(Nn, 0)}×</td><td>${fmt(D)} ${u}</td></tr>
-     <tr><td>Abweichung zum Soll</td><td class="ok">0,0 ${u}</td></tr>`;
+    info(`<span class="ok">Passt bereits:</span> ${L(`alle ${fmt(Nn, 0)} Stangen haben den Soll-Durchmesser – nichts aufzuteilen.`, `all ${fmt(Nn, 0)} sets already have the target diameter – nothing to distribute.`)}`);
+    oRes.innerHTML = `<tr><td>${L('Stange', 'Set')} 1–${fmt(Nn, 0)} · ${fmt(Nn, 0)}×</td><td>${fmt(D)} ${u}</td></tr>
+     <tr><td>Abweichung zum Soll</td><td class="ok">${fmt(0)} ${u}</td></tr>`;
     return;
   }
 
@@ -888,17 +892,18 @@ function optCalc() {
   const over = best.dd.some(v => v > D + 1e-9);
   optResult = { lastRow, early, dd: best.dd, last: lastShow };
   oApply.disabled = false;
-  if (short) info(`Papier reicht nicht für ${fmt(N, 0)} Stangen mit mind. ${fmt(lo)} ${u} – größtmöglich gleichmäßig verteilt.`, 'warn');
-  else info(`${fmt(N, 0)} Stangen bleiben. ${N > 1 ? `Stange 1–${fmt(N - 1, 0)} gleichmäßig angepasst (mind. ${fmt(lo)} ${u}), ` : ''}Stange ${fmt(N, 0)} möglichst nah am Soll.` +
-    (over ? `<br><span class="warn">Hinweis: Tambour hat mehr Papier als ${fmt(N, 0)} × Soll – vordere Stangen liegen über dem Soll.</span>` : ''));
+  if (short) info(L(`Papier reicht nicht für ${fmt(N, 0)} Stangen mit mind. ${fmt(lo)} ${u} – größtmöglich gleichmäßig verteilt.`, `Not enough paper for ${fmt(N, 0)} sets of at least ${fmt(lo)} ${u} – distributed as evenly and as large as possible.`), 'warn');
+  else info(L(`${fmt(N, 0)} Stangen bleiben. ${N > 1 ? `Stange 1–${fmt(N - 1, 0)} gleichmäßig angepasst (mind. ${fmt(lo)} ${u}), ` : ''}Stange ${fmt(N, 0)} möglichst nah am Soll.`,
+      `${fmt(N, 0)} sets remain. ${N > 1 ? `Sets 1–${fmt(N - 1, 0)} adjusted evenly (min. ${fmt(lo)} ${u}), ` : ''}set ${fmt(N, 0)} as close to target as possible.`) +
+    (over ? `<br><span class="warn">${L(`Hinweis: Tambour hat mehr Papier als ${fmt(N, 0)} × Soll – vordere Stangen liegen über dem Soll.`, `Note: the reel has more paper than ${fmt(N, 0)} × target – the earlier sets are above target.`)}</span>` : ''));
   let nr = 1;
   oRes.innerHTML = early.map((r, j) => {
     const from = nr, to = nr + r.n - 1; nr = to + 1;
-    const lbl = from === to ? `Stange ${from}` : `Stange ${from}–${to}`;
-    return `<tr><td>${lbl} · ${fmt(r.n, 0)}× <span class="unit">(bisher ${fmt(r.d)})</span></td><td>${fmt(best.dd[j], step < 1 ? 1 : 0)} ${u}</td></tr>`;
+    const lbl = from === to ? `${L('Stange', 'Set')} ${from}` : `${L('Stange', 'Sets')} ${from}–${to}`;
+    return `<tr><td>${lbl} · ${fmt(r.n, 0)}× <span class="unit">(${L('bisher', 'was')} ${fmt(r.d)})</span></td><td>${fmt(best.dd[j], step < 1 ? 1 : 0)} ${u}</td></tr>`;
   }).join('') +
-    `<tr><td><b>Stange ${fmt(N, 0)} (letzte) · 1×</b> <span class="unit">(bisher ${fmt(lastRow.d)})</span></td><td><b>${fmt(lastShow)} ${u}</b></td></tr>
-     <tr><td>Abweichung zum Soll</td><td class="${ok ? 'ok' : 'warn'}">${diff < 0.05 ? '0,0' : '− ' + fmt(diff)} ${u}${ok ? '' : ' – zu wenig Papier'}</td></tr>`;
+    `<tr><td><b>${L(`Stange ${fmt(N, 0)} (letzte)`, `Set ${fmt(N, 0)} (last)`)} · 1×</b> <span class="unit">(${L('bisher', 'was')} ${fmt(lastRow.d)})</span></td><td><b>${fmt(lastShow)} ${u}</b></td></tr>
+     <tr><td>Abweichung zum Soll</td><td class="${ok ? 'ok' : 'warn'}">${diff < 0.05 ? fmt(0) : '− ' + fmt(diff)} ${u}${ok ? '' : L(' – zu wenig Papier', ' – not enough paper')}</td></tr>`;
 }
 [oT, oD].forEach(el => el.addEventListener('input', optCalc));
 oR.addEventListener('change', optCalc);
@@ -952,7 +957,8 @@ function abCalc() {
   const u = state.einheit || '', k = unitScale(), H = c.H;
   const opt0 = abRules();
   const D = num(abSoll.value), lo = D - opt0.underMax * k, hi = D + opt0.overMax / 10 * k, step = 0.1 * k;
-  $('abRuleHint').textContent = `Rest unter der Grenze = Ausschuss, ab der Grenze wird geklebt. Stangen auf Soll; bis +${fmt(opt0.overMax, 1)} mm größer, wenn der Rest dadurch unter die Grenze fällt oder sonst Ausschuss wäre (nicht bei PM-Klebung)${opt0.underMax > 0 ? `, knapp bis −${fmt(opt0.underMax, 1)} cm kleiner` : ', kein Untermaß'}.`;
+  $('abRuleHint').textContent = L(`Rest unter der Grenze = Ausschuss, ab der Grenze wird geklebt. Stangen auf Soll; bis +${fmt(opt0.overMax, 1)} mm größer, wenn der Rest dadurch unter die Grenze fällt oder sonst Ausschuss wäre (nicht bei PM-Klebung)${opt0.underMax > 0 ? `, knapp bis −${fmt(opt0.underMax, 1)} cm kleiner` : ', kein Untermaß'}.`,
+    `Remainder below the limit = waste, from the limit on it is spliced. Sets on target; up to +${fmt(opt0.overMax, 1)} mm larger if that brings the remainder below the limit or it would otherwise be waste (not when splicing to the PM)${opt0.underMax > 0 ? `, if paper is just short up to −${fmt(opt0.underMax, 1)} cm smaller` : ', no undersize'}.`);
   abLast = null;
   const g0 = num(abG0.value), gA = num(abGA.value);
   $('abLim').value = D > 0 ? `${fmt(lo)} – ${fmt(hi)}` : '';
@@ -971,7 +977,7 @@ function abCalc() {
     const p = paperFor(cc, s), lim = a > 0 ? gA : g0;
     if (p > 0) T.push({ i, s, a, L, p, lim, Lp: lim > a ? paperFor(cc, lim) : 0 });
   });
-  const warn = bad.length ? `<p class="hint warn">${bad.join(', ')}: Ausschuss ist größer als die Schwarte – nicht berücksichtigt.</p>` : '';
+  const warn = bad.length ? `<p class="hint warn">${bad.join(', ')}: ${L('Ausschuss ist größer als die Schwarte – nicht berücksichtigt.', 'waste is larger than the build-up – ignored.')}</p>` : '';
   if (!T.length) return (abOut.innerHTML = warn || '<p class="hint">Schwarte der Abriss-Tamboure eingeben (Ausschuss unten optional).</p>');
   if (T.length > 12) return msg('Maximal 12 Abriss-Tamboure gleichzeitig.');
 
@@ -1112,19 +1118,19 @@ function abCalc() {
   if (abAlt >= alts.length) abAlt = 0;
   const groups = alts[abAlt].groups;
 
-  const stg = r => `${fmt(r / P, 2)} Stg.`;      // Papier als Anteil einer Soll-Stange
+  const stg = r => `${fmt(r / P, 2)} ${L('Stg.', 'sets')}`;      // Papier als Anteil einer Soll-Stange
   const name = j => 'T' + (T[j].i + 1);
   const mmTxt = x => { const v = x / k * 10; return `${v > 0 ? '+' : '−'}${fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} mm`; };
   let html = warn + '<div class="abh">Vorschläge</div><div class="abopts">' + opts.map((o, i) =>
-    `<button type="button" data-ab="${i}" class="${i === abSel ? 'on' : ''}"><b>${o.sp} Klebestelle${o.sp === 1 ? '' : 'n'}</b>Ausschuss ${o.scrap > tiny ? stg(o.scrap) : '0'}</button>`).join('') + '</div>';
+    `<button type="button" data-ab="${i}" class="${i === abSel ? 'on' : ''}"><b>${o.sp} ${L(o.sp === 1 ? 'Klebestelle' : 'Klebestellen', o.sp === 1 ? 'splice' : 'splices')}</b>${L('Ausschuss', 'Waste')} ${o.scrap > tiny ? stg(o.scrap) : '0'}</button>`).join('') + '</div>';
   if (alts.length > 1) {
     // Nächstbeste Aufteilungen mit gleich vielen Klebestellen – z. B. wenn ein Stumpen nicht zur anderen Rollenschneidmaschine soll
     const kette = gs => gs.map(s => { const js = gOrd[s] || []; return js.map(name).join('+'); }).sort().join(' · ');
     const best = alts[0];
     html += `<div class="abh">Nächstbeste Aufteilungen</div><div class="abopts alts">` + alts.map((a, i) => {
       const dS = a.scrap - best.scrap, dmm = (a.dev - best.dev) / k * 10;
-      const diff = i === 0 ? 'beste' : dS >= 0.005 * P ? `+${stg(dS)} Ausschuss` : Math.abs(dmm) > 0.05 ? `gleicher Ausschuss · ${dmm > 0 ? 'weiter vom' : 'näher am'} Soll` : 'gleichwertig';
-      return `<button type="button" data-alt="${i}" class="${i === abAlt ? 'on' : ''}"><b>${i === 0 ? 'Optimal' : i + '. Alternative'}</b>${kette(a.groups)}<span class="sm">${diff}</span></button>`;
+      const diff = i === 0 ? L('beste', 'best') : dS >= 0.005 * P ? `+${stg(dS)} ${L('Ausschuss', 'waste')}` : Math.abs(dmm) > 0.05 ? L(`gleicher Ausschuss · ${dmm > 0 ? 'weiter vom' : 'näher am'} Soll`, `same waste · ${dmm > 0 ? 'further from' : 'closer to'} target`) : L('gleichwertig', 'equivalent');
+      return `<button type="button" data-alt="${i}" class="${i === abAlt ? 'on' : ''}"><b>${i === 0 ? 'Optimal' : L(i + '. Alternative', 'Alternative ' + i)}</b>${kette(a.groups)}<span class="sm">${diff}</span></button>`;
     }).join('') + '</div>';
   }
 
@@ -1146,18 +1152,18 @@ function abCalc() {
       right = `${name(lj)}: ${fmt(sf)} ${u}<span class="sm">Ausschuss</span>`;
     }
     const dev = kk && Math.abs(d - D) > 1e-9 ? ` <span class="lim ${d > D ? 'l2' : ''}">${mmTxt(d - D)}</span>` : '';
-    const what = kk ? `${kk} Stange${kk === 1 ? '' : 'n'} à ${fmt(d)} ${u}${dev}` : 'reicht für keine Stange';
+    const what = kk ? `${kk} ${L(kk === 1 ? 'Stange' : 'Stangen', kk === 1 ? 'set' : 'sets')} ${L('à', 'at')} ${fmt(d)} ${u}${dev}` : L('reicht für keine Stange', 'not enough for a set');
     planGroups.push({ first: Math.min(...js.map(j => T[j].i)), kette: js.map(name), klebestellen: kl, stangen: kk, durchmesser: kk ? r1(d) : null,
       rest: gGlue[s] > 0 ? { tambour: name(lj), schwarte: r1(schwForPaper(c, gGlue[s], last.L)), art: 'an PM kleben' }
         : gScrap[s] > tiny ? { tambour: name(lj), schwarte: Math.floor(schwForPaper(c, gScrap[s], last.L) * 10 + 1e-9) / 10, art: 'Ausschuss' } : null });
-    return { first: Math.min(...js.map(j => T[j].i)), html: `<tr><td><b>${js.map(name).join(' + ')}</b>${kl ? ` · ${kl} Klebestelle${kl === 1 ? '' : 'n'}` : ''}<span class="sm">${what}</span></td><td>${right}</td></tr>` };
+    return { first: Math.min(...js.map(j => T[j].i)), html: `<tr><td><b>${js.map(name).join(' + ')}</b>${kl ? ` · ${kl} ${L(kl === 1 ? 'Klebestelle' : 'Klebestellen', kl === 1 ? 'splice' : 'splices')}` : ''}<span class="sm">${what}</span></td><td>${right}</td></tr>` };
   }).sort((x, y) => x.first - y.first).map(x => x.html).join('');
 
   html += `<div class="abh">Plan</div><table>${rowsHtml}
     <tr><td><b>Stangen gesamt</b></td><td>${stangen}</td></tr>
-    <tr><td><b>Klebestellen</b>${pmSpl ? `<span class="sm">davon ${pmSpl} an den PM-Tambour</span>` : ''}</td><td>${opt.sp}</td></tr>
-    <tr><td><b>Ausschuss</b><span class="sm">Reste unter der Klebegrenze${alts[abAlt].scrap > tiny ? ` · ≙ ${stg(alts[abAlt].scrap)}` : ''}</span></td><td>${scrapPieces.length ? scrapPieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
-    <tr><td><b>Restliche Schwarte zum Kleben</b>${glueSum ? `<span class="sm">ab Klebegrenze · ≙ ${stg(glueSum)}</span>` : ''}</td><td>${gluePieces.length ? gluePieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
+    <tr><td><b>Klebestellen</b>${pmSpl ? `<span class="sm">${L(`davon ${pmSpl} an den PM-Tambour`, `${pmSpl} of them to the PM reel`)}</span>` : ''}</td><td>${opt.sp}</td></tr>
+    <tr><td><b>Ausschuss</b><span class="sm">${L('Reste unter der Klebegrenze', 'Remainders below the splice limit')}${alts[abAlt].scrap > tiny ? ` · ≙ ${stg(alts[abAlt].scrap)}` : ''}</span></td><td>${scrapPieces.length ? scrapPieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
+    <tr><td><b>Restliche Schwarte zum Kleben</b>${glueSum ? `<span class="sm">${L('ab Klebegrenze', 'from splice limit')} · ≙ ${stg(glueSum)}</span>` : ''}</td><td>${gluePieces.length ? gluePieces.join('<br>') : '<span class="ok">kein</span>'}</td></tr>
   </table>`;
 
   // Nächster Tambour an der PM: Kleberest ankleben, Rest + neuer Tambour = volle Stangen genau auf Soll
@@ -1189,38 +1195,40 @@ function abCalc() {
         list.push({ kk, s: sx });
       }
       const s0 = schwForPaper(c, g, c.L), show = Tmax > 0 ? list : list.slice(0, 8);
-      const rowsPM = [`<tr><td><b>Nur Kleberest</b> · ohne zusätzliche Stangen<span class="sm">${pieces.map(x => x.txt).join(' + ')} · Ø ${fmt(c.K + 2 * s0)} ${u}</span></td><td>${fmt(s0)} ${u}</td></tr>`];
-      show.forEach((x, i) => rowsPM.push(`<tr><td><b>${x.kk} Stange${x.kk === 1 ? '' : 'n'}</b>${Tmax > 0 && i === show.length - 1 ? ' <span class="lim">größter</span>' : ''}<span class="sm">Tambour-Ø ${fmt(c.K + 2 * x.s)} ${u}</span></td><td>${fmt(x.s)} ${u}</td></tr>`));
+      const rowsPM = [`<tr><td><b>Nur Kleberest</b> · ${L('ohne zusätzliche Stangen', 'without extra sets')}<span class="sm">${pieces.map(x => x.txt).join(' + ')} · Ø ${fmt(c.K + 2 * s0)} ${u}</span></td><td>${fmt(s0)} ${u}</td></tr>`];
+      show.forEach((x, i) => rowsPM.push(`<tr><td><b>${x.kk} ${L(x.kk === 1 ? 'Stange' : 'Stangen', x.kk === 1 ? 'set' : 'sets')}</b>${Tmax > 0 && i === show.length - 1 ? ' <span class="lim">größter</span>' : ''}<span class="sm">${L('Tambour-Ø', 'Reel Ø')} ${fmt(c.K + 2 * x.s)} ${u}</span></td><td>${fmt(x.s)} ${u}</td></tr>`));
       return {
         html: `<table>${rowsPM.join('')}</table>` + (list.length ? '' : `<p class="hint warn">Schon für 1 Stange wäre der Tambour größer als der Max. Tambour-Ø.</p>`),
         data: { kleberest: pieces.map(x => x.txt), nurKleberestSchwarte: r1(s0), wechselgroessen: show.map(x => ({ stangen: x.kk, schwarte: r1(x.s), tambourDurchmesser: r1(c.K + 2 * x.s) })) },
       };
     };
-    const lossTxt = pmAus > 0 ? ` (inkl. ${fmt(pmAus)} ${u} Ausschuss unten am PM-Tambour)` : '';
+    const lossTxt = pmAus > 0 ? L(` (inkl. ${fmt(pmAus)} ${u} Ausschuss unten am PM-Tambour)`, ` (incl. ${fmt(pmAus)} ${u} waste at the bottom of the PM reel)`) : '';
     const nRS = Math.max(1, Math.round(num(abRS.value)) || 2);
     const multi = glueAmts.length > 1, split = multi && state.abPmMode !== 'one';
     html += `<div class="abh">Nächster Tambour an der PM</div>`;
     if (multi) html += `<div class="abopts pmmode">
-        <button type="button" data-pm="split" class="${split ? 'on' : ''}"><b>Je Stumpen ein PM-Tambour</b>${glueAmts.length} PM-Klebestellen · empfohlen</button>
-        <button type="button" data-pm="one" class="${split ? '' : 'on'}"><b>Alle an einen PM-Tambour</b>${glueAmts.length} Klebestellen in einem Tambour</button></div>`;
+        <button type="button" data-pm="split" class="${split ? 'on' : ''}"><b>Je Stumpen ein PM-Tambour</b>${L(`${glueAmts.length} PM-Klebestellen · empfohlen`, `${glueAmts.length} PM splices · recommended`)}</button>
+        <button type="button" data-pm="one" class="${split ? '' : 'on'}"><b>Alle an einen PM-Tambour</b>${L(`${glueAmts.length} Klebestellen in einem Tambour`, `${glueAmts.length} splices in one reel`)}</button></div>`;
     if (split) {
       // Jeder Stumpen bekommt einen eigenen PM-Tambour; die PM-Tamboure gehen reihum an die Rollenschneider
       const pieces = glueAmts.slice().sort((x, y) => y.p - x.p);
-      html += `<p class="hint" style="margin-top:12px">Jeder Stumpen wird an einen eigenen PM-Tambour geklebt${nRS > 1 ? `, reihum auf ${nRS} Rollenschneider verteilt` : ''}. Wechselgröße so, dass Stumpen + neuer Tambour volle Stangen genau auf Soll ${fmt(D)} ${u} ergeben${lossTxt}.</p>`;
+      html += `<p class="hint" style="margin-top:12px">${L(`Jeder Stumpen wird an einen eigenen PM-Tambour geklebt${nRS > 1 ? `, reihum auf ${nRS} Rollenschneider verteilt` : ''}. Wechselgröße so, dass Stumpen + neuer Tambour volle Stangen genau auf Soll ${fmt(D)} ${u} ergeben${lossTxt}.`,
+        `Each stub is spliced to its own PM reel${nRS > 1 ? `, alternating across ${nRS} winders` : ''}. Change size chosen so that stub + new reel give full sets exactly on target ${fmt(D)} ${u}${lossTxt}.`)}</p>`;
       const pmList = [];
       pieces.forEach((pc, i) => {
         const rs = i % nRS + 1, round = Math.floor(i / nRS), t = pmTable([pc]);
-        const when = round === 0 ? 'nächster' : round === 1 ? 'übernächster' : `${round + 1}. nächster`;
-        html += `<div class="pmhead"><b>${i + 1}. PM-Tambour</b> → ${nRS > 1 ? `Rollenschneider ${rs}` : 'Rollenschneider'}${round ? ` <span class="sm">(dort ${when} PM-Tambour)</span>` : ''}<span class="pmrest">${pc.txt}</span></div>` + t.html;
+        const when = L(round === 0 ? 'nächster' : round === 1 ? 'übernächster' : `${round + 1}. nächster`, round === 0 ? 'next' : round === 1 ? 'next but one' : `${round + 1}th next`);
+        html += `<div class="pmhead"><b>${L(`${i + 1}. PM-Tambour`, `PM reel ${i + 1}`)}</b> → ${L('Rollenschneider', 'Winder')}${nRS > 1 ? ` ${rs}` : ''}${round ? ` <span class="sm">(${L(`dort ${when} PM-Tambour`, `${when} PM reel there`)})</span>` : ''}<span class="pmrest">${pc.txt}</span></div>` + t.html;
         pmList.push({ pmTambour: i + 1, rollenschneider: rs, ...t.data });
       });
       abPM = { modus: 'je Stumpen ein eigener PM-Tambour', rollenschneider: nRS, pmTamboure: pmList };
     } else {
       const first = batches[0], t = pmTable(first);
-      html += `<p class="hint" style="margin-top:12px">Rest ${first.length > 1 ? `(${first.length} Stück, in dieser Reihenfolge) ` : ''}an den nächsten Tambour kleben. Wechselgröße so, dass Rest + neuer Tambour volle Stangen genau auf Soll ${fmt(D)} ${u} ergeben${lossTxt}.</p>`;
-      if (multi) html += `<p class="hint warn">Nur als Ausweichlösung: ${first.length} Stumpen in einem PM-Tambour.</p>`;
-      if (batches.length > 1) html += `<p class="hint warn">Max. ${maxK} Klebestelle${maxK === 1 ? '' : 'n'} je Stange: ${batches.slice(1).map((bt, i) => `${bt.map(x => x.txt).join(' + ')} an den ${i === 0 ? 'übernächsten' : (i + 2) + '. nächsten'} PM-Tambour`).join('; ')}.</p>`;
-      else if (maxK < 1) html += `<p class="hint warn">Max. 0 Klebestellen je Stange eingestellt – der Rest lässt sich eigentlich nicht ankleben.</p>`;
+      html += `<p class="hint" style="margin-top:12px">${L(`Rest ${first.length > 1 ? `(${first.length} Stück, in dieser Reihenfolge) ` : ''}an den nächsten Tambour kleben. Wechselgröße so, dass Rest + neuer Tambour volle Stangen genau auf Soll ${fmt(D)} ${u} ergeben${lossTxt}.`,
+        `Splice the remainder ${first.length > 1 ? `(${first.length} pieces, in this order) ` : ''}to the next reel. Change size chosen so that remainder + new reel give full sets exactly on target ${fmt(D)} ${u}${lossTxt}.`)}</p>`;
+      if (multi) html += `<p class="hint warn">${L(`Nur als Ausweichlösung: ${first.length} Stumpen in einem PM-Tambour.`, `Fallback only: ${first.length} stubs in one PM reel.`)}</p>`;
+      if (batches.length > 1) html += `<p class="hint warn">${L(`Max. ${maxK} Klebestelle${maxK === 1 ? '' : 'n'} je Stange: `, `Max. ${maxK} splice${maxK === 1 ? '' : 's'} per set: `)}${batches.slice(1).map((bt, i) => `${bt.map(x => x.txt).join(' + ')} ${L(`an den ${i === 0 ? 'übernächsten' : (i + 2) + '. nächsten'} PM-Tambour`, `to the ${i === 0 ? 'next but one' : (i + 2) + 'th next'} PM reel`)}`).join('; ')}.</p>`;
+      else if (maxK < 1) html += `<p class="hint warn">${L('Max. 0 Klebestellen je Stange eingestellt – der Rest lässt sich eigentlich nicht ankleben.', 'Max. 0 splices per set is set – the remainder cannot actually be spliced.')}</p>`;
       html += t.html;
       abPM = { modus: multi ? 'alle Stumpen an einen PM-Tambour' : 'ein Stumpen', ...t.data, spaetereKleberestePM: batches.slice(1).map(bt => bt.map(x => x.txt)) };
     }
@@ -1286,12 +1294,12 @@ const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;'
 async function api(path, body) {
   const res = await fetch(API + path, {
     method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + auth.token } : {}) },
+    headers: { 'Content-Type': 'application/json', 'X-Lang': EN() ? 'en' : 'de', ...(auth ? { Authorization: 'Bearer ' + auth.token } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   let data = {}; try { data = await res.json(); } catch { /* leer */ }
   if (res.status === 401 && path !== '/login') { auth = null; localStorage.removeItem(AUTH_KEY); aiRender(); }
-  if (!res.ok) throw new Error(data.error || `Fehler ${res.status}`);
+  if (!res.ok) throw new Error(data.error || `${L('Fehler', 'Error')} ${res.status}`);
   return data;
 }
 const aiResult = $('aiResult'), aiActions = $('aiActions');
@@ -1320,8 +1328,8 @@ function aiRender() {
   const q = $('aiQuota');
   if (pub) {
     q.className = 'aiquota';
-    q.innerHTML = `Freigeschaltet: noch <b>${aiPub.left}</b> von ${aiPub.total} Anfragen für alle – danach wieder nur für Admins.` +
-      (aiPub.deviceLeft != null ? ` Auf diesem Gerät heute noch <b>${aiPub.deviceLeft}</b>.` : '');
+    q.innerHTML = L(`Freigeschaltet: noch <b>${aiPub.left}</b> von ${aiPub.total} Anfragen für alle – danach wieder nur für Admins.`, `Unlocked: <b>${aiPub.left}</b> of ${aiPub.total} requests left for everyone – then admins only again.`) +
+      (aiPub.deviceLeft != null ? L(` Auf diesem Gerät heute noch <b>${aiPub.deviceLeft}</b>.`, ` <b>${aiPub.deviceLeft}</b> left on this device today.`) : '');
   } else if (!admin && aiPub && (aiSpent || aiPub.total > 0) && aiPub.aiEnabled !== false) {
     q.className = 'aiquota off';
     q.textContent = aiPub.left > 0 && aiPub.deviceLeft === 0 ? 'Auf diesem Gerät sind die freien Claude-Anfragen für heute verbraucht – nur noch für Admins.'
@@ -1353,11 +1361,12 @@ $('aiRulesSend').addEventListener('click', async () => {
   const k = unitScale(), cur = { g0: num(abG0.value) / k, gA: num(abGA.value) / k, ...abRules() };
   aiShow('Claude denkt nach …', 'busy'); aiActions.hidden = true; $('aiRulesSend').disabled = true;
   try {
-    const d = await api('/ai/rules', { text, settings: cur, dev: logDev() });
+    const d = await api('/ai/rules', { text, settings: cur, dev: logDev(), lang: EN() ? 'en' : 'de' });
     aiQuota(d.quota);
-    const n = d.settings, lbl = { g0: 'Klebegrenze ohne Ausschuss (cm)', gA: 'Klebegrenze mit Ausschuss (cm)', overMax: 'Übermaß max. (mm)', underMax: 'Untermaß max. (cm)', spliceWorth: 'Klebestelle lohnt ab (%)', maxSplice: 'Max. Klebestellen je Stange' };
+    const n = d.settings, lbl = EN() ? { g0: 'Splice limit without waste (cm)', gA: 'Splice limit with waste (cm)', overMax: 'Max. oversize (mm)', underMax: 'Max. undersize (cm)', spliceWorth: 'Splice worth it from (%)', maxSplice: 'Max. splices per set' }
+      : { g0: 'Klebegrenze ohne Ausschuss (cm)', gA: 'Klebegrenze mit Ausschuss (cm)', overMax: 'Übermaß max. (mm)', underMax: 'Untermaß max. (cm)', spliceWorth: 'Klebestelle lohnt ab (%)', maxSplice: 'Max. Klebestellen je Stange' };
     const changes = Object.keys(lbl).filter(key => Math.abs(n[key] - cur[key]) > 1e-9).map(key => `• ${lbl[key]}: ${fmt(cur[key], key === 'maxSplice' ? 0 : 1)} → ${fmt(n[key], key === 'maxSplice' ? 0 : 1)}`);
-    aiShow(d.explanation + (changes.length ? '\n\n' + changes.join('\n') : '\n\nKeine Änderung nötig.'));
+    aiShow(d.explanation + (changes.length ? '\n\n' + changes.join('\n') : '\n\n' + L('Keine Änderung nötig.', 'No change needed.')));
     if (changes.length) {
       aiActions.innerHTML = '<button class="btn" type="button" data-ai="no">Verwerfen</button><button class="btn primary" type="button" data-ai="yes">Übernehmen</button>';
       aiActions.hidden = false;
@@ -1380,7 +1389,7 @@ $('aiExplainBtn').addEventListener('click', async () => {
   if (!abLast) return aiShow('Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).', 'err');
   aiShow('Claude schreibt die Anweisung …', 'busy'); $('aiExplainBtn').disabled = true;
   try {
-    const d = await api('/ai/explain', { plan: abLast, dev: logDev() });
+    const d = await api('/ai/explain', { plan: abLast, dev: logDev(), lang: EN() ? 'en' : 'de' });
     aiShow(d.text); aiQuota(d.quota);
     aiActions.innerHTML = '<button class="btn" type="button" data-ai="copy" style="grid-column:1/3">Text kopieren</button>';
     aiActions.hidden = false;
@@ -1392,6 +1401,172 @@ $('aiExplainBtn').addEventListener('click', async () => {
   $('aiExplainBtn').disabled = !(auth || aiPub?.public);
 });
 aiRender();
+
+// ---------- Englisch: feste Texte per Tabelle übersetzen (auch alles, was später ins DOM kommt) ----------
+const I18N = {
+"Schwarte-Rechner": "Build-up calculator",
+"Parameter": "Parameters",
+"Zeilen leeren": "Clear rows",
+"Stangen": "Sets",
+"Ausschuss im Tambour": "Waste in the reel",
+"Schwarte gemessen vom Eisen nach außen. Das Papier in diesen Bereichen fällt weg, der Tambour muss um diese Papiermenge größer gewickelt werden.": "Build-up measured from the spool outwards. The paper in these ranges is lost, so the reel has to be wound larger by that amount of paper.",
+"Klebestelle": "Splice",
+"Benötigte Tambourschwarte": "Required reel build-up",
+"Increase / Decrease – Schwarte erhöhen / verringern": "Increase / Decrease build-up",
+"Optimize – Optimal-Einstellung": "Optimize – optimal setting",
+"Auslastung Max.-Tambour": "Max. reel utilisation",
+"Klebestellen-Bot": "Splice Bot",
+"Mehrere Abriss-Tamboure eingeben: Der Bot rechnet aus, was zusammengeklebt wird, damit möglichst wenige Klebestellen und wenig Rest übrig bleiben.": "Enter several partial reels: the bot works out what to splice together so that as few splices and as little remainder as possible are left.",
+"Klebestellen-Bot öffnen": "Open Splice Bot",
+"Formel": "Formula",
+"Schwarte = (√(Σ Stangen·(RoDu² − Hülse²) + Kern²) − Kern) / 2 · Faktor": "Build-up = (√(Σ sets·(roll Ø² − core²) + spool²) − spool) / 2 · factor",
+"Ausschuss / Klebestelle: Die Papierfläche jedes Rings zwischen „Von“ und „Bis“ ((Kern+2·Bis)² − (Kern+2·Von)²) wird zur benötigten Tambourfläche addiert.": "Waste / splice: the paper area of each ring between “From” and “To” ((spool+2·to)² − (spool+2·from)²) is added to the required reel area.",
+"Zugabe Hülsenbreite": "Core width allowance",
+"Hülsenbreite (cm)": "Core width (cm)",
+"Zugabe (‰)": "Allowance (‰)",
+"Zugabe = Hülsenbreite × Promille / 1000 (z. B. 140 cm × 2,0 ‰ = 2,8 mm → 140,28 cm).": "Allowance = core width × per mille / 1000 (e.g. 140 cm × 2.0 ‰ = 2.8 mm → 140.28 cm).",
+"Zugabe": "Allowance",
+"Hülsenbreite mit Zugabe": "Core width incl. allowance",
+"Maschinen- und Rechenwerte": "Machine and calculation values",
+"Hülsendurchmesser": "Core diameter",
+"Eisendurchmesser": "Spool diameter",
+"Korrekturfaktor": "Correction factor",
+"Max. Tambourdurchmesser": "Max. reel diameter",
+"Einheit (nur Anzeige)": "Unit (display only)",
+"Alle Werte bleiben auf dem Handy gespeichert.": "All values are stored on this device.",
+"Schließen": "Close",
+"Fertig": "Done",
+"Alle Werte bleiben auf dem Handy gespeichert und sind jederzeit über „Parameter“ änderbar.": "All values are stored on this device and can be changed at any time under “Parameters”.",
+"Bitte mindestens Hülsen- und Eisendurchmesser eingeben.": "Please enter at least the core and spool diameter.",
+"Willkommen! Bitte zuerst die Grundwerte eingeben.": "Welcome! Please enter the basic values first.",
+"Weiter zum Rechner": "Continue to calculator",
+"Anzahl Stangen": "Number of sets",
+"Rollendurchm.": "Roll Ø",
+"Von Schwarte": "From build-up",
+"Bis Schwarte": "To build-up",
+"Schwarte": "Build-up",
+"Ausschuss unten": "Waste at bottom",
+"Zeile entfernen": "Remove row",
+"+ Stangen-Zeile hinzufügen": "+ Add set row",
+"+ Ausschuss-Bereich hinzufügen": "+ Add waste range",
+"+ Klebestelle hinzufügen": "+ Add splice",
+"+ Abriss-Tambour hinzufügen": "+ Add partial reel",
+"Rollendurchmesser muss größer als Hülse sein": "Roll diameter must be larger than the core",
+"Einzeln:": "Single:",
+"Kumuliert:": "Cumulative:",
+"Bitte Eingaben prüfen": "Please check the inputs",
+"Stangen und Durchmesser eingeben": "Enter sets and diameters",
+"passt": "fits",
+"zu groß!": "too large!",
+"Schwarte ändern": "Change build-up",
+"Durchmesser im gleichen Verhältnis, innerhalb der Soll-Grenzen": "Diameters in the same ratio, within the target limits",
+"Neue Tambourschwarte": "New reel build-up",
+"weniger": "less",
+"mehr": "more",
+"−0,1": "−0.1",
+"+0,1": "+0.1",
+"0,1": "0.1",
+"0,5": "0.5",
+"Soll-Ø Stangen": "Target set Ø",
+"Erlaubt": "Allowed",
+"Soll-Bereich · min → +3 mm | +5 mm": "Target range · min → +3 mm | +5 mm",
+"Abbrechen": "Cancel",
+"Übernehmen": "Apply",
+"Bitte zuerst die Stangen (Anzahl + Rollendurchmesser) eintragen.": "Please enter the sets first (number + roll diameter).",
+"Neue Schwarte eingeben.": "Enter a new build-up.",
+"Soll-Durchmesser ist zu klein (Untergrenze liegt unter der Hülse).": "Target diameter is too small (lower limit is below the core).",
+"Ohne Soll-Ø keine Grenzen – Soll eintragen, damit keine Zeile über/unter das Soll gerät.": "No limits without a target Ø – enter a target so no row goes above or below it.",
+"fix": "fixed",
+"Neue Schwarte": "New build-up",
+"Änderung": "Change",
+"Optimal-Einstellung": "Optimal setting",
+"Letzte Stange möglichst nah am Soll": "Last set as close to target as possible",
+"Tambourschwarte": "Reel build-up",
+"Soll-Ø letzte Stange": "Target Ø last set",
+"Stangen runden auf": "Round sets to",
+"Tambourschwarte und Soll-Durchmesser eingeben.": "Enter reel build-up and target diameter.",
+"Soll-Durchmesser muss größer als die Hülse sein.": "Target diameter must be larger than the core.",
+"Passt bereits:": "Already fits:",
+"Abweichung zum Soll": "Deviation from target",
+"Tambour reicht nicht für diese Stangen.": "The reel is not enough for these sets.",
+"Keine passende Rundung gefunden – feineres Raster wählen.": "No suitable rounding found – choose a finer step.",
+"Wenigste Klebestellen · geringster Rest": "Fewest splices · least remainder",
+"Klebegrenze ohne Ausschuss": "Splice limit without waste",
+"Klebegrenze mit Ausschuss": "Splice limit with waste",
+"Erweiterte Regeln": "Advanced rules",
+"Übermaß max. (mm)": "Max. oversize (mm)",
+"Untermaß max. (cm)": "Max. undersize (cm)",
+"Klebestelle lohnt ab (%)": "Splice worth it from (%)",
+"Max. Klebestellen je Stange": "Max. splices per set",
+"Rollenschneider": "Winders",
+"Ausschuss unten am PM-Tambour": "Waste at bottom of PM reel",
+"Übermaß (absolutes Limit 5 mm), wenn der Rest dadurch unter die Klebegrenze fällt oder sonst Ausschuss wäre – nicht, wenn ohnehin an die PM geklebt wird. Mehrere Stumpen für die PM bekommt standardmäßig jeder seinen eigenen PM-Tambour, verteilt auf die Rollenschneider. Untermaß, wenn das Papier knapp nicht für eine weitere Stange auf Soll reicht (0 = nie). Eine Klebestelle mehr wird vorgeschlagen, wenn sie mindestens so viel Prozent einer Stange an Ausschuss spart. In keiner Stange liegen mehr Klebestellen als erlaubt – die Reihenfolge der Tamboure wird passend gewählt.": "Oversize (absolute limit 5 mm) when it brings the remainder below the splice limit or it would otherwise be waste – not when it is spliced to the PM anyway. If several stubs go to the PM, by default each gets its own PM reel, distributed across the winders. Undersize when the paper is just short of one more set on target (0 = never). One more splice is suggested if it saves at least this percentage of a set in waste. No set contains more splices than allowed – the order of the reels is chosen accordingly.",
+"Abriss-Tamboure": "Partial reels",
+"Regeln anpassen": "Adjust rules",
+"Plan in Worten": "Explain plan",
+"An Claude senden": "Send to Claude",
+"Liste leeren": "Clear list",
+"Beschreib in eigenen Worten, wie es bei euch läuft oder was am Plan nicht passt – z. B. „Untermaß wollen wir nur im Notfall, höchstens 1 cm“.": "Describe in your own words how things work at your mill or what is wrong with the plan – e.g. “We only want undersize in an emergency, at most 1 cm”.",
+"Bitte zuerst unter „Parameter“ Hülsen- und Eisendurchmesser eingeben.": "Please enter core and spool diameter under “Parameters” first.",
+"Soll-Ø der Stangen eingeben.": "Enter the target set Ø.",
+"Soll-Ø ist zu klein für die Hülse.": "Target Ø is too small for the core.",
+"Klebegrenzen eingeben.": "Enter splice limits.",
+"Schwarte der Abriss-Tamboure eingeben (Ausschuss unten optional).": "Enter the build-up of the partial reels (waste at bottom optional).",
+"Maximal 12 Abriss-Tamboure gleichzeitig.": "Maximum 12 partial reels at once.",
+"Vorschläge": "Suggestions",
+"Nächstbeste Aufteilungen": "Next-best groupings",
+"an PM kleben": "splice to PM",
+"Ausschuss": "Waste",
+"Stangen gesamt": "Total sets",
+"Klebestellen": "Splices",
+"kein": "none",
+"Restliche Schwarte zum Kleben": "Remaining build-up to splice",
+"Nur Kleberest": "Splice remainder only",
+"größter": "largest",
+"Schon für 1 Stange wäre der Tambour größer als der Max. Tambour-Ø.": "Even for 1 set the reel would exceed the max. reel Ø.",
+"Nächster Tambour an der PM": "Next reel at the PM",
+"Je Stumpen ein PM-Tambour": "One PM reel per stub",
+"Alle an einen PM-Tambour": "All on one PM reel",
+"Kein Rest über der Klebegrenze – nichts an den nächsten Tambour zu kleben.": "No remainder above the splice limit – nothing to splice to the next reel.",
+"✨ Claude · für alle frei": "✨ Claude · free for everyone",
+"Abmelden": "Log out",
+"Zugang für die Claude-Funktionen": "Access to the Claude features",
+"Passwort": "Password",
+"Anmelden": "Log in",
+"Auf diesem Gerät sind die freien Claude-Anfragen für heute verbraucht – nur noch für Admins.": "The free Claude requests on this device are used up for today – admins only now.",
+"Freie Claude-Anfragen sind aufgebraucht – Claude ist wieder nur für Admins verfügbar.": "The free Claude requests are used up – Claude is available to admins only again.",
+"Bitte zuerst beschreiben, was angepasst werden soll.": "Please describe first what should be adjusted.",
+"Claude denkt nach …": "Claude is thinking …",
+"Verwerfen": "Discard",
+"Übernommen. Der Plan oben ist neu berechnet.": "Applied. The plan above has been recalculated.",
+"Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).": "Calculate a plan first (enter target Ø and partial reels).",
+"Claude schreibt die Anweisung …": "Claude is writing the instructions …",
+"Text kopieren": "Copy text",
+"Kopiert ✓": "Copied ✓",
+"Kopieren nicht möglich – Text gedrückt halten": "Copying not possible – long-press the text",
+"Keine Verbindung zum Server.": "No connection to the server."
+};
+function i18nNode(n) {
+  if (n.nodeType === 3) {
+    const k = n.nodeValue.trim();
+    if (k && I18N[k]) n.nodeValue = n.nodeValue.replace(k, I18N[k]);
+  } else if (n.nodeType === 1) {
+    for (const a of ['placeholder', 'aria-label', 'title']) { const v = n.getAttribute(a); if (v && I18N[v.trim()]) n.setAttribute(a, I18N[v.trim()]); }
+    const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let x = w.nextNode(); x; x = w.nextNode()) {
+      if (x.nodeType === 3) i18nNode(x);
+      else for (const a of ['placeholder', 'aria-label', 'title']) { const v = x.getAttribute(a); if (v && I18N[v.trim()]) x.setAttribute(a, I18N[v.trim()]); }
+    }
+  }
+}
+if (EN()) {
+  document.documentElement.lang = 'en';
+  document.title = 'Fuzzy Calculator Pro – Build-up calculator';
+  i18nNode(document.body);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(i18nNode))).observe(document.body, { childList: true, subtree: true });
+}
+$('lang').value = EN() ? 'en' : 'de';
+$('lang').addEventListener('change', e => { state.lang = e.target.value; localStorage.setItem(KEY, JSON.stringify(state)); location.reload(); });
 
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

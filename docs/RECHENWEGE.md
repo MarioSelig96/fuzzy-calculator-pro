@@ -1,5 +1,7 @@
 # Rechenwege und Strategie
 
+[English](CALCULATIONS.md) · **Deutsch**
+
 Dieses Dokument erklärt jede Rechnung der App: woher die Formeln kommen, wie sie umgekehrt werden und nach welcher Strategie die Optimierer (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) ihre Vorschläge finden. Die Funktionsnamen beziehen sich auf `index.html`.
 
 **Bezeichnungen**

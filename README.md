@@ -1,86 +1,89 @@
-# Fuzzy Calculator Pro – Schwarte-Rechner
+# Fuzzy Calculator Pro – Reel Build-up Calculator
 
-Ein Rechner für die Papierindustrie. Er beantwortet am Rollenschneider drei Fragen:
+**English** · [Deutsch](README.de.md)
 
-1. **Wie viel Tambourschwarte brauche ich** für eine bestimmte Anzahl Stangen (Rollen) mit einem bestimmten Durchmesser, inklusive Ausschuss und Klebestellen?
-2. **Wie verteile ich eine vorhandene Schwarte** so auf die Stangen, dass alles innerhalb der Soll-Toleranzen bleibt und die letzte Stange möglichst genau auf Soll kommt?
-3. **Wie klebe ich mehrere Abriss-Tamboure (Stumpen) am besten zusammen**, mit möglichst wenig Klebestellen und möglichst wenig Ausschuss? Das macht der *Klebestellen-Bot*.
+A calculator for the paper industry. At the winder it answers three questions:
 
-Live-Version: **https://fuzzypro.app**
+1. **How much reel build-up do I need** for a given number of sets (rolls) of a given diameter, including waste and splices?
+2. **How do I distribute an existing build-up** across the sets so that everything stays within the target tolerances and the last set ends up as close to target as possible?
+3. **How do I best splice several partial reels (stubs) together**, with as few splices and as little waste as possible? That is the job of the *Splice Bot*.
 
-Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt und ohne Framework. Sie läuft als installierbare PWA und funktioniert nach dem ersten Öffnen auch offline. Alle Eingaben bleiben im `localStorage` des Geräts.
+Live version: **https://fuzzypro.app**. The app interface is available in German and English (*Parameters → Language*).
 
----
-
-## Inhalt
-
-- [Funktionen](#funktionen)
-- [Begriffe](#begriffe)
-- [Kurzfassung der Rechnung](#kurzfassung-der-rechnung)
-- [Ausführliche Rechenwege und Strategie](docs/RECHENWEGE.md)
-- [Selbst betreiben](#selbst-betreiben)
-- [Projektaufbau](#projektaufbau)
-- [Was nicht in diesem Repository ist](#was-nicht-in-diesem-repository-ist)
-- [Lizenz](#lizenz)
+The app is a single HTML file with no dependencies, no build step and no framework. It runs as an installable PWA and works offline after the first visit. All inputs stay in the device's `localStorage`.
 
 ---
 
-## Funktionen
+## Contents
 
-| Bereich | Was er macht |
+- [Features](#features)
+- [Terms](#terms)
+- [The calculation in brief](#the-calculation-in-brief)
+- [Detailed calculations and strategy](docs/CALCULATIONS.md) ([Deutsch](docs/RECHENWEGE.md))
+- [Self-hosting](#self-hosting)
+- [Project layout](#project-layout)
+- [What is not in this repository](#what-is-not-in-this-repository)
+- [License](#license)
+
+---
+
+## Features
+
+| Area | What it does |
 |---|---|
-| **Stangen** | Zeilen aus *Anzahl × Rollendurchmesser*. Je Zeile zeigt die App die Schwarte einzeln und kumuliert. |
-| **Ausschuss im Tambour / Klebestelle** | Bereiche *von–bis* (gemessen vom Eisen aus), die auf dem Tambour verloren gehen. Sie werden als Ringfläche aufgeschlagen. |
-| **Benötigte Tambourschwarte** | Großes Ergebnis mit Tambourdurchmesser, „passt / zu groß“ und Auslastungsbalken gegen den max. Tambourdurchmesser. |
-| **Schwarte ändern** | Gibt eine neue Schwarte vor und rechnet die Stangendurchmesser zurück, entweder *proportional* oder *Balance* (alle gleich groß). Einzelne Werte lassen sich festsetzen, die anderen gleichen aus. Die Soll-Grenzen gelten dabei immer. |
-| **Optimal-Einstellung** | Bei gleicher Stangenanzahl kommt die *letzte* Stange so nah wie möglich an das Soll. Alle Werte werden auf ein Raster gerundet. |
-| **Klebestellen-Bot** | Exakte Optimierung über alle Gruppierungen von bis zu 12 Abriss-Tambouren. Er zeigt für jede sinnvolle Anzahl Klebestellen den geringsten Ausschuss, dazu die zwei nächstbesten Aufteilungen (z. B. um einen Stumpen nicht zur anderen Maschine fahren zu müssen), und schlägt die Wechselgröße für den nächsten PM-Tambour vor. |
-| **Zugabe Hülsenbreite** | Breite × Promille / 1000. |
-| **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit. |
+| **Sets** | Rows of *count × roll diameter*. For each row the app shows the build-up for that row alone and cumulated. |
+| **Waste in the reel / Splice** | *From–to* ranges (measured from the spool) that are lost on the reel. They are added as ring areas. |
+| **Required reel build-up** | Main result with reel diameter, "fits / too large" and a utilisation bar against the max. reel diameter. |
+| **Change build-up** | Set a new build-up and get the set diameters back, either *proportional* or *balance* (all equal). Individual values can be fixed; the others compensate. The target limits always apply. |
+| **Optimal setting** | Keeps the number of sets and brings the *last* set as close to target as possible. All values are rounded to a grid. |
+| **Splice Bot** | Exact optimisation over all groupings of up to 12 partial reels. It shows the least waste for every sensible number of splices, plus the two next-best groupings (e.g. so a stub does not have to be moved to the other winder). It also suggests the change size for the next PM reel. |
+| **Core width allowance** | Width × per mille / 1000. |
+| **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. |
 
-## Begriffe
+## Terms
 
-| Begriff | Bedeutung |
-|---|---|
-| **Tambour** | Große Mutterrolle von der Papiermaschine (PM), aufgewickelt auf ein Eisen (Tambourwelle). |
-| **Eisen-Ø (K)** | Durchmesser der Tambourwelle, also der leere Tambour. |
-| **Schwarte (s)** | Papierdicke auf dem Tambour, radial gemessen: `s = (Tambour-Ø − Eisen-Ø) / 2`. |
-| **Stange** | Fertige Rolle nach dem Rollenschneider, gewickelt auf eine Hülse. |
-| **Hülse (H)** | Innendurchmesser der Stange (Papphülse). |
-| **RoDu (d)** | Rollendurchmesser einer Stange. |
-| **Soll (D)** | Gewünschter Stangendurchmesser. |
-| **Ausschuss** | Papier, das nicht verwertbar ist, z. B. die untersten Lagen am Eisen. |
-| **Klebestelle** | Übergang, an dem zwei Tamboure aneinandergeklebt werden. |
-| **Abriss-Tambour / Stumpen** | Teilweise abgewickelter Tambour mit Restschwarte. |
-| **Klebegrenze** | Restschwarte, ab der sich das Ankleben lohnt. Darunter ist der Rest Ausschuss. |
-| **Korrekturfaktor (F)** | Empirischer Faktor für den Unterschied zwischen Wickelhärte am Tambour und an der Stange. 1 = kein Unterschied. |
+| English | German (in the app) | Meaning |
+|---|---|---|
+| **Reel** (parent reel) | Tambour | Large reel from the paper machine (PM), wound on a reel spool. |
+| **Spool Ø (K)** | Eisen-Ø | Diameter of the reel spool, i.e. the empty reel. |
+| **Build-up (s)** | Schwarte | Radial thickness of the paper on the reel: `s = (reel Ø − spool Ø) / 2`. |
+| **Set** | Stange | A finished set of rolls from the winder, wound on a core. |
+| **Core (H)** | Hülse | Inner diameter of the set (paper core). |
+| **Roll Ø (d)** | RoDu | Roll diameter of a set. |
+| **Target (D)** | Soll | Desired set diameter. |
+| **Waste** | Ausschuss | Unusable paper, e.g. the bottom layers next to the spool. |
+| **Splice** | Klebestelle | Joint where two reels are spliced together. |
+| **Partial reel / stub** | Abriss-Tambour / Stumpen | Partly unwound reel with remaining build-up. |
+| **Splice limit** | Klebegrenze | Remaining build-up from which splicing is worth it. Below it, the remainder is waste. |
+| **Winder** | Rollenschneider | Machine that cuts and winds the reel into sets. |
+| **Correction factor (F)** | Korrekturfaktor | Empirical factor for the difference in winding hardness between reel and set. 1 = no difference. |
 
-## Kurzfassung der Rechnung
+## The calculation in brief
 
-Die Grundidee: **Papier bleibt erhalten.** Die Querschnittsfläche des Papiers auf dem Tambour ist gleich der Summe der Querschnittsflächen aller Stangen. Ein Kreisring mit Außen-Ø *a* und Innen-Ø *i* hat die Fläche π/4 · (a² − i²). Der Faktor π/4 kürzt sich überall heraus. Deshalb rechnet die App direkt mit „Durchmesser zum Quadrat“.
+The basic idea: **paper is conserved.** The cross-sectional area of the paper on the reel equals the sum of the cross-sectional areas of all sets. A ring with outer Ø *a* and inner Ø *i* has the area π/4 · (a² − i²). The factor π/4 cancels everywhere, so the app works directly with "diameter squared".
 
 ```
-Papier        A = Σ  Anzahl · (RoDu² − Hülse²)
-Netto-Schwarte  s₀ = (√(A + K²) − K) / 2 · F
-Ring je Ausschuss/Klebestelle (von–bis, ab Eisen gemessen):
-                ring = (K + 2·bis)² − (K + 2·von)²
-Gesamt-Schwarte s  = (√((K + 2·s₀)² + Σ ring) − K) / 2
-Tambour-Ø         = K + 2·s
+Paper            A = Σ  count · (roll Ø² − core²)
+Net build-up     s₀ = (√(A + K²) − K) / 2 · F
+Ring per waste/splice range (from–to, measured from the spool):
+                 ring = (K + 2·to)² − (K + 2·from)²
+Total build-up   s  = (√((K + 2·s₀)² + Σ ring) − K) / 2
+Reel Ø              = K + 2·s
 ```
 
-**Beispiel:** Hülse 15, Eisen 50, Faktor 1, 10 Stangen à 125, Ausschuss 0–3.
+**Example:** core 15, spool 50, factor 1, 10 sets of 125, waste 0–3.
 
-- A = 10 · (125² − 15²) = 154 000
-- s₀ = (√(154 000 + 2 500) − 50) / 2 = **172,8**
-- Tambour-Ø ohne Ausschuss = 395,6
+- A = 10 · (125² − 15²) = 154,000
+- s₀ = (√(154,000 + 2,500) − 50) / 2 = **172.8**
+- Reel Ø without waste = 395.6
 - Ring 0–3 = 56² − 50² = 636
-- s = (√(395,6² + 636) − 50) / 2 = **173,2**, also Tambour-Ø 396,4
+- s = (√(395.6² + 636) − 50) / 2 = **173.2**, i.e. reel Ø 396.4
 
-Die Rückrechnungen (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) lösen dieselbe Gleichung in die andere Richtung. Wie das genau geht, wo Bisektion und Rundung ins Spiel kommen und wie der Klebestellen-Bot seine Pläne findet, steht in **[docs/RECHENWEGE.md](docs/RECHENWEGE.md)**.
+The back-calculations (change build-up, optimal setting, Splice Bot) solve the same equation in the other direction. How exactly, where bisection and rounding come in, and how the Splice Bot finds its plans is described in **[docs/CALCULATIONS.md](docs/CALCULATIONS.md)**.
 
-## Selbst betreiben
+## Self-hosting
 
-Es gibt nichts zu bauen. Die Dateien lassen sich von jedem statischen Webserver ausliefern:
+There is nothing to build. Any static web server can serve the files:
 
 ```bash
 git clone https://github.com/xmatrixneo1/fuzzy-calculator-pro.git
@@ -89,40 +92,42 @@ python3 -m http.server 8000
 # → http://localhost:8000
 ```
 
-- Für den Offline-Betrieb (Service Worker) braucht es `https://` oder `localhost`.
-- Die **Einheit** ist nur eine Anzeige. Rechnen kann man in jeder Einheit, solange alle Eingaben dieselbe benutzen. Die festen Toleranzen (z. B. „Soll −5 cm / +5 mm“) skaliert die App nach der eingetragenen Einheit `mm`, `cm` oder `m`. Ohne Einheit nimmt sie cm an.
-- Nach einer Änderung an den Dateien den Cache-Namen in `sw.js` hochzählen (`fuzzycalc-vNN`), damit installierte Apps das Update holen.
+- Offline mode (service worker) needs `https://` or `localhost`.
+- The **unit** is display only. You can calculate in any unit as long as all inputs use the same one. The app scales the fixed tolerances (e.g. "target −5 cm / +5 mm") according to the entered unit `mm`, `cm` or `m`. Without a unit it assumes cm.
+- After changing the files, bump the cache name in `sw.js` (`fuzzycalc-vNN`) so installed apps fetch the update.
 
-## Projektaufbau
+## Project layout
 
 ```
-index.html        Komplette App: HTML, CSS und JavaScript in einer Datei
-sw.js             Service Worker: Netz zuerst, sonst Cache (offline-fähig)
-manifest.json     PWA-Manifest (Name, Icons, Farben)
-*.png / *.jpg     Icons und Button-Grafiken
-docs/RECHENWEGE.md  Ausführliche Herleitung aller Rechnungen
+index.html            Complete app: HTML, CSS and JavaScript in one file
+sw.js                 Service worker: network first, cache fallback (works offline)
+manifest.json         PWA manifest (name, icons, colours)
+*.png / *.jpg         Icons and button graphics
+docs/CALCULATIONS.md  Detailed derivation of all calculations (English)
+docs/RECHENWEGE.md    The same in German
 ```
 
-Die wichtigsten Funktionen in `index.html`:
+The most important functions in `index.html`:
 
-| Funktion | Aufgabe |
+| Function | Purpose |
 |---|---|
-| `schwarte(A, K, F)` | Papierfläche → Netto-Schwarte |
-| `paperFor(c, s)` | Umkehrung: Schwarte (inkl. Ausschuss/Klebestellen) → Papierfläche |
-| `update()` | Hauptrechner |
-| `scCalc()`, `distribute()`, `editRow()` | Schwarte ändern (proportional / Balance / festgesetzte Zeilen) |
-| `optCalc()` | Optimal-Einstellung (letzte Stange auf Soll) |
-| `abCalc()` | Klebestellen-Bot (k-best-DP über Teilmengen, Alternativen, PM-Wechselgrößen) |
-| `schwForPaper(c, P, L)` | Papierfläche → Schwarte auf einem Tambour mit Verlustring L |
+| `schwarte(A, K, F)` | Paper area → net build-up |
+| `paperFor(c, s)` | Inverse: build-up (incl. waste/splices) → paper area |
+| `update()` | Main calculator |
+| `scCalc()`, `distribute()`, `editRow()` | Change build-up (proportional / balance / fixed rows) |
+| `optCalc()` | Optimal setting (last set on target) |
+| `abCalc()` | Splice Bot (k-best DP over subsets, alternatives, PM change sizes) |
+| `schwForPaper(c, P, L)` | Paper area → build-up on a reel with loss ring L |
+| `L(de, en)`, `I18N` | Language: texts with numbers via `L()`, fixed texts via the `I18N` table |
 
-## Was nicht in diesem Repository ist
+## What is not in this repository
 
-Die Live-Version hat im Klebestellen-Bot eine optionale **Claude-Hilfe** (KI). Sie passt die Regeln nach einer Beschreibung in eigenen Worten an oder erklärt einen Plan. Sie läuft über einen eigenen Server, auf dem der API-Schlüssel liegt. Dieser Server gehört **nicht** zu diesem Repository.
+The live version has an optional **Claude assistant** (AI) in the Splice Bot. It adjusts the rules from a description in your own words or explains a plan. It runs through a separate server that holds the API key. That server is **not** part of this repository.
 
-Wer die App selbst hostet, bekommt den kompletten Rechner inklusive Klebestellen-Bot. Nur die Claude-Knöpfe bleiben ohne passenden Server ohne Funktion. Die App ruft dafür `/api/...` auf derselben Domain auf (bzw. `https://fuzzypro.app/api`, wenn sie als Datei geöffnet wird).
+If you host the app yourself, you get the complete calculator including the Splice Bot. Only the Claude buttons do nothing without a matching server. The app calls `/api/...` on the same domain for this (or `https://fuzzypro.app/api` when opened as a file).
 
-Die App enthält kein Tracking und keine Analyse. Gerechnet wird ausschließlich auf dem Gerät. Nur beim Öffnen des Klebestellen-Bots fragt die App beim Server nach, ob Claude gerade verfügbar ist. Dabei schickt sie eine zufällige Geräte-ID mit, die nur für das Tageslimit der freien Claude-Anfragen dient.
+The app contains no tracking and no analytics. All calculations run on the device. Only when the Splice Bot is opened does the app ask the server whether Claude is currently available. It sends a random device ID along, which is used only for the daily limit of free Claude requests.
 
-## Lizenz
+## License
 
-[MIT](LICENSE): frei nutzbar, veränderbar und weitergebbar, auch kommerziell. Bedingung ist nur, dass der Lizenzhinweis erhalten bleibt. Ohne Gewähr: Die Ergebnisse sind Rechenhilfen und ersetzen nicht die Kontrolle an der Maschine.
+[MIT](LICENSE): free to use, modify and share, including commercially. The only condition is that the license notice is kept. No warranty: the results are calculation aids and do not replace checks at the machine.

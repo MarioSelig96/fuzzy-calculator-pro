@@ -1,0 +1,312 @@
+# Calculations and Strategy
+
+**English** · [Deutsch](RECHENWEGE.md)
+
+This document explains every calculation in the app: where the formulas come from, how they are inverted, and which strategy the optimisers (change build-up, optimal setting, Splice Bot) use to find their suggestions. Function names refer to `index.html`.
+
+The source code uses the German terms. The table in the [README](../README.md#terms) maps them to English: *Tambour* = reel, *Schwarte* = build-up, *Stange* = set, *Eisen* = spool, *Hülse* = core, *Ausschuss* = waste, *Klebestelle* = splice.
+
+**Symbols**
+
+| Symbol | Meaning |
+|---|---|
+| `H` | Core Ø (inner, set) |
+| `K` | Spool Ø (reel spool) |
+| `F` | Correction factor |
+| `d` | Roll diameter of a set |
+| `n` | Number of sets in a row |
+| `D` | Target Ø |
+| `s` | Build-up (radial) |
+| `Tmax` | Max. reel Ø |
+
+All lengths are given in the same unit.
+
+---
+
+## 1. Basic principle: conservation of area
+
+A wound paper web with thickness *t* and length *ℓ* has the cross-sectional area *t · ℓ*. Wound up, it forms a ring. A ring with outer Ø *a* and inner Ø *i* has the area
+
+```
+π/4 · (a² − i²)
+```
+
+When the paper is rewound from the reel onto sets, web length and thickness stay the same, so the area does too:
+
+```
+π/4 · ((K + 2s)² − K²)  =  Σ π/4 · n · (d² − H²)
+```
+
+The factor π/4 appears on both sides and cancels out. That is why the app works everywhere with the **paper area** in "diameter²":
+
+```
+A = Σ n · (d² − H²)
+```
+
+## 2. Main calculator: sets → build-up (`schwarte`, `update`)
+
+From `(K + 2s)² − K² = A` it follows that:
+
+```
+s₀ = (√(A + K²) − K) / 2 · F
+```
+
+**Correction factor F:** Paper usually sits on the reel with a slightly different winding hardness than on the finished set. Pure geometry then does not match practice exactly. F is an empirical factor that you calibrate once on your own machine:
+
+```
+F = measured build-up / calculated build-up
+```
+
+It acts directly on the net build-up.
+
+**Single / cumulative:** Each set row shows two values. *Single* is the build-up of this row alone. *Cumulative* is the build-up of all rows up to this one. The cumulative value tells you at which build-up on the reel that row is finished.
+
+### Waste and splices as rings
+
+Waste and splices are entered as *from–to* ranges, measured from the spool, just as you would measure on the reel. Each range is a ring on the reel:
+
+```
+ring = (K + 2·to)² − (K + 2·from)²
+```
+
+The rings are paper that must additionally be on the reel. Their areas are added to the net area:
+
+```
+d₀    = K + 2·s₀                     (reel Ø for the sets only)
+L     = Σ ring                       (every row counts, e.g. 2 reels with 0–3 each = 2 rings)
+s     = (√(d₀² + L) − K) / 2         (required build-up)
+Ø     = K + 2·s
+```
+
+**Why the rings use their real radii:** The rings sit at a fixed place on the reel. Near the spool, one centimetre of build-up is less paper than further out. The ring area therefore gives exactly the amount of paper that is lost there. This amount is added on top of the net reel.
+
+**Utilisation:** The app shows `Ø / Tmax` as a percentage bar. Above 100 % it shows "too large!".
+
+### Inverse: build-up → paper area (`paperFor`)
+
+The optimisers need the reverse direction. Given a build-up *s* including all rings *L*, how much set paper does it contain?
+
+```
+dT   = K + 2s
+dN²  = dT² − L                          (remove the rings)
+s₀   = (√dN² − K) / 2                   (real net build-up)
+x    = 2·s₀ / F + K                     (remove the factor)
+A    = x² − K²
+```
+
+If `dN² ≤ K²`, the build-up consists of waste only, so `A = 0`.
+
+The function `schwForPaper(c, P, L)` is its counterpart. It converts paper area *P* on a reel with loss ring *L* into build-up:
+
+```
+dN = K + F · (√(P + K²) − K)
+s  = (√(dN² + L) − K) / 2
+```
+
+---
+
+## 3. Change build-up (`scCalc`, `distribute`, `editRow`)
+
+**Task:** A new reel build-up is given, for example because the reel turns out larger or smaller. We want new set diameters that use exactly this paper.
+
+1. Target paper `A = paperFor(T)`.
+2. Limits relative to the target D. The fixed values scale with the unit:
+
+   | Limit | Value | Meaning |
+   |---|---|---|
+   | `lo` | D − 5 cm | Lower limit |
+   | `hi` | D + 3 mm | Stage 1: normal oversize |
+   | `hiAbs` | D + 5 mm | Stage 2: absolute limit |
+
+   If A lies outside `[Σ n(lo²−H²), Σ n(hiAbs²−H²)]`, the task has no solution. The app then reports the smallest or largest build-up that can be reached.
+
+**"Proportional" mode:** All free rows are scaled by the same factor *f* and clamped to `[lo, hi]`:
+
+```
+d'(f) = clamp(d · f, lo, hi)
+```
+
+`Σ n · (d'(f)² − H²)` increases monotonically with *f*, so the app finds the right *f* by **bisection** (100 steps). The clamping has this effect: rows that hit a limit stay there, and the others take up the rest.
+
+**"Balance" mode:** All free rows get the same diameter:
+
+```
+d_eq = √(A_rest / N_free + H²)
+```
+
+**Stage 2:** If even "all at +3 mm" is not enough, all free rows are raised *together* and evenly above +3 mm, up to at most +5 mm. That way no single set sticks out above the normal size while others still have room.
+
+**Fixing values:** If you change a value in the preview, that row is fixed and the remaining free rows compensate. To keep this always solvable, `editRow` first calculates the allowed range for that row:
+
+```
+v_min = √((A − A_fixed − Σ_free n(hiAbs² − H²)) / n + H²)
+v_max = √((A − A_fixed − Σ_free n(lo² − H²))   / n + H²)
+```
+
+Inputs outside this range are clamped and the app shows a note. At least one row always stays free; if necessary, the oldest other fixed row is released.
+
+---
+
+## 4. Optimal setting (`optCalc`)
+
+**Task:** The number of sets stays the same. The *last* set should come as close as possible to the target D, but not above it. The other sets are adjusted evenly and are never smaller than `D − tolerance` (5 cm).
+
+1. Target paper `A = paperFor(T)`. If the displayed build-up was taken over unchanged, the app uses the exact, unrounded value. Otherwise the display rounding would create "phantom paper" that would then be distributed across the sets.
+2. The last set needs `lastA = D² − H²`.
+3. All earlier sets get **the same change δ**, but at least `D − tolerance`. δ is found by bisection until:
+
+   ```
+   Σ n · (max(d + δ, minD)² − H²) = A − lastA
+   ```
+
+   The same change instead of the same factor means that all rows keep their spacing to each other, just as you would set it on the machine.
+4. **Rounding to the grid** (e.g. 0.1 or 1). Each earlier row can be rounded down or up. With up to 12 rows, the app tries **all 2ᴿ combinations** and keeps the one where the last set is `≤ D` and closest to D:
+
+   ```
+   last = √(A − Σ n(dᵢ² − H²) + H²)
+   ```
+
+5. If the paper is not enough for all sets with at least `D − tolerance`, the app distributes evenly across all sets (`√(A/N + H²)`) and shows a warning.
+
+---
+
+## 5. Splice Bot (`abCalc`)
+
+### 5.1 Task
+
+There are up to 12 **partial reels** with remaining build-up, some with waste at the bottom next to the spool. They should be turned into sets on target. Reels can be spliced into **chains**: when one is empty, the next one continues. Every splice costs time and is a quality risk, and every remainder is waste. We look for the grouping of the reels into chains with **as little waste as possible and as few splices as possible**.
+
+### 5.2 Rules
+
+| Rule | Default | Meaning |
+|---|---|---|
+| Splice limit without waste | 10 cm | Remaining build-up from which the remainder must be spliced on. Below it, it is waste. |
+| Splice limit with waste | 12.3 cm | The same for reels with waste at the bottom. |
+| Max. oversize | 5 mm | Sets may be this much larger than target, never more than 5 mm. |
+| Max. undersize | 5 cm | Sets may be this much smaller, but only if the paper is just short of one more set on target. |
+| Splice worth it from | 2 % | An extra splice is only suggested if it saves at least this much waste, measured as a percentage of one target set. |
+| Max. splices per set | 2 | The maximum number of splices allowed inside one finished set. |
+| Winders | 2 | Number of winders across which the PM reels are distributed. |
+| Waste at bottom of PM reel | 0 | Loss ring on the new reel from the PM. |
+
+The bot is **self-contained**. From the main calculator it only takes the parameters core, spool, factor, max. reel Ø and unit. Sets, waste and splices from the main screen are not included.
+
+### 5.3 Preparation per reel
+
+For each partial reel with build-up *s* and waste at the bottom *a*, the bot calculates:
+
+```
+L  = (K + 2a)² − K²             own loss ring
+p  = paperFor(s, L)             usable paper
+Lp = paperFor(limit, L)         paper equivalent to the splice limit
+```
+
+With `P = D² − H²` (paper of one target set) and `Pmin = (D − undersize)² − H²`, all amounts are comparable in "fractions of a set".
+
+### 5.4 Evaluating a chain (every subset)
+
+For **every** one of the `2^m − 1` subsets of reels (4,095 with 12 reels), the bot evaluates what happens if exactly these reels are spliced together:
+
+1. Paper `X = Σ p`. Number of sets `k = ⌊X / Pmin⌋`.
+2. **Diameter:**
+   - *Tight* case, i.e. `X ≤ k · P`: the paper is enough for k sets, but not for k on target. The k sets are made evenly smaller, rounded down to the grid and clamped to `[D − undersize, D]`.
+   - Otherwise: k sets exactly on target.
+
+   The remainder is then `r = X − k · (d² − H²)`.
+3. **Where does the remainder stay?** The remainder sits in the *last* reel of the chain. The bot chooses as the last reel the one on which the remainder is most likely to fall **below the splice limit**: among the reels that can hold the remainder, it takes the one with the largest limit value `Lp`.
+4. **Splice or waste?** If the remainder is at least the splice limit, it must be spliced to the next PM reel. That is one more splice, but no waste. Below the limit it is waste.
+5. **Oversize instead of a splice:** If a splice would be needed, the bot checks whether the k sets, up to +5 mm larger, use enough paper for the remainder to fall below the splice limit. If so, the splice is dropped.
+6. **Oversize instead of waste:** If a remainder is left as waste, the sets are made larger up to the oversize limit (`d = min(D + oversize, √(X/k + H²))`). That way as much paper as possible ends up in the sets instead of the waste. This does not apply to a remainder that goes to the PM anyway.
+7. **Checking the order:** Splices sit where a reel ends, i.e. at cumulative paper amounts. If such a point falls inside a set, the splice is *in* that set. The bot looks for an order of the reels in which no set contains more than "max. splices per set". With up to 6 reels it tries all permutations; above that it uses heuristics (descending, ascending, alternating large/small). The remainder reel always comes last. If there is no valid order, the chain is invalid.
+8. **Key figures of the chain:**
+
+   | Figure | Value |
+   |---|---|
+   | Waste | Remainder if it is not spliced, otherwise 0 |
+   | Splices | (reels in the chain − 1) + 1 if spliced to the PM |
+   | Deviation | k · \|d − D\| |
+   | Splice remainder | Paper that goes to the PM |
+
+### 5.5 Exact optimisation: dynamic programming over subsets
+
+We look for the best **partition** of all reels into chains. The objective is
+
+```
+f[set of reels][splices] = the 3 best partitions (least total waste first)
+```
+
+Ties are broken by the smaller deviation from target, then by the smaller splice remainder.
+
+Recursion: for every set of reels *M* and every subset *S ⊆ M* that contains the lowest element of *M*:
+
+```
+f[M][a + b] = min( chain(S) + f[M \ S][b] ),   a = splices of S
+```
+
+The condition "S contains the lowest element" makes sure each partition is counted only once. The running time is `O(3^m · S)`. With 12 reels that is about 530,000 subset pairs, which runs in about one second in the browser. With the usual 2–6 stubs there is no noticeable wait. The result is **provably optimal** under the rules of 5.4, not just a heuristic.
+
+### 5.6 Which suggestions are shown
+
+`f[all][0 … 2m]` gives a "splices ↔ waste" curve. Only the **Pareto points** are shown: an option with more splices only appears if it lowers the waste by more than 0.5 % of a set.
+
+**Preselection:** The bot starts from the option with the fewest splices. It switches to an option with more splices only if that option saves at least "splice worth it from" % of a set in waste *per extra splice*. Any other option can be selected with a tap.
+
+Waste is shown as the remaining build-up on the reel in question. The app rounds down here so that, for example, 12.29 is not shown as 12.3 and mistaken for the limit. Next to it is the fraction of a target set.
+
+### 5.7 Next-best groupings
+
+The mathematically best plan is not always the smartest one in practice. If, for example, a stub first has to be moved for a few minutes from one winder to the other, a slightly worse grouping is often the better choice. That is why, for the selected number of splices, the bot shows the **two next-best groupings** next to the optimum.
+
+For this, the dynamic programming stores not just the best solution per state `(set of reels, splices)`, but the **3 best** ("k-best DP"). This list is sorted in the same order as for the optimum: waste, then deviation from target, then splice remainder. When combining `chain(S) + f[M \ S][b]`, each of the 3 solutions of the rest is considered. Because the lists are sorted, the loop stops as soon as a combination is worse than the current third-best entry. Each solution remembers which of the 3 solutions of the rest it uses, so each of the 3 plans can be traced back completely.
+
+Because every partition is produced by exactly one path (lowest element in S, see 5.5), the 3 plans are always **different groupings**. They are also truly the three best, not just any three good ones.
+
+Each button shows:
+
+- **the chains**, e.g. `T2 · T1+T4 · T3+T5`, so you see at a glance which stubs go together.
+- **what the alternative costs**:
+
+  | Label | Meaning |
+  |---|---|
+  | `+x sets waste` | more waste, as a fraction of a target set (shown from 0.5 % of a set) |
+  | `same waste · further from target` | the same waste, but the sets deviate more from target |
+  | `equivalent` | no difference in the key figures |
+
+A tap shows the complete plan of the alternative, including the PM change sizes.
+
+### 5.8 Next reel at the PM: change size
+
+Remainders above the splice limit ("stubs") are spliced to a fresh reel from the paper machine. The question is at what build-up the PM reel must be changed so that *stub + new paper* give exactly full sets on target.
+
+For a stub with paper *g* and k sets:
+
+```
+new paper    N = k · P − g
+change build-up = schwForPaper(N, L_PM)      (L_PM = waste at bottom of PM reel)
+```
+
+The app lists the values for k = 1, 2, … up to the max. reel Ø. There is also the row "Splice remainder only": the build-up the stub alone would give on the new reel.
+
+**Several stubs:** The default is **"One PM reel per stub"**. Each stub gets its own PM reel and therefore its own PM splice. The PM reels are distributed across the winders in turn: stub 1 → winder 1, stub 2 → winder 2, stub 3 → winder 1 (next-but-one PM reel), and so on. This way, stubs that do not fit together are never forced into one reel.
+
+As a fallback you can choose **"All on one PM reel"**. The stubs are then spliced one after another to one PM reel, while the "max. splices per set" rule is checked. Whatever no longer fits goes to the next-but-one PM reel.
+
+---
+
+## 6. Rounding and tolerances
+
+- All results are shown with one decimal place. Internally the app keeps calculating with unrounded values so that rounding errors do not add up.
+- Set diameters in the Splice Bot lie on a 1 mm grid (0.1 cm). When paper is consumed, the app rounds down so that it never plans more paper than is available.
+- The fixed limits are stored in cm and converted via the unit:
+
+  | Unit | Factor |
+  |---|---|
+  | `mm` | × 10 |
+  | `cm` | × 1 |
+  | `m` | × 0.01 |
+
+## 7. Limits of the model
+
+- The model assumes uniform paper thickness and winding density. The correction factor F absorbs deviations globally, not per layer.
+- Sets with different cores in one calculation are not supported.
+- The Splice Bot handles up to 12 partial reels at once. Beyond that, the exact optimisation would be too slow.
