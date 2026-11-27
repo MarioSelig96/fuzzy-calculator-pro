@@ -36,7 +36,7 @@ The app is a single HTML file with no dependencies, no build step and no framewo
 | **Required reel build-up** | Main result with reel diameter, "fits / too large" and a utilisation bar against the max. reel diameter. |
 | **Change build-up** | Set a new build-up and get the set diameters back, either *proportional* or *balance* (all equal). Individual values can be fixed; the others compensate. The target limits always apply. |
 | **Optimal setting** | Keeps the number of sets and brings the *last* set as close to target as possible. All values are rounded to a grid. |
-| **Splice Bot** | Exact optimisation over all groupings of up to 12 partial reels. It shows the least waste for every sensible number of splices, plus the two next-best groupings (e.g. so a stub does not have to be moved to the other winder). It also suggests the change size for the next PM reel. |
+| **Splice Bot** | Exact optimisation over all groupings of up to 12 partial reels. It shows the least waste for every sensible number of splices, plus the two next-best groupings (e.g. so a stub does not have to be moved to the other winder). It also suggests the change size for the next PM reel. Constraints ("A not with B", "A alone", "A runs first", winder per reel, max. splices) are taken into account exactly. |
 | **Core width allowance** | Width × per mille / 1000. |
 | **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. |
 

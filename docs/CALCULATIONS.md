@@ -218,6 +218,7 @@ For **every** one of the `2^m − 1` subsets of reels (4,095 with 12 reels), the
 5. **Oversize instead of a splice:** If a splice would be needed, the bot checks whether the k sets, up to +5 mm larger, use enough paper for the remainder to fall below the splice limit. If so, the splice is dropped.
 6. **Oversize instead of waste:** If a remainder is left as waste, the sets are made larger up to the oversize limit (`d = min(D + oversize, √(X/k + H²))`). That way as much paper as possible ends up in the sets instead of the waste. This does not apply to a remainder that goes to the PM anyway.
 7. **Checking the order:** Splices sit where a reel ends, i.e. at cumulative paper amounts. If such a point falls inside a set, the splice is *in* that set. The bot looks for an order of the reels in which no set contains more than "max. splices per set". With up to 6 reels it tries all permutations; above that it uses heuristics (descending, ascending, alternating large/small). The remainder reel always comes last. If there is no valid order, the chain is invalid.
+7a. **Stubs without a set of their own:** If the paper of a chain of several reels is not enough for a single set (k = 0), the chain is only valid if the stubs *together* reach at least the splice limit (`X ≥ max Lp`). They are then spliced to each other and together to the next PM reel: n splices (n − 1 between them, 1 to the PM), all in the first PM set, so n ≤ "max. splices per set". A stub below the splice limit therefore only becomes waste if it can be spliced neither into a chain with sets nor together with other stubs to the PM.
 8. **Key figures of the chain:**
 
    | Figure | Value |
@@ -273,6 +274,21 @@ Each button shows:
   | `equivalent` | no difference in the key figures |
 
 A tap shows the complete plan of the alternative, including the PM change sizes.
+
+### 5.7a Constraints ("What if")
+
+The situation at the machine can be entered as constraints; in the live version Claude derives them from a description in your own words. Claude does not calculate anything itself, it only supplies the rules. The bot then calculates exactly again:
+
+| Constraint | Effect on the calculation |
+|---|---|
+| A not with B | Every chain containing A and B is invalid. |
+| Splice A with B | Every chain containing only one of the two is invalid. |
+| A alone | Every chain with A and other reels is invalid. A remainder of A may still go to the PM. |
+| A runs first | A comes first in its chain and is never the remainder reel at the end. At most one such reel per chain. |
+| A on winder r + do not move | Reels on different winders may not be in the same chain. Reels without a location are free. A stub gets its PM reel on its own winder. |
+| Max. n splices | Solutions with more splices are not offered. |
+
+Invalid chains get the value ∞ in the DP. If there is no valid grouping, the bot says so.
 
 ### 5.8 Next reel at the PM: change size
 

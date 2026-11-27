@@ -176,6 +176,11 @@
   .abicon { width: 56px; height: 56px; border-radius: 14px; flex: none; display: grid; place-items: center;
     background: linear-gradient(145deg, #2f4a63, #0069B3); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
   .abicon svg { width: 36px; height: 36px; }
+  .conbar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .conbar .con { padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(245,184,74,.45); background: rgba(245,184,74,.08); color: var(--text); font: inherit; font-size: .82rem; }
+  .conbar .con span { color: var(--muted); margin-left: 4px; }
+  .conbar .con.all { border-color: var(--input-b); background: transparent; color: var(--muted); }
+  .aispeak { width: 100%; margin-top: 8px; }
   .abopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-top: 12px; }
   .abopts button { padding: 9px 8px; border-radius: 10px; border: 1px solid var(--input-b); background: transparent;
     color: var(--muted); font: inherit; font-size: .82rem; line-height: 1.3; text-align: left; }
@@ -370,6 +375,9 @@
       <div><label for="abG0">Klebegrenze ohne Ausschuss <span class="unit u"></span></label><input id="abG0" type="number" inputmode="decimal" step="any" min="0"></div>
       <div><label for="abGA">Klebegrenze mit Ausschuss <span class="unit u"></span></label><input id="abGA" type="number" inputmode="decimal" step="any" min="0"></div>
     </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="abPmAus">Ausschuss unten am PM-Tambour <span class="unit u"></span></label><input id="abPmAus" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+    </div>
     <details class="adv" id="abAdv">
       <summary>Erweiterte Regeln</summary>
       <div class="grid2">
@@ -378,7 +386,6 @@
         <div><label for="abWorth">Klebestelle lohnt ab (%)</label><input id="abWorth" type="number" inputmode="decimal" step="any" min="0"></div>
         <div><label for="abMaxK">Max. Klebestellen je Stange</label><input id="abMaxK" type="number" inputmode="numeric" step="1" min="0"></div>
         <div><label for="abRS">Rollenschneider</label><input id="abRS" type="number" inputmode="numeric" step="1" min="1"></div>
-        <div><label for="abPmAus">Ausschuss unten am PM-Tambour <span class="unit u"></span></label><input id="abPmAus" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
       </div>
       <p class="hint" style="margin-bottom:0">Übermaß (absolutes Limit 5 mm), wenn der Rest dadurch unter die Klebegrenze fällt oder sonst Ausschuss wäre – nicht, wenn ohnehin an die PM geklebt wird. Mehrere Stumpen für die PM bekommt standardmäßig jeder seinen eigenen PM-Tambour, verteilt auf die Rollenschneider. Untermaß, wenn das Papier knapp nicht für eine weitere Stange auf Soll reicht (0 = nie). Eine Klebestelle mehr wird vorgeschlagen, wenn sie mindestens so viel Prozent einer Stange an Ausschuss spart. In keiner Stange liegen mehr Klebestellen als erlaubt – die Reihenfolge der Tamboure wird passend gewählt.</p>
     </details>
@@ -394,14 +401,20 @@
       </div>
       <div id="aiIn" hidden>
         <div class="aibtns">
+          <button class="btn" id="aiWhatBtn" type="button" style="grid-column:1/3">Was wäre wenn</button>
           <button class="btn" id="aiRulesBtn" type="button">Regeln anpassen</button>
           <button class="btn" id="aiExplainBtn" type="button">Plan in Worten</button>
+        </div>
+        <div id="aiWhatPane" hidden>
+          <textarea id="aiWhatText" placeholder="Beschreib die Lage an der Maschine – z. B. „T3 liegt auf Rollenschneider 1, T2 und T5 auf 2, nicht umsetzen. T4 ist schon eingespannt.“"></textarea>
+          <button class="btn primary" id="aiWhatSend" type="button" style="width:100%;margin-top:8px">An Claude senden</button>
         </div>
         <div id="aiRulesPane" hidden>
           <textarea id="aiRulesText" placeholder="Beschreib in eigenen Worten, wie es bei euch läuft oder was am Plan nicht passt – z. B. „Untermaß wollen wir nur im Notfall, höchstens 1 cm“."></textarea>
           <button class="btn primary" id="aiRulesSend" type="button" style="width:100%;margin-top:8px">An Claude senden</button>
         </div>
         <div class="airesult" id="aiResult"></div>
+        <button class="btn aispeak" id="aiSpeak" type="button" hidden>🔊 Anhören</button>
         <div id="aiActions" class="aibtns" hidden></div>
       </div>
     </div>
@@ -937,7 +950,8 @@ oApply.addEventListener('click', () => {
 
 // ---------- Klebestellen-Bot ----------
 // Regeln:
-// • Rest unter der Klebegrenze (ohne Ausschuss unten z. B. 10 cm, mit Ausschuss 12,3 cm Schwarte) = Ausschuss, wird nicht geklebt.
+// • Rest unter der Klebegrenze (ohne Ausschuss unten z. B. 10 cm, mit Ausschuss 12,3 cm Schwarte) = Ausschuss, wird nicht geklebt –
+//   außer er lässt sich irgendwo ankleben: in eine Kette mit Stangen oder mit anderen Stumpen zusammen (ab der Grenze) an die PM.
 // • Rest ab der Grenze muss geklebt werden (an den nächsten PM-Tambour) → zählt als Klebestelle.
 // • Stangen auf Soll. Nur wenn der Rest dadurch unter die Grenze kommt, bis +5 mm größer.
 //   Reicht das Papier knapp nicht für eine weitere Stange auf Soll, wird gleichmäßig bis Soll −5 cm verteilt.
@@ -949,6 +963,40 @@ function schwForPaper(c, P, L) {
   const dN = c.K + c.F * (Math.sqrt(P + c.K * c.K) - c.K);
   return (Math.sqrt(dN * dN + L) - c.K) / 2;
 }
+// Einschränkungen aus „Was wäre wenn“ (Claude übersetzt Worte → Regeln; der Bot rechnet damit exakt)
+const AB_CON0 = { forbid: [], together: [], alone: [], first: [], loc: {}, noMove: false, maxSp: -1 };
+function abCon() { const c = state.abCon || {}; return { ...AB_CON0, ...c, loc: { ...(c.loc || {}) } }; }
+function abConAny(c = abCon()) { return c.forbid.length || c.together.length || c.alone.length || c.first.length || Object.keys(c.loc).length || c.noMove || c.maxSp >= 0; }
+function abConItems(c = abCon()) {
+  const it = [];
+  c.forbid.forEach(([a, b], i) => it.push(['forbid', i, L(`${a} nicht mit ${b}`, `${a} not with ${b}`)]));
+  c.together.forEach(([a, b], i) => it.push(['together', i, L(`${a} mit ${b} kleben`, `splice ${a} with ${b}`)]));
+  c.alone.forEach((a, i) => it.push(['alone', i, L(`${a} allein`, `${a} alone`)]));
+  c.first.forEach((a, i) => it.push(['first', i, L(`${a} läuft zuerst`, `${a} runs first`)]));
+  Object.entries(c.loc).forEach(([a, r]) => it.push(['loc', a, L(`${a} auf Rollenschneider ${r}`, `${a} on winder ${r}`)]));
+  if (c.noMove) it.push(['noMove', 0, L('nicht umsetzen', 'do not move between winders')]);
+  if (c.maxSp >= 0) it.push(['maxSp', 0, L(`max. ${c.maxSp} ${c.maxSp === 1 ? 'Klebestelle' : 'Klebestellen'}`, `max. ${c.maxSp} ${c.maxSp === 1 ? 'splice' : 'splices'}`)]);
+  return it;
+}
+function abConDel(type, i) {
+  const c = abCon();
+  if (type === 'all') state.abCon = { ...AB_CON0 };
+  else {
+    if (Array.isArray(c[type])) c[type].splice(+i, 1);
+    else if (type === 'loc') delete c.loc[i];
+    else if (type === 'noMove') c.noMove = false;
+    else if (type === 'maxSp') c.maxSp = -1;
+    state.abCon = c;
+  }
+  localStorage.setItem(KEY, JSON.stringify(state)); abSel = -1; abCalc();
+}
+const abConHtml = () => {
+  const it = abConItems(); if (!it.length) return '';
+  return `<div class="abh">${L('Einschränkungen', 'Constraints')}</div><div class="conbar">` +
+    it.map(([t, i, txt]) => `<button type="button" class="con" data-con="${t}" data-ci="${esc(String(i))}">${esc(txt)} <span aria-hidden="true">×</span></button>`).join('') +
+    `<button type="button" class="con all" data-con="all" data-ci="0">${L('Alle löschen', 'Clear all')}</button></div>`;
+};
+const abConBind = () => abOut.querySelectorAll('[data-con]').forEach(b => b.addEventListener('click', () => abConDel(b.dataset.con, b.dataset.ci)));
 function abCalc() {
   // Abgekapselt vom Hauptrechner: nur Parameter (Hülse, Eisen, Faktor), keine Stangen/Ausschuss/Klebestellen von dort.
   // Verlust am neuen PM-Tambour nur aus dem eigenen Feld „Ausschuss unten am PM-Tambour“.
@@ -957,8 +1005,8 @@ function abCalc() {
   const u = state.einheit || '', k = unitScale(), H = c.H;
   const opt0 = abRules();
   const D = num(abSoll.value), lo = D - opt0.underMax * k, hi = D + opt0.overMax / 10 * k, step = 0.1 * k;
-  $('abRuleHint').textContent = L(`Rest unter der Grenze = Ausschuss, ab der Grenze wird geklebt. Stangen auf Soll; bis +${fmt(opt0.overMax, 1)} mm größer, wenn der Rest dadurch unter die Grenze fällt oder sonst Ausschuss wäre (nicht bei PM-Klebung)${opt0.underMax > 0 ? `, knapp bis −${fmt(opt0.underMax, 1)} cm kleiner` : ', kein Untermaß'}.`,
-    `Remainder below the limit = waste, from the limit on it is spliced. Sets on target; up to +${fmt(opt0.overMax, 1)} mm larger if that brings the remainder below the limit or it would otherwise be waste (not when splicing to the PM)${opt0.underMax > 0 ? `, if paper is just short up to −${fmt(opt0.underMax, 1)} cm smaller` : ', no undersize'}.`);
+  $('abRuleHint').textContent = L(`Rest unter der Grenze = Ausschuss, außer er lässt sich in eine Kette oder mit anderen Stumpen zusammen ankleben; ab der Grenze wird geklebt. Stangen auf Soll; bis +${fmt(opt0.overMax, 1)} mm größer, wenn der Rest dadurch unter die Grenze fällt oder sonst Ausschuss wäre (nicht bei PM-Klebung)${opt0.underMax > 0 ? `, knapp bis −${fmt(opt0.underMax, 1)} cm kleiner` : ', kein Untermaß'}.`,
+    `Remainder below the limit = waste, unless it can be spliced into a chain or together with other stubs; from the limit on it is spliced. Sets on target; up to +${fmt(opt0.overMax, 1)} mm larger if that brings the remainder below the limit or it would otherwise be waste (not when splicing to the PM)${opt0.underMax > 0 ? `, if paper is just short up to −${fmt(opt0.underMax, 1)} cm smaller` : ', no undersize'}.`);
   abLast = null;
   const g0 = num(abG0.value), gA = num(abGA.value);
   $('abLim').value = D > 0 ? `${fmt(lo)} – ${fmt(hi)}` : '';
@@ -1006,21 +1054,52 @@ function abCalc() {
     for (let i = 0, j = desc.length - 1; i <= j; i++, j--) { alt.push(desc[i]); if (i !== j) alt.push(desc[j]); }
     return [desc, desc.slice().reverse(), alt, alt.slice().reverse()];
   };
+  const con = abCon(), tn = j => 'T' + (T[j].i + 1);
+  const bitOf = nm => { const j = T.findIndex((t, jj) => tn(jj) === nm); return j < 0 ? 0 : 1 << j; };
+  const forbidM = [], togetherM = [];
+  con.forbid.forEach(([a, b]) => { const x = bitOf(a), y = bitOf(b); if (x && y && x !== y) forbidM.push(x | y); });
+  con.together.forEach(([a, b]) => { const x = bitOf(a), y = bitOf(b); if (x && y && x !== y) togetherM.push(x | y); });
+  if (con.noMove) for (let j = 0; j < m; j++) for (let l = j + 1; l < m; l++) {
+    const a = con.loc[tn(j)], b = con.loc[tn(l)];
+    if (a && b && a !== b) forbidM.push(1 << j | 1 << l);
+  }
+  let aloneM = 0, firstM = 0;
+  con.alone.forEach(nm => aloneM |= bitOf(nm)); con.first.forEach(nm => firstM |= bitOf(nm));
+  const bits = x => { let c2 = 0; for (; x; x &= x - 1) c2++; return c2; };
+  const conBad = (sub, n) => (n > 1 && ((sub & aloneM) || bits(sub & firstM) > 1 || forbidM.some(x => (sub & x) === x)))
+    || togetherM.some(x => (sub & x) && (sub & x) !== x);
   const gOrd = new Array(N1);
   for (let sub = 1; sub <= full; sub++) {
     let X = 0, n = 0;
     for (let j = 0; j < m; j++) if (sub >> j & 1) { X += T[j].p; n++; }
+    if (conBad(sub, n)) {                             // verletzt eine Einschränkung aus „Was wäre wenn“
+      gOrd[sub] = null; gK[sub] = 0; gD[sub] = NaN; gLast[sub] = 31 - Math.clz32(sub & -sub);
+      gScrap[sub] = Infinity; gGlue[sub] = 0; gSpl[sub] = n - 1; gDev[sub] = 0;
+      continue;
+    }
     const kk = Math.floor(X / Pmin + 1e-9);
+    if (!kk && n > 1) {
+      // Mehrere Stumpen ohne eigene Stange: zusammengeklebt an den PM-Tambour, wenn sie zusammen die Klebegrenze erreichen.
+      // Alle n Klebestellen (n−1 untereinander + 1 an die PM) liegen in der ersten PM-Stange → n ≤ max. Klebestellen je Stange.
+      const js = []; let Lmax = 0;
+      for (let j = 0; j < m; j++) if (sub >> j & 1) { js.push(j); Lmax = Math.max(Lmax, T[j].Lp); }
+      js.sort((x, y) => (firstM >> y & 1) - (firstM >> x & 1) || T[y].p - T[x].p);
+      const ok = n <= maxK && X > tiny && X >= Lmax - eps;
+      gOrd[sub] = ok ? js : null; gK[sub] = 0; gD[sub] = NaN; gLast[sub] = js[js.length - 1];
+      gScrap[sub] = ok ? 0 : Infinity; gGlue[sub] = ok ? X : 0; gSpl[sub] = n; gDev[sub] = 0;
+      continue;
+    }
     let d = NaN, r;
     if (kk && X <= kk * P + eps) {                    // knapp: gleichmäßig zwischen Soll −5 cm und Soll
       d = Math.max(lo, Math.min(D, flr(Math.sqrt(X / kk + H * H))));
       r = X - kk * (d * d - H * H);
     } else { if (kk) d = D; r = X - kk * P; }
     // Rest bleibt auf dem Tambour, auf dem er am ehesten unter die Klebegrenze fällt
+    const skipF = n > 1 ? firstM : 0;               // ein „läuft zuerst“-Tambour ist nie der Rest-Tambour am Ende
     const pickLast = rr => {
       let bj = -1;
-      for (let j = 0; j < m; j++) if (sub >> j & 1 && T[j].p >= rr - eps && (bj < 0 || T[j].Lp > T[bj].Lp)) bj = j;
-      if (bj < 0) for (let j = 0; j < m; j++) if (sub >> j & 1 && (bj < 0 || T[j].p < T[bj].p)) bj = j;
+      for (let j = 0; j < m; j++) if (sub >> j & 1 && !(skipF >> j & 1) && T[j].p >= rr - eps && (bj < 0 || T[j].Lp > T[bj].Lp)) bj = j;
+      if (bj < 0) for (let j = 0; j < m; j++) if (sub >> j & 1 && !(skipF >> j & 1) && (bj < 0 || T[j].p < T[bj].p)) bj = j;
       return bj;
     };
     let last = pickLast(r), glue = r > tiny && r >= T[last].Lp - eps;
@@ -1046,8 +1125,12 @@ function abCalc() {
       if (kk && n - 1 <= maxK * kk) {
         const others = []; for (let j = 0; j < m; j++) if (sub >> j & 1 && j !== last) others.push(j);
         const a = d * d - H * H;
-        if (others.length <= maxK) order = [...others.sort((x, y) => T[y].p - T[x].p), last];   // passt in jeder Reihenfolge
-        else for (const ord of candOrders(others)) if (spliceFits(ord.map(j => T[j].p), a, kk)) { order = [...ord, last]; break; }
+        const f = others.find(j => firstM >> j & 1), rest = others.filter(j => j !== f);
+        if (others.length <= maxK) order = [...(f != null ? [f] : []), ...rest.sort((x, y) => T[y].p - T[x].p), last];   // passt in jeder Reihenfolge
+        else for (const o of candOrders(f != null ? rest : others)) {
+          const ord = f != null ? [f, ...o] : o;
+          if (spliceFits(ord.map(j => T[j].p), a, kk)) { order = [...ord, last]; break; }
+        }
       }
     }
     gOrd[sub] = order;
@@ -1093,10 +1176,15 @@ function abCalc() {
   // Optionen: mehr Klebestellen nur, wenn der Ausschuss dadurch spürbar kleiner wird
   const opts = [];
   for (let sp = 0, best = Infinity; sp < S; sp++) {
+    if (con.maxSp >= 0 && sp > con.maxSp) break;
     const r = fS[(full * S + sp) * KB];
     if (r < best - 0.005 * P) { opts.push({ sp, scrap: r }); best = r; }
   }
-  const key = JSON.stringify([D, g0, gA, opt0, T.map(t => [t.s, t.a]), c.H, c.K, c.F]);
+  if (!opts.length) {
+    abOut.innerHTML = warn + abConHtml() + `<p class="hint warn">${L('Mit diesen Einschränkungen gibt es keinen gültigen Plan. Entferne eine Einschränkung oder lockere die Regeln.', 'There is no valid plan with these constraints. Remove a constraint or relax the rules.')}</p>`;
+    abConBind(); return;
+  }
+  const key = JSON.stringify([D, g0, gA, opt0, T.map(t => [t.s, t.a]), c.H, c.K, c.F, con]);
   if (key !== abKey || abSel < 0 || abSel >= opts.length) {
     // weitere Klebestelle nur, wenn sie pro Klebestelle mind. „lohnt ab“ % einer Stange Ausschuss spart
     abSel = 0;
@@ -1121,7 +1209,7 @@ function abCalc() {
   const stg = r => `${fmt(r / P, 2)} ${L('Stg.', 'sets')}`;      // Papier als Anteil einer Soll-Stange
   const name = j => 'T' + (T[j].i + 1);
   const mmTxt = x => { const v = x / k * 10; return `${v > 0 ? '+' : '−'}${fmt(Math.abs(v), Math.abs(v) < 10 ? 1 : 0)} mm`; };
-  let html = warn + '<div class="abh">Vorschläge</div><div class="abopts">' + opts.map((o, i) =>
+  let html = warn + abConHtml() + '<div class="abh">Vorschläge</div><div class="abopts">' + opts.map((o, i) =>
     `<button type="button" data-ab="${i}" class="${i === abSel ? 'on' : ''}"><b>${o.sp} ${L(o.sp === 1 ? 'Klebestelle' : 'Klebestellen', o.sp === 1 ? 'splice' : 'splices')}</b>${L('Ausschuss', 'Waste')} ${o.scrap > tiny ? stg(o.scrap) : '0'}</button>`).join('') + '</div>';
   if (alts.length > 1) {
     // Nächstbeste Aufteilungen mit gleich vielen Klebestellen – z. B. wenn ein Stumpen nicht zur anderen Rollenschneidmaschine soll
@@ -1141,9 +1229,14 @@ function abCalc() {
     const kl = js.length - 1, kk = gK[s], d = gD[s], last = T[lj];
     stangen += kk;
     let right = '–';
-    if (gGlue[s] > 0) {
+    const combo = !kk && js.length > 1;                // Stumpen zusammen an die PM
+    if (combo) {
+      const txt = `${js.map(name).join(' + ')}: ${js.map(j => fmt(T[j].s)).join(' + ')} ${u}`;
+      glueSum += gGlue[s]; pmSpl++; gluePieces.push(txt); glueAmts.push({ txt, p: gGlue[s], rs: js.map(j => con.loc[name(j)]).find(Boolean) });
+      right = `${txt}<span class="sm warn">${L('zusammen an PM kleben', 'splice together to PM')}</span>`;
+    } else if (gGlue[s] > 0) {
       const sl = schwForPaper(c, gGlue[s], last.L);
-      glueSum += gGlue[s]; pmSpl++; gluePieces.push(`${name(lj)}: ${fmt(sl)} ${u}`); glueAmts.push({ txt: `${name(lj)}: ${fmt(sl)} ${u}`, p: gGlue[s] });
+      glueSum += gGlue[s]; pmSpl++; gluePieces.push(`${name(lj)}: ${fmt(sl)} ${u}`); glueAmts.push({ txt: `${name(lj)}: ${fmt(sl)} ${u}`, p: gGlue[s], rs: con.loc[name(lj)] });
       right = `${name(lj)}: ${fmt(sl)} ${u}<span class="sm warn">an PM kleben</span>`;
     } else if (gScrap[s] > tiny) {
       const sl = schwForPaper(c, gScrap[s], last.L);
@@ -1152,9 +1245,10 @@ function abCalc() {
       right = `${name(lj)}: ${fmt(sf)} ${u}<span class="sm">Ausschuss</span>`;
     }
     const dev = kk && Math.abs(d - D) > 1e-9 ? ` <span class="lim ${d > D ? 'l2' : ''}">${mmTxt(d - D)}</span>` : '';
-    const what = kk ? `${kk} ${L(kk === 1 ? 'Stange' : 'Stangen', kk === 1 ? 'set' : 'sets')} ${L('à', 'at')} ${fmt(d)} ${u}${dev}` : L('reicht für keine Stange', 'not enough for a set');
+    const what = kk ? `${kk} ${L(kk === 1 ? 'Stange' : 'Stangen', kk === 1 ? 'set' : 'sets')} ${L('à', 'at')} ${fmt(d)} ${u}${dev}` : combo ? L('unter der Klebegrenze, aber zusammen genug zum Ankleben', 'below the splice limit, but enough together to splice') : L('reicht für keine Stange', 'not enough for a set');
     planGroups.push({ first: Math.min(...js.map(j => T[j].i)), kette: js.map(name), klebestellen: kl, stangen: kk, durchmesser: kk ? r1(d) : null,
-      rest: gGlue[s] > 0 ? { tambour: name(lj), schwarte: r1(schwForPaper(c, gGlue[s], last.L)), art: 'an PM kleben' }
+      rest: combo ? { tambour: js.map(name).join(' + '), schwarte: js.map(j => T[j].s), art: 'Stumpen zusammen an PM kleben' }
+        : gGlue[s] > 0 ? { tambour: name(lj), schwarte: r1(schwForPaper(c, gGlue[s], last.L)), art: 'an PM kleben' }
         : gScrap[s] > tiny ? { tambour: name(lj), schwarte: Math.floor(schwForPaper(c, gScrap[s], last.L) * 10 + 1e-9) / 10, art: 'Ausschuss' } : null });
     return { first: Math.min(...js.map(j => T[j].i)), html: `<tr><td><b>${js.map(name).join(' + ')}</b>${kl ? ` · ${kl} ${L(kl === 1 ? 'Klebestelle' : 'Klebestellen', kl === 1 ? 'splice' : 'splices')}` : ''}<span class="sm">${what}</span></td><td>${right}</td></tr>` };
   }).sort((x, y) => x.first - y.first).map(x => x.html).join('');
@@ -1214,9 +1308,9 @@ function abCalc() {
       const pieces = glueAmts.slice().sort((x, y) => y.p - x.p);
       html += `<p class="hint" style="margin-top:12px">${L(`Jeder Stumpen wird an einen eigenen PM-Tambour geklebt${nRS > 1 ? `, reihum auf ${nRS} Rollenschneider verteilt` : ''}. Wechselgröße so, dass Stumpen + neuer Tambour volle Stangen genau auf Soll ${fmt(D)} ${u} ergeben${lossTxt}.`,
         `Each stub is spliced to its own PM reel${nRS > 1 ? `, alternating across ${nRS} winders` : ''}. Change size chosen so that stub + new reel give full sets exactly on target ${fmt(D)} ${u}${lossTxt}.`)}</p>`;
-      const pmList = [];
+      const pmList = [], perRS = {};
       pieces.forEach((pc, i) => {
-        const rs = i % nRS + 1, round = Math.floor(i / nRS), t = pmTable([pc]);
+        const rs = pc.rs && pc.rs <= nRS ? pc.rs : i % nRS + 1, round = perRS[rs] = (perRS[rs] ?? -1) + 1, t = pmTable([pc]);   // Stumpen bleibt auf seinem Rollenschneider, wenn bekannt
         const when = L(round === 0 ? 'nächster' : round === 1 ? 'übernächster' : `${round + 1}. nächster`, round === 0 ? 'next' : round === 1 ? 'next but one' : `${round + 1}th next`);
         html += `<div class="pmhead"><b>${L(`${i + 1}. PM-Tambour`, `PM reel ${i + 1}`)}</b> → ${L('Rollenschneider', 'Winder')}${nRS > 1 ? ` ${rs}` : ''}${round ? ` <span class="sm">(${L(`dort ${when} PM-Tambour`, `${when} PM reel there`)})</span>` : ''}<span class="pmrest">${pc.txt}</span></div>` + t.html;
         pmList.push({ pmTambour: i + 1, rollenschneider: rs, ...t.data });
@@ -1242,7 +1336,9 @@ function abCalc() {
     gewaehlt: { klebestellen: opt.sp, ausschussStangenAnteil: +(alts[abAlt].scrap / P).toFixed(2), aufteilung: abAlt === 0 ? 'optimal' : `${abAlt}. nächstbeste Alternative` },
     ketten: planGroups.sort((x, y) => x.first - y.first).map(({ first, ...g }) => g),
     stangenGesamt: stangen, nachPM: abPM,
+    ...(abConAny(con) ? { einschraenkungen: abConItems(con).map(x => x[2]) } : {}),
   };
+  abConBind();
   abOut.querySelectorAll('[data-ab]').forEach(b => b.addEventListener('click', () => { abSel = +b.dataset.ab; abAlt = 0; abCalc(); }));
   abOut.querySelectorAll('[data-alt]').forEach(b => b.addEventListener('click', () => { abAlt = +b.dataset.alt; abCalc(); }));
   abOut.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { state.abPmMode = b.dataset.pm; localStorage.setItem(KEY, JSON.stringify(state)); abCalc(); }));
@@ -1280,7 +1376,7 @@ $('abBtn').addEventListener('click', () => {
   abCalc();
   if (!abSoll.value) abSoll.focus();
 });
-const abHide = () => { abDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
+const abHide = () => { if (typeof tts !== 'undefined') tts.stop(); abDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
 $('abClose').addEventListener('click', abHide);
 abDlg.addEventListener('click', e => { if (e.target === abDlg) abHide(); });
 $('abClear').addEventListener('click', () => { state.ab = [emptyAb()]; renderList('ab'); update(); abCalc(); });
@@ -1303,7 +1399,79 @@ async function api(path, body) {
   return data;
 }
 const aiResult = $('aiResult'), aiActions = $('aiActions');
-function aiShow(text, cls = '') { aiResult.className = 'airesult ' + cls; aiResult.textContent = text; }
+$('aiSpeak').addEventListener('click', () => tts.on ? tts.stop() : tts.speak(aiResult.textContent));
+if (window.speechSynthesis) window.speechSynthesis.getVoices();   // Stimmen vorladen
+function aiShow(text, cls = '') {
+  aiResult.className = 'airesult ' + cls; aiResult.textContent = text;
+  tts.stop(); $('aiSpeak').hidden = !(text && !cls && tts.ok());
+}
+// Claude-Antworten vorlesen: Stimme vom eigenen Server (Piper, kostenlos und lokal), Satz für Satz.
+// Ohne Verbindung: Sprachausgabe des Geräts (Android-App) bzw. des Browsers.
+const SILENT_MP3 = 'data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYyLjMuMTAwAAAAAAAAAAAAAAD/83DAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAACWAB6enp6enp6enp6enp6enp6enp6enp6enqmpqampqampqampqampqampqampqampqam09PT09PT09PT09PT09PT09PT09PT09PT0/////////////////////////////////8AAAAATGF2YzYyLjExAAAAAAAAAAAAAAAAJAJxAAAAAAAAAlhwBncEAAAAAAAAAAAAAAAAAP/zQMQAAAADSAAAAABMQU1FMy4xMDEgKGJldGEgMylVTEFNRTMuMTAxIChiZXRhIDMpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxFsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAxIChiZXRhIDMpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
+const tts = {
+  on: false, run: 0, audio: null, done: null,
+  ok: () => true,
+  set(on) { this.on = on; const b = $('aiSpeak'); if (b) b.textContent = on ? L('⏹ Stopp', '⏹ Stop') : L('🔊 Anhören', '🔊 Listen'); },
+  parts(text) {                                    // Sätze, kurze Stücke zusammenfassen (weniger Pausen, schneller Start)
+    const raw = text.split(/\n+|(?<=[^\d][.!?])\s+/).map(x => x.trim()).filter(Boolean), out = [];
+    for (const x of raw) { if (out.length && out[out.length - 1].length < 40 && out[out.length - 1].length + x.length < 300) out[out.length - 1] += ' ' + x; else out.push(x); }
+    return out.flatMap(x => x.length <= 700 ? [x] : x.match(/.{1,700}(\s|$)/g));
+  },
+  async fetchPart(t) {
+    const r = await fetch(API + '/tts', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lang': EN() ? 'en' : 'de' }, body: JSON.stringify({ text: t, lang: EN() ? 'en' : 'de' }) });
+    if (!r.ok) throw new Error('tts ' + r.status);
+    return URL.createObjectURL(await r.blob());
+  },
+  playUrl(url) {
+    return new Promise(res => {
+      const a = this.audio; this.done = res;
+      a.onended = a.onerror = () => res(true);
+      a.src = url; a.play().catch(() => res(false));
+    });
+  },
+  async speak(text) {
+    const run = ++this.run, parts = this.parts(text);
+    if (!this.audio) this.audio = new Audio();
+    this.audio.src = SILENT_MP3; this.audio.play().catch(() => {});   // im Klick „entsperren“, sonst blockieren Browser das spätere Abspielen
+    this.set(true);
+    let next = this.fetchPart(parts[0]), i = 0;
+    try {
+      for (; i < parts.length; i++) {
+        const url = await next;
+        if (run !== this.run) { URL.revokeObjectURL(url); return; }
+        if (i + 1 < parts.length) { next = this.fetchPart(parts[i + 1]); next.catch(() => {}); }
+        const ok = await this.playUrl(url); URL.revokeObjectURL(url);
+        if (run !== this.run) return;
+        if (!ok) throw new Error('play');
+      }
+      this.set(false);
+    } catch { if (run === this.run) this.local(parts.slice(i).join(' ')); }   // Server nicht erreichbar → Gerätestimme
+  },
+  local(text) {
+    const lang = EN() ? 'en-US' : 'de-DE';
+    text = text.replace(/[•→]/g, ' ').replace(/\bStg\./g, L('Stangen', 'sets')).replace(/\bmax\./g, L('maximal', 'maximum'));
+    if (window.AndroidTTS) { window.AndroidTTS.speak(text, lang); this.set(true); return; }
+    const ss = window.speechSynthesis; if (!ss) return this.set(false);
+    ss.cancel();
+    const vs = ss.getVoices(), voice = vs.find(v => v.lang.replace('_', '-') === lang) || vs.find(v => v.lang.slice(0, 2) === lang.slice(0, 2));
+    const ps = text.split(/\n+|(?<=[^\d][.!?])\s+/).map(x => x.trim()).filter(Boolean);
+    ps.forEach((x, i) => {
+      const u = new SpeechSynthesisUtterance(x); u.lang = lang; if (voice) u.voice = voice;
+      if (i === ps.length - 1) u.onend = u.onerror = () => tts.set(false);
+      ss.speak(u);
+    });
+    this.set(true);
+  },
+  stop() {
+    if (!this.on) return;
+    this.run++;
+    if (this.audio) { this.audio.pause(); this.audio.removeAttribute('src'); }
+    if (this.done) { this.done(true); this.done = null; }
+    if (window.AndroidTTS) window.AndroidTTS.stop(); else if (window.speechSynthesis) window.speechSynthesis.cancel();
+    this.set(false);
+  },
+};
+window.ttsDone = () => tts.set(false);
 // Freigabe „Claude für alle“ aus dem Control Panel: { public, left, total, deviceLeft }
 let aiPub = null, aiSpent = false;
 async function aiStatus() {
@@ -1319,7 +1487,7 @@ function aiQuota(q) {
 function aiRender() {
   const admin = !!auth, pub = !admin && !!aiPub?.public, keep = !admin && aiSpent && !!aiResult.textContent;
   $('aiOut').hidden = admin || pub; $('aiIn').hidden = !(admin || pub || keep);
-  ['aiRulesBtn', 'aiExplainBtn', 'aiRulesSend'].forEach(id => $(id).disabled = !(admin || pub));
+  ['aiWhatBtn', 'aiWhatSend', 'aiRulesBtn', 'aiExplainBtn', 'aiRulesSend'].forEach(id => $(id).disabled = !(admin || pub));
   $('aiTitle').textContent = pub ? '✨ Claude · für alle frei' : '✨ Claude · Admin';
   $('aiWho').innerHTML = admin ? `${esc(auth.user)} · <button class="linkbtn" id="aiLogout" type="button">Abmelden</button>`
     : pub ? '<button class="linkbtn" id="aiLoginLink" type="button">Admin-Login</button>' : '';
@@ -1354,7 +1522,7 @@ $('lgGo').addEventListener('click', doLogin);
 $('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 const netErr = e => e.message === 'Failed to fetch' ? 'Keine Verbindung zum Server.' : e.message;
 // Regeln anpassen
-$('aiRulesBtn').addEventListener('click', () => { const p = $('aiRulesPane'); p.hidden = !p.hidden; aiActions.hidden = true; aiShow(''); if (!p.hidden) $('aiRulesText').focus(); });
+$('aiRulesBtn').addEventListener('click', () => { $('aiWhatPane').hidden = true; const p = $('aiRulesPane'); p.hidden = !p.hidden; aiActions.hidden = true; aiShow(''); if (!p.hidden) $('aiRulesText').focus(); });
 $('aiRulesSend').addEventListener('click', async () => {
   const text = $('aiRulesText').value.trim();
   if (!text) return aiShow('Bitte zuerst beschreiben, was angepasst werden soll.', 'err');
@@ -1383,9 +1551,34 @@ $('aiRulesSend').addEventListener('click', async () => {
   } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
   $('aiRulesSend').disabled = !(auth || aiPub?.public);
 });
+// Was wäre wenn: Lage an der Maschine → Einschränkungen, der Bot rechnet exakt neu
+$('aiWhatBtn').addEventListener('click', () => { $('aiRulesPane').hidden = true; const p = $('aiWhatPane'); p.hidden = !p.hidden; aiActions.hidden = true; aiShow(''); if (!p.hidden) $('aiWhatText').focus(); });
+$('aiWhatSend').addEventListener('click', async () => {
+  const text = $('aiWhatText').value.trim();
+  if (!text) return aiShow(L('Bitte zuerst die Lage beschreiben.', 'Please describe the situation first.'), 'err');
+  const reels = state.ab.map((t, i) => ({ name: 'T' + (i + 1), s: num(t.s), a: num(t.a) || 0 })).filter(r => r.s > 0);
+  if (!reels.length) return aiShow(L('Erst Abriss-Tamboure eingeben.', 'Enter partial reels first.'), 'err');
+  aiShow(L('Claude denkt nach …', 'Claude is thinking …'), 'busy'); aiActions.hidden = true; $('aiWhatSend').disabled = true;
+  try {
+    const d = await api('/ai/constraints', { text, reels, current: abCon(), winders: Math.max(1, Math.round(num(abRS.value)) || 2), dev: logDev(), lang: EN() ? 'en' : 'de' });
+    aiQuota(d.quota);
+    const nc = { ...AB_CON0, ...d.constraints }, items = abConItems(nc);
+    aiShow(d.explanation + '\n\n' + (items.length ? items.map(x => '• ' + x[2]).join('\n') : L('Keine Einschränkungen.', 'No constraints.')));
+    aiActions.innerHTML = `<button class="btn" type="button" data-ai="no">${L('Verwerfen', 'Discard')}</button><button class="btn primary" type="button" data-ai="yes">${L('Übernehmen', 'Apply')}</button>`;
+    aiActions.hidden = false;
+    aiActions.querySelector('[data-ai="no"]').onclick = () => { aiActions.hidden = true; aiShow(''); };
+    aiActions.querySelector('[data-ai="yes"]').onclick = () => {
+      state.abCon = nc; localStorage.setItem(KEY, JSON.stringify(state));
+      abSel = -1; abCalc(); aiActions.hidden = true; $('aiWhatPane').hidden = true; $('aiWhatText').value = '';
+      aiShow(L('Übernommen. Der Plan oben ist mit den Einschränkungen neu berechnet – du kannst sie dort einzeln wieder entfernen.', 'Applied. The plan above has been recalculated with the constraints – you can remove them there one by one.'));
+      abOut.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    };
+  } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
+  $('aiWhatSend').disabled = !(auth || aiPub?.public);
+});
 // Plan in Worten
 $('aiExplainBtn').addEventListener('click', async () => {
-  $('aiRulesPane').hidden = true; aiActions.hidden = true;
+  $('aiRulesPane').hidden = true; $('aiWhatPane').hidden = true; aiActions.hidden = true;
   if (!abLast) return aiShow('Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).', 'err');
   aiShow('Claude schreibt die Anweisung …', 'busy'); $('aiExplainBtn').disabled = true;
   try {
@@ -1503,6 +1696,9 @@ const I18N = {
 "Übermaß (absolutes Limit 5 mm), wenn der Rest dadurch unter die Klebegrenze fällt oder sonst Ausschuss wäre – nicht, wenn ohnehin an die PM geklebt wird. Mehrere Stumpen für die PM bekommt standardmäßig jeder seinen eigenen PM-Tambour, verteilt auf die Rollenschneider. Untermaß, wenn das Papier knapp nicht für eine weitere Stange auf Soll reicht (0 = nie). Eine Klebestelle mehr wird vorgeschlagen, wenn sie mindestens so viel Prozent einer Stange an Ausschuss spart. In keiner Stange liegen mehr Klebestellen als erlaubt – die Reihenfolge der Tamboure wird passend gewählt.": "Oversize (absolute limit 5 mm) when it brings the remainder below the splice limit or it would otherwise be waste – not when it is spliced to the PM anyway. If several stubs go to the PM, by default each gets its own PM reel, distributed across the winders. Undersize when the paper is just short of one more set on target (0 = never). One more splice is suggested if it saves at least this percentage of a set in waste. No set contains more splices than allowed – the order of the reels is chosen accordingly.",
 "Abriss-Tamboure": "Partial reels",
 "Regeln anpassen": "Adjust rules",
+"Was wäre wenn": "What if",
+"🔊 Anhören": "🔊 Listen",
+"Beschreib die Lage an der Maschine – z. B. „T3 liegt auf Rollenschneider 1, T2 und T5 auf 2, nicht umsetzen. T4 ist schon eingespannt.“": "Describe the situation at the machine – e.g. “T3 is on winder 1, T2 and T5 on 2, don't move them. T4 is already loaded.”",
 "Plan in Worten": "Explain plan",
 "An Claude senden": "Send to Claude",
 "Liste leeren": "Clear list",

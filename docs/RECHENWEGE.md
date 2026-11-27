@@ -216,6 +216,7 @@ Für **jede** der `2^m − 1` Teilmengen von Tambouren (bei 12 Tambouren 4095) b
 5. **Übermaß gegen Klebestellen:** Müsste geklebt werden, prüft der Bot, ob die k Stangen um bis zu +5 mm größer genug Papier verbrauchen, damit der Rest unter die Klebegrenze fällt. Dann entfällt die Klebestelle.
 6. **Übermaß gegen Ausschuss:** Bleibt ein Rest als Ausschuss, werden die Stangen bis zum Übermaß-Limit größer gefahren (`d = min(D + Übermaß, √(X/k + H²))`). So landet möglichst viel Papier in den Stangen statt im Ausschuss. Ausgenommen ist ein Rest, der ohnehin an die PM geht.
 7. **Reihenfolge prüfen:** Die Klebestellen liegen dort, wo ein Tambour endet, also an kumulierten Papiermengen. Fällt eine solche Stelle in eine Stange, liegt die Klebestelle *in* dieser Stange. Der Bot sucht eine Reihenfolge der Tamboure, bei der keine Stange mehr als „Max. Klebestellen je Stange“ enthält. Bei bis zu 6 Tambouren probiert er alle Permutationen durch, darüber nutzt er Heuristiken (absteigend, aufsteigend, abwechselnd groß/klein). Der Rest-Tambour steht immer am Ende. Gibt es keine gültige Reihenfolge, ist die Kette ungültig.
+7a. **Stumpen ohne eigene Stange:** Reicht das Papier einer Kette aus mehreren Tambouren für keine einzige Stange (k = 0), ist sie nur gültig, wenn die Stumpen *zusammen* mindestens die Klebegrenze erreichen (`X ≥ max Lp`). Dann werden sie aneinander und gemeinsam an den nächsten PM-Tambour geklebt: n Klebestellen (n − 1 untereinander, 1 an die PM), die alle in der ersten PM-Stange liegen, also n ≤ „Max. Klebestellen je Stange“. Ein Stumpen unter der Klebegrenze wird damit nur Ausschuss, wenn er sich weder in eine Kette mit Stangen noch mit anderen Stumpen zusammen an die PM kleben lässt.
 8. **Kennzahlen der Kette:**
 
    | Kennzahl | Wert |
@@ -271,6 +272,21 @@ Auf jedem Knopf stehen:
   | `gleichwertig` | kein Unterschied in den Kennzahlen |
 
 Antippen zeigt den kompletten Plan der Alternative, inklusive der PM-Wechselgrößen.
+
+### 5.7a Einschränkungen („Was wäre wenn“)
+
+Die Lage an der Maschine lässt sich als Einschränkungen eingeben, in der Live-Version per Claude aus einer Beschreibung in eigenen Worten. Claude rechnet dabei nichts selbst, sondern liefert nur die Regeln. Der Bot rechnet damit wieder exakt:
+
+| Einschränkung | Wirkung in der Berechnung |
+|---|---|
+| A nicht mit B | Jede Kette, die A und B enthält, ist ungültig. |
+| A mit B kleben | Jede Kette, die nur einen der beiden enthält, ist ungültig. |
+| A allein | Jede Kette mit A und weiteren Tambouren ist ungültig. Ein Rest von A darf trotzdem an die PM. |
+| A läuft zuerst | A steht in seiner Kette vorn und ist nie der Rest-Tambour am Ende. Höchstens ein solcher Tambour je Kette. |
+| A auf Rollenschneider r + nicht umsetzen | Tamboure mit verschiedenem Rollenschneider dürfen nicht in eine Kette. Tamboure ohne Ort gelten als frei. Ein Stumpen bekommt seinen PM-Tambour auf seinem Rollenschneider. |
+| max. n Klebestellen | Lösungen mit mehr Klebestellen werden nicht angeboten. |
+
+Ungültige Ketten bekommen in der DP den Wert ∞. Gibt es keine gültige Aufteilung, meldet der Bot das.
 
 ### 5.8 Nächster Tambour an der PM: Wechselgröße
 
