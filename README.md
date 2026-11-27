@@ -86,7 +86,7 @@ The back-calculations (change build-up, optimal setting, Splice Bot) solve the s
 There is nothing to build. Any static web server can serve the files:
 
 ```bash
-git clone https://github.com/xmatrixneo1/fuzzy-calculator-pro.git
+git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
 cd fuzzy-calculator-pro
 python3 -m http.server 8000
 # → http://localhost:8000

@@ -85,7 +85,7 @@ Die Rückrechnungen (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) l�
 Es gibt nichts zu bauen. Die Dateien lassen sich von jedem statischen Webserver ausliefern:
 
 ```bash
-git clone https://github.com/xmatrixneo1/fuzzy-calculator-pro.git
+git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
 cd fuzzy-calculator-pro
 python3 -m http.server 8000
 # → http://localhost:8000
