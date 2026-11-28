@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](RECHENWEGE.md)
 
-This document explains every calculation in the app: where the formulas come from, how they are inverted, and which strategy the optimisers (change build-up, optimal setting, Splice Bot) use to find their suggestions. Section 5b explains the running metres calculator and the change size for a defect. Function names refer to `index.html`.
+This document explains every calculation in the app: where the formulas come from, how they are inverted, and which strategy the optimisers (change build-up, optimal setting, Splice Bot) use to find their suggestions. Function names refer to `index.html`.
 
 The source code uses the German terms. The table in the [README](../README.md#terms) maps them to English: *Tambour* = reel, *Schwarte* = build-up, *Stange* = set, *Eisen* = spool, *Hülse* = core, *Ausschuss* = waste, *Klebestelle* = splice.
 
@@ -324,22 +324,17 @@ running metres(n, d) = p · n · (d² − H²)
 
 ### Defect → change size
 
-The defect is entered in running metres **from the spool**, as counted at the PM: `X`. At the winder the reel is unwound **from the top**, so the paper wound last comes first. It follows:
+The defect is entered in running metres **from the start of the reel (at the spool)**, as counted at the PM: `X`. If the reel is changed at `T` running metres, the defect is `T − X` metres from the start when unwinding (from the outside). That is the only reason the change size moves the defect.
 
-- **Below the defect** there are exactly `X` metres, regardless of the change size. They are divided into m equal sets: `dA = √(X / (m · p) + H²)`, with dA within tolerance and as close to target as possible. If no m works, sets on target plus a remainder set are shown (with a warning).
-- **Above the defect** the change size `T` decides. Set i (from the top) should end exactly at the defect, the i − 1 sets before it run at target `D`:
+All sets before the defect run at target `D` and each needs `S = p · (D² − H²)`. The defect should be in set j+1 while it is between `Dmin = D − 5 cm` and `Dmax = D + 5 mm`, ideally in the middle `Dm = (Dmin + Dmax) / 2`:
 
 ```
-T(i) = X + (i − 1) · len(D) + len(e)      with len(d) = p · (d² − H²)
+T_ideal(j) = X + j · S + p · (Dm² − H²)
+T_from(j)  = X + j · S + p · (Dmin² − H²)
+T_to(j)    = X + j · S + p · (Dmax² − H²)
 ```
 
-The goal is `e = Dm = (Dmin + Dmax) / 2`, the middle of `Dmin = D − 5 cm` to `Dmax = D + 5 mm`, so an inaccurate change still fits. The possible range (`e = Dmin … Dmax`) and the value for `e = D` are shown as well.
-
-If "sets in the reel" N is given, `i = N − m`. If that is less than 1, the defect does not fit into N sets. Without N, i = 1 … 4 are shown. `T` is converted to the build-up via the paper area `T / p` as in `schwForPaper` (with `K` and `F`). Without a defect, `T = N · len(D)`.
-
-**Unwinding plan for the winder:** If "reel total" `T` (running metres from the PM counter) is given, the reel is fixed and the calculator shows the unwinding plan set by set from the top down (set 1, set 2, …), each with Ø, length and metres from the top. The `T − X` metres above the defect are divided into equal sets within tolerance, the last one ending exactly at the defect – that is where the change is made. The `X` metres below are divided as above. A given number of sets is then not needed. If a part does not divide into equal sets within tolerance, the sets run at `Dmin` and one remainder set is made as large as possible (never above `Dmax`). Above the defect, that is the set ending at the defect; below it, the last set at the spool. Any set outside the tolerance is marked. Without a defect, `T` is simply divided into sets.
-
-Example: 1 set at 125 cm = 25,720 m, H = 10.6, defect at 72,100 m, 4 sets. Below the defect: 3 × 120.9 cm. The defect is at the end of set 1, change at 96,896 m (defect at 122.8 cm), possible 95,789 – 98,028 m.
+The running metres are converted to a reel build-up (paper area `T / p`, then as in `schwForPaper` with `K` and `F`). The first 6 options j = 0, 1, 2 … below the max. reel Ø are shown. The set with the defect is ended at the defect instead of splicing it out.
 
 ## 6. Rounding and tolerances
 
@@ -358,5 +353,3 @@ Example: 1 set at 125 cm = 25,720 m, H = 10.6, defect at 72,100 m, 4 sets. Below
 - The model assumes uniform paper thickness and winding density. The correction factor F absorbs deviations globally, not per layer.
 - Sets with different cores in one calculation are not supported.
 - The Splice Bot handles up to 12 partial reels at once. Beyond that, the exact optimisation would be too slow.
-- The running metres calculator only applies to the same paper as the known set. If the caliper varies within the reel, the running metres shift even at the same Ø.
-- For a defect, the result depends on how accurate the metre counter and the change are. That is why the calculator aims for the middle of the tolerance range. Waste at the spool is not subtracted from the X metres below the defect.

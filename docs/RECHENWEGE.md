@@ -2,7 +2,7 @@
 
 [English](CALCULATIONS.md) · **Deutsch**
 
-Dieses Dokument erklärt jede Rechnung der App: woher die Formeln kommen, wie sie umgekehrt werden und nach welcher Strategie die Optimierer (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) ihre Vorschläge finden. Abschnitt 5b erklärt den Laufmeter-Rechner und die Wechselgröße bei einer Fehlerstelle. Die Funktionsnamen beziehen sich auf `index.html`.
+Dieses Dokument erklärt jede Rechnung der App: woher die Formeln kommen, wie sie umgekehrt werden und nach welcher Strategie die Optimierer (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) ihre Vorschläge finden. Die Funktionsnamen beziehen sich auf `index.html`.
 
 **Bezeichnungen**
 
@@ -322,22 +322,17 @@ Laufmeter(n, d) = p · n · (d² − H²)
 
 ### Fehlerstelle → Wechselgröße
 
-Die Fehlerstelle wird in Laufmetern **ab Eisen** angegeben, wie an der PM gezählt: `X`. Am Rollenschneider wird **von oben** abgerollt, also kommt das zuletzt gewickelte Papier zuerst. Daraus folgt:
+Die Fehlerstelle wird in Laufmetern **ab Tambourbeginn (am Eisen)** angegeben, wie an der PM gezählt: `X`. Wird der Tambour bei `T` Laufmetern gewechselt, liegt der Fehler beim Abwickeln (von außen) `T − X` Meter vom Anfang entfernt. Nur deshalb verschiebt die Wechselgröße die Lage des Fehlers.
 
-- **Unter dem Fehler** liegen genau `X` Meter, unabhängig von der Wechselgröße. Sie werden auf m gleich große Stangen verteilt: `dA = √(X / (m · p) + H²)`, mit dA im Toleranzbereich und möglichst nah am Soll. Geht das für kein m, werden Stangen auf Soll plus eine Rest-Stange angezeigt (mit Warnung).
-- **Über dem Fehler** bestimmt die Wechselgröße `T`. Stange i (von oben) soll genau am Fehler enden, die i − 1 Stangen davor laufen auf Soll `D`:
+Alle Stangen vor dem Fehler laufen auf Soll `D` und brauchen je `S = p · (D² − H²)`. Der Fehler soll in Stange j+1 liegen, wenn diese zwischen `Dmin = D − 5 cm` und `Dmax = D + 5 mm` steht, am liebsten in der Mitte `Dm = (Dmin + Dmax) / 2`:
 
 ```
-T(i) = X + (i − 1) · len(D) + len(e)      mit len(d) = p · (d² − H²)
+T_ideal(j) = X + j · S + p · (Dm² − H²)
+T_von(j)   = X + j · S + p · (Dmin² − H²)
+T_bis(j)   = X + j · S + p · (Dmax² − H²)
 ```
 
-Ziel ist `e = Dm = (Dmin + Dmax) / 2`, also die Mitte von `Dmin = D − 5 cm` bis `Dmax = D + 5 mm`, damit ein ungenauer Wechsel noch passt. Angezeigt werden außerdem der mögliche Bereich (`e = Dmin … Dmax`) und der Wert für `e = D`.
-
-Ist „Stangen im Tambour“ N angegeben, ist `i = N − m`. Ist das kleiner als 1, passt der Fehler nicht in N Stangen. Ohne N werden i = 1 … 4 gezeigt. `T` wird über die Papierfläche `T / p` wie in `schwForPaper` (mit `K` und `F`) in die Schwarte umgerechnet. Ohne Fehlerstelle gilt `T = N · len(D)`.
-
-**Abrollplan für den Rollenschneider:** Ist „Tambour gesamt“ `T` (Laufmeter vom PM-Zähler) angegeben, liegt der Tambour fest, und der Rechner zeigt den Abrollplan Stange für Stange von oben nach unten (1. Stange, 2. Stange, …), jeweils mit Ø, Länge und Metern ab oben. Die `T − X` Meter über dem Fehler werden auf gleich große Stangen im Toleranzbereich verteilt, wobei die letzte genau am Fehler endet – dort wird gewechselt. Die `X` Meter darunter werden wie oben aufgeteilt. Eine angegebene Stangenanzahl wird dann nicht gebraucht. Geht ein Teil nicht in gleich großen Stangen im Toleranzbereich auf, laufen die Stangen auf `Dmin`, und eine Rest-Stange wird so groß wie möglich (nie über `Dmax`). Über dem Fehler ist das die Stange, die am Fehler endet, unter dem Fehler die letzte am Eisen. Liegt eine Stange außerhalb der Toleranz, wird sie markiert. Ohne Fehlerstelle wird `T` einfach auf Stangen verteilt.
-
-Beispiel: 1 Stange à 125 cm = 25.720 m, H = 10,6, Fehler bei 72.100 m, 4 Stangen. Unter dem Fehler: 3 × 120,9 cm. Der Fehler liegt am Ende von Stange 1, gewechselt wird bei 96.896 m (Fehler bei 122,8 cm), möglich 95.789 – 98.028 m.
+Die Laufmeter werden in eine Tambourschwarte umgerechnet (Papierfläche `T / p`, dann wie in `schwForPaper` mit `K` und `F`). Angezeigt werden die ersten 6 Möglichkeiten j = 0, 1, 2 … unterhalb des max. Tambour-Ø. Die Stange mit dem Fehler wird an der Fehlerstelle beendet, statt den Fehler herauszukleben.
 
 ## 6. Rundung und Toleranzen
 
@@ -356,5 +351,3 @@ Beispiel: 1 Stange à 125 cm = 25.720 m, H = 10,6, Fehler bei 72.100 m, 4 Stange
 - Das Modell setzt eine gleichmäßige Papierdicke und Wickeldichte voraus. Abweichungen fängt der Korrekturfaktor F global ab, nicht je Lage.
 - Stangen mit unterschiedlicher Hülse in einer Rechnung sind nicht vorgesehen.
 - Der Klebestellen-Bot rechnet mit bis zu 12 Abriss-Tambouren gleichzeitig. Darüber würde die exakte Optimierung zu langsam.
-- Der Laufmeter-Rechner gilt nur für dasselbe Papier wie die bekannte Stange. Schwankt die Papierdicke im Tambour, verschieben sich die Laufmeter, auch bei gleichem Ø.
-- Bei der Fehlerstelle hängt das Ergebnis davon ab, wie genau Laufmeterzähler und Wechsel sind. Deshalb zielt der Rechner auf die Mitte des Toleranzbereichs. Ausschuss am Eisen ist in den X Metern unter dem Fehler nicht abgezogen.
