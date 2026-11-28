@@ -326,12 +326,12 @@ Die Fehlerstelle wird in Laufmetern **ab Abwickelbeginn** angegeben, also in der
 
 Mit `len(d) = p · (d² − H²)` und j Stangen davor:
 
-| Variante | Stangen davor | Stange mit Fehler endet bei |
-|---|---|---|
-| A: Stangen davor auf Soll | `d = D` | `e = √((X − j · len(D)) / p + H²)` |
-| B: Fehler mittig | `d = √((X − len(Dm)) / (j · p) + H²)` | `e = Dm = (Dmin + Dmax) / 2` |
+Die Stange mit dem Fehler endet bei `e(d) = √((X − j · len(d)) / p + H²)`; je größer die Stangen davor, desto kleiner `e`. Für jedes j:
 
-Eine Variante zählt nur, wenn `d` und `e` im Toleranzbereich liegen. B wird nur zusätzlich gezeigt, wenn A nicht geht oder `e` bei A näher als ein Viertel der Toleranzbreite am Rand liegt. Geht für kein j etwas, sagt der Rechner, bei welchem Ø der Fehler mit Stangen auf Soll landet, und dass geklebt werden muss.
+1. **Stangen davor auf Soll:** `d = D`. Gilt, wenn `e` im Toleranzbereich liegt.
+2. **Fehler mittiger:** Liegt `e` bei 1. nicht im Toleranzbereich oder näher als ein Viertel der Toleranzbreite am Rand, wird der Bereich der `d` (innerhalb `Dmin … Dmax`) berechnet, in dem `e` im mittleren Band `Dm ± (Dmax − Dmin)/4` liegt, und daraus das `d` am nächsten am Soll genommen. Gibt es das Band nicht, reicht irgendein `e` im Toleranzbereich.
+
+Geht für kein j etwas im Toleranzbereich, zeigt der Rechner die Lösung, bei der die Stange mit dem Fehler so groß wie möglich wird (Stangen davor im Toleranzbereich, Fehler-Stange unter `Dmin`, nie über `Dmax`, weil +5 mm absolut gilt). Sonst muss geklebt werden.
 
 ## 6. Rundung und Toleranzen
 

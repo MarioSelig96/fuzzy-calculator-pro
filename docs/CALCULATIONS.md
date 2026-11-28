@@ -328,12 +328,12 @@ The defect is entered in running metres **from the start of unwinding**, i.e. in
 
 With `len(d) = p · (d² − H²)` and j sets before:
 
-| Variant | Sets before | Set with defect ends at |
-|---|---|---|
-| A: sets before on target | `d = D` | `e = √((X − j · len(D)) / p + H²)` |
-| B: defect centred | `d = √((X − len(Dm)) / (j · p) + H²)` | `e = Dm = (Dmin + Dmax) / 2` |
+The set with the defect ends at `e(d) = √((X − j · len(d)) / p + H²)`; the larger the sets before, the smaller `e`. For each j:
 
-A variant only counts if `d` and `e` are within tolerance. B is only shown in addition if A is not possible or `e` in A is closer to the edge than a quarter of the tolerance width. If nothing works for any j, the calculator says at which Ø the defect lands with sets on target and that a splice is needed.
+1. **Sets before on target:** `d = D`. Valid if `e` is within tolerance.
+2. **Defect more centred:** If `e` in 1. is not within tolerance or closer to the edge than a quarter of the tolerance width, the range of `d` (within `Dmin … Dmax`) in which `e` lies in the middle band `Dm ± (Dmax − Dmin)/4` is calculated, and the `d` closest to target is taken. If the band is not reachable, any `e` within tolerance will do.
+
+If nothing works within tolerance for any j, the calculator shows the solution where the set with the defect is as large as possible (sets before within tolerance, defect set below `Dmin`, never above `Dmax`, because +5 mm is absolute). Otherwise a splice is needed.
 
 ## 6. Rounding and tolerances
 

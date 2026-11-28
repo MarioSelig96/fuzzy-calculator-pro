@@ -1442,35 +1442,60 @@ function lmCalc() {
   res.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}${r[2] ? `<span class="sm">${r[2]}</span>` : ''}</td></tr>`).join('');
   lmErrCalc(per, H, u);
 }
-// Fehlerstelle: Laufmeter ab Abwickelbeginn. Stangen davor so fahren, dass die Stange mit dem Fehler
-// an der Fehlerstelle im Toleranzbereich (Soll −5 cm … +5 mm) endet – Stangen davor möglichst auf Soll, Fehler möglichst mittig.
+// Fehlerstelle: Laufmeter ab Abwickelbeginn. Stangen davor (im Toleranzbereich) so fahren, dass die Stange mit dem Fehler
+// genau an der Fehlerstelle endet – möglichst im Toleranzbereich (Soll −5 cm … +5 mm), Stangen davor möglichst auf Soll, Fehler möglichst mittig.
+// Geht es nicht im Toleranzbereich, wird die Lösung gezeigt, bei der der Fehler am wenigsten unter Min liegt (über Max nie: +5 mm ist absolut).
 function lmErrCalc(per, H, u) {
   const X = num($('lmErr').value), D = num($('lmSoll').value), out = $('lmErrRes'), info = $('lmErrInfo');
   if (!(X > 0) || !(D > H)) { if ($('lmErr').value) info.textContent = L('Soll-Ø der Stangen eingeben.', 'Enter the target Ø of the sets.'); return; }
-  const k = unitScale(), mn = Math.max(D - tolerance(), H + 1e-6), mx = D + 0.5 * k, mid = (mn + mx) / 2, eps = 1e-9;
-  const len = x => per * (x * x - H * H), dia = y => Math.sqrt(y / per + H * H);
+  const k = unitScale(), mn = Math.max(D - tolerance(), H + 1e-6), mx = D + 0.5 * k, mid = (mn + mx) / 2, q = (mx - mn) / 4, eps = 1e-9;
+  const len = x => per * (x * x - H * H), dia = y => y > 0 ? Math.sqrt(y / per + H * H) : NaN;
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   const mf = x => `${fmt(x, 0)} m`, inT = x => x >= mn - eps && x <= mx + eps;
-  const rows = [];
-  for (let j = 0; j * len(mn) < X - len(mn) + eps && j < 50; j++) {
-    const opts = [];
-    if (j === 0) { const e = dia(X); if (inT(e)) opts.push({ d: null, e }); }
-    else {
-      const eA = dia(X - j * len(D));                        // A: Stangen davor auf Soll
-      if (X - j * len(D) > 0 && inT(eA)) opts.push({ d: D, e: eA });
-      const dB = dia((X - j * len(mid)) > 0 ? (X - len(mid)) / j : NaN);   // B: Fehler genau mittig
-      if (inT(dB) && (!opts.length || Math.abs(opts[0].e - mid) > (mx - mn) / 4)) opts.push({ d: dB, e: mid });
-    }
-    for (const o of opts) {
-      const before = o.d == null ? L('keine Stange davor', 'no set before') : L(`${j} × ${fmt(o.d)} ${u}`, `${j} × ${fmt(o.d)} ${u}`);
-      const tag = o.d != null && Math.abs(o.d - D) < 0.05 * k ? L('Stangen davor auf Soll', 'sets before on target') : o.d != null ? L('Fehler mittig', 'defect centred') : '';
-      rows.push(`<tr><td>${L('Stange', 'Set')} ${j + 1} ${L('endet am Fehler bei', 'ends at the defect at')} <b>${fmt(o.e)} ${u}</b>${tag ? `<span class="sm">${tag}</span>` : ''}</td><td>${before}<span class="sm">${L('Fehler bei', 'defect at')} ${mf(X)}</span></td></tr>`);
+  const eOf = (j, d) => dia(X - j * len(d));                       // Ø der Fehler-Stange am Fehler
+  const dFor = (j, lo, hi) => {                                       // d-Bereich (im Toleranzbereich), in dem e ∈ [lo, hi]
+    const a = Math.max(mn, dia((X - len(hi)) / j) || mn), b = Math.min(mx, dia((X - len(lo)) / j) || -1);
+    return a <= b + eps ? clamp(D, a, b) : null;                      // am nächsten am Soll
+  };
+  const sols = [];
+  const J = Math.ceil(X / len(mn));
+  for (let j = 0; j <= J; j++) {
+    if (j === 0) { const e = dia(X); if (inT(e)) sols.push({ j, d: null, e }); continue; }
+    const eA = eOf(j, D), okA = inT(eA);
+    if (okA) sols.push({ j, d: D, e: eA, tag: L('Stangen davor auf Soll', 'sets before on target') });
+    if (!okA || Math.abs(eA - mid) > q) {
+      let d = dFor(j, mid - q, mid + q);
+      if (d == null && !okA) d = dFor(j, mn, mx);
+      if (d != null && !(okA && Math.abs(d - D) < 0.05 * k)) sols.push({ j, d, e: eOf(j, d), tag: L('Fehler mittiger', 'defect more centred') });
     }
   }
-  if (rows.length) { out.innerHTML = rows.join(''); info.textContent = L(`Toleranz Ø ${fmt(mn)} – ${fmt(mx)} ${u}, Mitte ${fmt(mid)} ${u}.`, `Tolerance Ø ${fmt(mn)} – ${fmt(mx)} ${u}, middle ${fmt(mid)} ${u}.`); return; }
-  // Keine Lösung: zeigen, wo der Fehler bei Stangen auf Soll landet
-  const j = Math.floor(X / len(D)), e = dia(X - j * len(D));
-  info.textContent = L(`Kein Spielraum: Mit Stangen auf Soll liegt der Fehler in Stange ${j + 1} bei Ø ${fmt(e)} ${u} – außerhalb ${fmt(mn)} – ${fmt(mx)} ${u}. Hier muss geklebt werden.`,
-    `No margin: with sets on target the defect is in set ${j + 1} at Ø ${fmt(e)} ${u} – outside ${fmt(mn)} – ${fmt(mx)} ${u}. A splice is needed here.`);
+  const row = (o, extra) => {
+    const before = o.d == null ? L('keine Stange davor', 'no set before') : `${o.j} × ${fmt(o.d)} ${u}`;
+    return `<tr><td>${L('Stange', 'Set')} ${o.j + 1} ${L('endet am Fehler bei', 'ends at the defect at')} <b>${fmt(o.e)} ${u}</b>${o.tag || extra ? `<span class="sm">${[o.tag, extra].filter(Boolean).join(' · ')}</span>` : ''}</td><td>${before}<span class="sm">${L('Fehler bei', 'defect at')} ${mf(X)}</span></td></tr>`;
+  };
+  if (sols.length) {
+    out.innerHTML = sols.map(o => row(o)).join('');
+    info.textContent = L(`Toleranz Ø ${fmt(mn)} – ${fmt(mx)} ${u}, Mitte ${fmt(mid)} ${u}.`, `Tolerance Ø ${fmt(mn)} – ${fmt(mx)} ${u}, middle ${fmt(mid)} ${u}.`);
+    return;
+  }
+  // Nicht im Toleranzbereich möglich: Stangen davor im Toleranzbereich, Fehler so nah wie möglich daran
+  let best = null;
+  for (let j = 0; j <= J; j++) {
+    const cand = j === 0 ? [{ d: null, e: dia(X) }] : [mn, mx, D].map(d => ({ d, e: eOf(j, d) }));
+    // innerhalb [mn, mx] ist e monoton in d: die beste Stelle liegt am Rand oder dort, wo e den Toleranzbereich berührt
+    if (j > 0) for (const t of [mn, mx]) { const d = dia((X - len(t)) / j); if (d >= mn && d <= mx) cand.push({ d: clamp(d, mn, mx), e: t }); }
+    for (const c of cand) {
+      if (!Number.isFinite(c.e) || c.e > mx + eps) continue;          // über Max (+5 mm) ist ein hartes Limit
+      const dev = Math.max(0, mn - c.e);
+      const sc = dev + (c.d == null ? 0 : Math.abs(c.d - D) * 1e-3);
+      if (!best || sc < best.sc) best = { j, ...c, dev, sc };
+    }
+  }
+  if (!best) { info.textContent = L('Keine Lösung gefunden.', 'No solution found.'); return; }
+  const side = L(`${fmt(best.dev)} ${u} unter Min`, `${fmt(best.dev)} ${u} below min`);
+  out.innerHTML = row(best, `<span class="warn">${L('außerhalb Toleranz', 'outside tolerance')}: ${side}</span>`);
+  info.textContent = L(`Im Toleranzbereich (Ø ${fmt(mn)} – ${fmt(mx)} ${u}) nicht möglich – die Stange mit dem Fehler wird so groß wie möglich (über Max geht nicht). Sonst kleben.`,
+    `Not possible within tolerance (Ø ${fmt(mn)} – ${fmt(mx)} ${u}) – the set with the defect is made as large as possible (above max is not allowed). Otherwise splice.`);
 }
 $('lmBtn').addEventListener('click', () => {
   const st = state.lm || {};
