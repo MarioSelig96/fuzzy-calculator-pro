@@ -335,6 +335,8 @@ The set with the defect ends at `e(d) = √((X − j · len(d)) / p + H²)`; the
 
 If nothing works within tolerance for any j, the calculator shows the solution where the set with the defect is as large as possible (sets before within tolerance, defect set below `Dmin`, never above `Dmax`, because +5 mm is absolute). Otherwise a splice is needed.
 
+**Change size:** If "sets in the reel" N is given, the reel length is `T = j · len(d) + len(e) + (N − j − 1) · len(D)` (sets after the defect on target). The paper area `T / p` is converted to the build-up at which the reel is changed, as in `schwForPaper` with `K` and `F`. Without a defect, `T = N · len(D)`.
+
 ## 6. Rounding and tolerances
 
 - All results are shown with one decimal place. Internally the app keeps calculating with unrounded values so that rounding errors do not add up.

@@ -454,6 +454,7 @@
     <div class="grid2">
       <div><label for="lmErr">Fehler bei Laufmeter (m)</label><input id="lmErr" type="number" inputmode="decimal" step="any" min="0"></div>
       <div><label for="lmSoll">Soll-Ø Stangen <span class="unit u"></span></label><input id="lmSoll" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="lmNset">Stangen im Tambour</label><input id="lmNset" type="number" inputmode="numeric" step="1" min="1" placeholder="optional"></div>
     </div>
     <table id="lmErrRes" style="margin-top:12px"></table>
     <p class="hint" id="lmErrInfo"></p>
@@ -1423,7 +1424,7 @@ $('abClear').addEventListener('click', () => { state.ab = [emptyAb()]; renderLis
 
 // ---------- Laufmeter-Rechner ----------
 // Laufmeter von n Stangen ∝ n · (Ø² − Hülse²), bei gleichem Papier; Hülse aus den Parametern
-const lmDlg = $('lmDlg'), lmIds = ['lmRefN', 'lmRefD', 'lmRefM', 'lmN', 'lmD', 'lmErr', 'lmSoll'];
+const lmDlg = $('lmDlg'), lmIds = ['lmRefN', 'lmRefD', 'lmRefM', 'lmN', 'lmD', 'lmErr', 'lmSoll', 'lmNset'];
 function lmCalc() {
   const [rN, rD, rM, n0, d] = lmIds.map(id => num($(id).value));
   const H = num(state.huelse), res = $('lmRes'), info = $('lmInfo'), u = state.einheit || '';
@@ -1447,6 +1448,15 @@ function lmCalc() {
 // Geht es nicht im Toleranzbereich, wird die Lösung gezeigt, bei der der Fehler am wenigsten unter Min liegt (über Max nie: +5 mm ist absolut).
 function lmErrCalc(per, H, u) {
   const X = num($('lmErr').value), D = num($('lmSoll').value), out = $('lmErrRes'), info = $('lmErrInfo');
+  const N = Math.floor(num($('lmNset').value)) || 0;
+  // Wechselgröße: Papier aller N Stangen → Tambourschwarte (wie im Hauptrechner, mit Eisen-Ø und Faktor)
+  const K = num(state.kern), F = Number.isFinite(num(state.faktor)) ? num(state.faktor) : 1;
+  const wech = T => K > 0 ? `${L('Wechseln bei', 'Change at')} <b>${fmt(schwForPaper({ K, F }, T / per, 0))} ${u}</b> ${L('Schwarte', 'build-up')} · ${fmt(T, 0)} m`
+    : `${L('Tambour', 'Reel')} <b>${fmt(T, 0)} m</b> (${L('Eisen-Ø in den Parametern fehlt', 'spool Ø missing in parameters')})`;
+  if (!(X > 0) && N >= 1 && D > H) {
+    out.innerHTML = `<tr><td>${N} × ${fmt(D)} ${u}<span class="sm">${L('ohne Fehlerstelle', 'without defect')}</span></td><td>${wech(N * per * (D * D - H * H))}</td></tr>`;
+    return;
+  }
   if (!(X > 0) || !(D > H)) { if ($('lmErr').value) info.textContent = L('Soll-Ø der Stangen eingeben.', 'Enter the target Ø of the sets.'); return; }
   const k = unitScale(), mn = Math.max(D - tolerance(), H + 1e-6), mx = D + 0.5 * k, mid = (mn + mx) / 2, q = (mx - mn) / 4, eps = 1e-9;
   const len = x => per * (x * x - H * H), dia = y => y > 0 ? Math.sqrt(y / per + H * H) : NaN;
@@ -1471,7 +1481,10 @@ function lmErrCalc(per, H, u) {
   }
   const row = (o, extra) => {
     const before = o.d == null ? L('keine Stange davor', 'no set before') : `${o.j} × ${fmt(o.d)} ${u}`;
-    return `<tr><td>${L('Stange', 'Set')} ${o.j + 1} ${L('endet am Fehler bei', 'ends at the defect at')} <b>${fmt(o.e)} ${u}</b>${o.tag || extra ? `<span class="sm">${[o.tag, extra].filter(Boolean).join(' · ')}</span>` : ''}</td><td>${before}<span class="sm">${L('Fehler bei', 'defect at')} ${mf(X)}</span></td></tr>`;
+    let w = '';
+    if (N >= 1) w = o.j + 1 > N ? `<span class="sm warn">${L(`Fehler liegt erst in Stange ${o.j + 1} – nicht in ${N} Stangen`, `defect is only in set ${o.j + 1} – not within ${N} sets`)}</span>`
+      : `<span class="sm">${wech(o.j * len(o.d ?? D) + len(o.e) + (N - o.j - 1) * len(D))}${N - o.j - 1 > 0 ? ` · ${L('danach', 'then')} ${N - o.j - 1} × ${fmt(D)} ${u}` : ''}</span>`;
+    return `<tr><td>${L('Stange', 'Set')} ${o.j + 1} ${L('endet am Fehler bei', 'ends at the defect at')} <b>${fmt(o.e)} ${u}</b>${o.tag || extra ? `<span class="sm">${[o.tag, extra].filter(Boolean).join(' · ')}</span>` : ''}${w}</td><td>${before}<span class="sm">${L('Fehler bei', 'defect at')} ${mf(X)}</span></td></tr>`;
   };
   if (sols.length) {
     out.innerHTML = sols.map(o => row(o)).join('');
@@ -1748,6 +1761,7 @@ const I18N = {
 "Bekannt": "Known",
 "Fehlerstelle (z. B. Loch)": "Defect (e.g. hole)",
 "Fehler bei Laufmeter (m)": "Defect at running metre (m)",
+"Stangen im Tambour": "Sets in the reel",
 "Laufmeter des Fehlers ab Abwickelbeginn, also in der Reihenfolge, in der die Stangen entstehen. Die Stangen davor werden so gefahren, dass die Stange mit dem Fehler an der Fehlerstelle im Toleranzbereich (Soll −5 cm bis +5 mm) endet – Stangen davor möglichst auf Soll, sonst Fehler in der Mitte. Dann wird die Stange dort beendet, statt zu kleben.": "Running metre of the defect from the start of unwinding, i.e. in the order the sets are made. The sets before it are run so that the set with the defect ends at the defect within tolerance (target −5 cm to +5 mm) – sets before on target if possible, otherwise the defect in the middle. The set is then ended there instead of splicing.",
 "Laufmeter gesamt (m)": "Total running metres (m)",
 "Gesucht": "Wanted",

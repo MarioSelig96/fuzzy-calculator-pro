@@ -333,6 +333,8 @@ Die Stange mit dem Fehler endet bei `e(d) = √((X − j · len(d)) / p + H²)`;
 
 Geht für kein j etwas im Toleranzbereich, zeigt der Rechner die Lösung, bei der die Stange mit dem Fehler so groß wie möglich wird (Stangen davor im Toleranzbereich, Fehler-Stange unter `Dmin`, nie über `Dmax`, weil +5 mm absolut gilt). Sonst muss geklebt werden.
 
+**Wechselgröße:** Ist „Stangen im Tambour“ N angegeben, ist die Tambourlänge `T = j · len(d) + len(e) + (N − j − 1) · len(D)` (Stangen nach dem Fehler auf Soll). Die Papierfläche `T / p` wird wie in `schwForPaper` mit `K` und `F` in die Schwarte umgerechnet, bei der der Tambour gewechselt wird. Ohne Fehlerstelle gilt `T = N · len(D)`.
+
 ## 6. Rundung und Toleranzen
 
 - Alle Ergebnisse werden auf eine Nachkommastelle angezeigt. Intern rechnet die App ungerundet weiter, damit sich Rundungsfehler nicht aufsummieren.
