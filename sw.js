@@ -1,5 +1,5 @@
 // Offline-Cache: App funktioniert nach dem ersten Öffnen auch ohne Netz.
-const CACHE = 'fuzzycalc-v47';
+const CACHE = 'fuzzycalc-v49';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png?v=4', './icon-512.png?v=4', './logo.png?v=4', './optimal.png', './params.png', './scale.png', './btn-incdec.jpg?v=4', './btn-optimize.jpg?v=4'];
 
 self.addEventListener('install', e => {

@@ -455,11 +455,11 @@
       <div><label for="lmErr">Fehler bei Laufmeter (m)</label><input id="lmErr" type="number" inputmode="decimal" step="any" min="0"></div>
       <div><label for="lmSoll">Soll-Ø Stangen <span class="unit u"></span></label><input id="lmSoll" type="number" inputmode="decimal" step="any" min="0"></div>
       <div><label for="lmNset">Stangen im Tambour</label><input id="lmNset" type="number" inputmode="numeric" step="1" min="1" placeholder="optional"></div>
-      <div><label for="lmTot">Tambour gesamt (m)</label><input id="lmTot" type="number" inputmode="decimal" step="any" min="0" placeholder="schon gewechselt"></div>
+      <div><label for="lmTot">Tambour gesamt (m)</label><input id="lmTot" type="number" inputmode="decimal" step="any" min="0" placeholder="für Abrollplan"></div>
     </div>
     <table id="lmErrRes" style="margin-top:12px"></table>
     <p class="hint" id="lmErrInfo"></p>
-    <p class="hint">Laufmeter des Fehlers ab Eisen, wie an der PM gezählt. Am Rollenschneider wird von oben abgerollt: Unter dem Fehler bleiben genau so viele Meter, die auf die Stangen danach verteilt werden. Die Wechselgröße wird so gewählt, dass eine Stange genau am Fehler endet – am liebsten mit Ø in der Mitte des Toleranzbereichs (Soll −5 cm bis +5 mm), damit ein ungenauer Wechsel noch passt. Dann wird die Stange dort beendet, statt zu kleben.</p>
+    <p class="hint">Laufmeter des Fehlers ab Eisen, wie an der PM gezählt. Mit „Tambour gesamt“ kommt der Abrollplan für den Rollenschneider: Stange für Stange von oben, so dass ein Wechsel genau auf den Fehler fällt – alle Stangen im Toleranzbereich (Soll −5 cm bis +5 mm). Ohne „Tambour gesamt“ wird die Wechselgröße an der PM berechnet, bei der eine Stange genau am Fehler endet.</p>
     <p class="hint" style="margin-bottom:0">Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).</p>
     <div class="dlg-actions">
       <button class="btn primary" id="lmClose" type="button">Schließen</button>
@@ -1456,13 +1456,16 @@ function lmErrCalc(per, H, u) {
   const sf = T => K > 0 ? `${fmt(schw(T))} ${u}` : `${fmt(T, 0)} m`, mf = x => `${fmt(x, 0)} m`;
   const noK = K > 0 ? '' : L('Eisen-Ø in den Parametern eintragen, dann kommt die Wechselgröße als Schwarte. ', 'Enter the spool Ø in the parameters to get the change size as build-up. ');
   if (!(D > H)) { if ($('lmErr').value || N) info.textContent = L('Soll-Ø der Stangen eingeben.', 'Enter the target Ø of the sets.'); return; }
-  const k = unitScale(), mn = Math.max(D - tolerance(), H + 1e-6), mx = D + 0.5 * k, mid = (mn + mx) / 2, eps = 1e-9;
+  if (D - tolerance() <= H) { info.textContent = L('Soll-Ø ist zu klein (Untergrenze liegt unter der Hülse).', 'Target Ø is too small (lower limit is below the core).'); return; }
+  const k = unitScale(), mn = D - tolerance(), mx = D + 0.5 * k, mid = (mn + mx) / 2, eps = 1e-9;
   const len = x => per * (x * x - H * H), dia = y => y > 0 ? Math.sqrt(y / per + H * H) : NaN;
   const inT = x => x >= mn - eps && x <= mx + eps;
   // Y Meter auf m gleich große Stangen im Toleranzbereich verteilen (möglichst nah am Soll); sonst Stangen auf Min + größtmögliche Rest-Stange
   const split = Y => {
+    // Ø fällt mit der Stangenzahl → nur die beiden ganzen Zahlen um Y / len(D) prüfen (keine Schleife bis Y / len(mn))
     let best = null;
-    for (let m = 1; m * len(mn) <= Y + eps; m++) { const d = dia(Y / m); if (inT(d) && (!best || Math.abs(d - D) < Math.abs(best.d - D))) best = { m, d, txt: `${m} × ${fmt(d)} ${u}` }; }
+    const q = Y / len(D);
+    for (const m of new Set([Math.max(1, Math.floor(q)), Math.max(1, Math.ceil(q))])) { const d = dia(Y / m); if (inT(d) && (!best || Math.abs(d - D) < Math.abs(best.d - D))) best = { m, d, txt: `${m} × ${fmt(d)} ${u}` }; }
     if (best) return best;
     // Stangen im Toleranzbereich (auf Min) + eine Rest-Stange, so groß wie möglich (nie über Max)
     const m0 = Math.max(0, Math.ceil((Y - len(mx)) / len(mn) - eps)), r = Y - m0 * len(mn), e = dia(r);
@@ -1481,17 +1484,28 @@ function lmErrCalc(per, H, u) {
   }
   const after = split(X);                                             // Stangen unter dem Fehler
   const Tot = num($('lmTot').value);
-  if (!(N >= 1) && Tot > 0) {                                         // schon gewechselt/abgerissen: Tambour liegt fest → Abrollplan
+  if (Tot > 0) {                                                      // Tambour-Laufmeter bekannt → Abrollplan Stange für Stange von oben
     if (Tot <= X) { info.textContent = L('Tambour gesamt muss größer sein als die Laufmeter des Fehlers.', 'Reel total must be larger than the running metre of the defect.'); return; }
-    const above = split(Tot - X);                                     // Stangen über dem Fehler, die letzte endet am Fehler
-    const warn = t => `<span class="sm warn">${t}</span>`, noFit = L('geht nicht in gleich großen Stangen im Toleranzbereich auf', 'does not divide into equal sets within tolerance');
-    out.innerHTML = `<tr><td>${L('Stange', 'Set')} 1${above.m > 1 ? `–${above.m}` : ''}<span class="sm">${L('von oben, bis zum Fehler', 'from the top, up to the defect')} · ${mf(Tot - X)}</span>${above.rest != null ? warn(noFit) : ''}</td><td><b>${above.txt}</b><span class="sm">${L(`Fehler am Ende von Stange ${above.m}`, `defect at the end of set ${above.m}`)}</span></td></tr>`
-      + `<tr><td>${L('Stange', 'Set')} ${above.m + 1}${after.m > 1 ? `–${above.m + after.m}` : ''}<span class="sm">${L('nach dem Fehler bis zum Eisen', 'after the defect down to the spool')} · ${mf(X)}</span>${after.rest != null ? warn(noFit) : ''}</td><td><b>${after.txt}</b><span class="sm">${above.m + after.m} ${L('Stangen gesamt', 'sets in total')}</span></td></tr>`;
-    info.textContent = L(`Abrollplan für den fertigen Tambour (${mf(Tot)}). Toleranz Ø ${fmt(mn)} – ${fmt(mx)} ${u}.`, `Unwinding plan for the finished reel (${mf(Tot)}). Tolerance Ø ${fmt(mn)} – ${fmt(mx)} ${u}.`);
+    const above = split(Tot - X);                                     // Stangen über dem Fehler, die letzte endet genau am Fehler
+    // Gruppe → einzelne Stangen (Rest-Stange zuletzt: über dem Fehler endet sie am Fehler, unter dem Fehler liegt sie am Eisen)
+    const list = g => g.rest != null ? [...Array(g.m - 1).fill(mn), g.rest] : Array(g.m).fill(g.d);
+    const top = list(above), bottom = list(after), warn = t => `<span class="sm warn">${t}</span>`;
+    let cum = 0, n = 0;
+    const row = (d, mark) => {
+      const lenD = len(d); cum += lenD; n++;
+      const tol = d < mn - 1e-6 ? warn(L('unter Toleranz', 'below tolerance')) : d > mx + 1e-6 ? warn(L('über Toleranz', 'above tolerance')) : '';
+      return `<tr><td><b>${L(`${n}. Stange`, `Set ${n}`)}</b>${mark ? `<span class="sm warn">${L('Fehler am Ende → hier wechseln', 'defect at the end → change here')}</span>` : ''}${tol}</td>`
+        + `<td><b>Ø ${fmt(d)} ${u}</b><span class="sm">${mf(lenD)} · ${L('ab oben bis', 'from top to')} ${mf(Math.min(cum, Tot))}</span></td></tr>`;
+    };
+    const fehler = `<tr><td colspan="2" class="warn" style="text-align:center">⚠ ${L(`Fehler: ${mf(X)} ab Eisen = ${mf(Tot - X)} ab oben`, `Defect: ${mf(X)} from the spool = ${mf(Tot - X)} from the top`)}</td></tr>`;
+    out.innerHTML = top.map((d, i) => row(d, i === top.length - 1)).join('') + fehler + bottom.map(d => row(d, false)).join('');
+    const ign = N >= 1 ? L('„Stangen im Tambour“ wird hier nicht gebraucht. ', '"Sets in the reel" is not needed here. ') : '';
+    const noFit = above.rest != null || after.rest != null ? L('Geht nicht ganz in gleich großen Stangen im Toleranzbereich auf – Rest-Stange beachten. ', 'Does not divide fully into equal sets within tolerance – mind the remainder set. ') : '';
+    info.textContent = noFit + ign + L(`Abrollplan von oben nach unten für ${mf(Tot)}, ${n} Stangen. Toleranz Ø ${fmt(mn)} – ${fmt(mx)} ${u}.`, `Unwinding plan from top to bottom for ${mf(Tot)}, ${n} sets. Tolerance Ø ${fmt(mn)} – ${fmt(mx)} ${u}.`);
     return;
   }
   const opts = N >= 1 ? [N - after.m] : [1, 2, 3, 4];
-  const hintTot = N >= 1 ? '' : L('Schon gewechselt oder abgerissen? „Tambour gesamt“ eintragen, dann kommt der Abrollplan. ', 'Already changed or torn off? Enter "reel total" to get the unwinding plan. ');
+  const hintTot = L('„Tambour gesamt“ eintragen, dann kommt der Abrollplan Stange für Stange. ', 'Enter "reel total" to get the unwinding plan set by set. ');
   if (N >= 1 && opts[0] < 1) {
     info.textContent = L(`Mit ${N} Stangen geht es nicht: Unter dem Fehler liegen ${mf(X)} = ${after.txt}. Der Tambour braucht mindestens ${after.m + 1} Stangen.`,
       `Not possible with ${N} sets: below the defect there are ${mf(X)} = ${after.txt}. The reel needs at least ${after.m + 1} sets.`);
@@ -1760,8 +1774,8 @@ const I18N = {
 "Fehler bei Laufmeter (m)": "Defect at running metre (m)",
 "Stangen im Tambour": "Sets in the reel",
 "Tambour gesamt (m)": "Reel total (m)",
-"schon gewechselt": "already changed",
-"Laufmeter des Fehlers ab Eisen, wie an der PM gezählt. Am Rollenschneider wird von oben abgerollt: Unter dem Fehler bleiben genau so viele Meter, die auf die Stangen danach verteilt werden. Die Wechselgröße wird so gewählt, dass eine Stange genau am Fehler endet – am liebsten mit Ø in der Mitte des Toleranzbereichs (Soll −5 cm bis +5 mm), damit ein ungenauer Wechsel noch passt. Dann wird die Stange dort beendet, statt zu kleben.": "Running metre of the defect from the spool, as counted at the PM. At the winder the reel is unwound from the top: exactly that many metres remain below the defect and are divided among the following sets. The change size is chosen so that a set ends exactly at the defect – ideally with its Ø in the middle of the tolerance range (target −5 cm to +5 mm), so an inaccurate change still fits. The set is then ended there instead of splicing.",
+"für Abrollplan": "for unwinding plan",
+"Laufmeter des Fehlers ab Eisen, wie an der PM gezählt. Mit „Tambour gesamt“ kommt der Abrollplan für den Rollenschneider: Stange für Stange von oben, so dass ein Wechsel genau auf den Fehler fällt – alle Stangen im Toleranzbereich (Soll −5 cm bis +5 mm). Ohne „Tambour gesamt“ wird die Wechselgröße an der PM berechnet, bei der eine Stange genau am Fehler endet.": "Running metre of the defect from the spool, as counted at the PM. With “reel total” you get the unwinding plan for the winder: set by set from the top, so that a change falls exactly on the defect – all sets within tolerance (target −5 cm to +5 mm). Without “reel total” the change size at the PM is calculated at which a set ends exactly at the defect.",
 "Laufmeter gesamt (m)": "Total running metres (m)",
 "Gesucht": "Wanted",
 "Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).": "Running metres = sets × (Ø² − core²), core Ø from the parameters. Applies to the same paper (same caliper).",
