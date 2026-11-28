@@ -2,7 +2,7 @@
 
 [English](CALCULATIONS.md) · **Deutsch**
 
-Dieses Dokument erklärt jede Rechnung der App: woher die Formeln kommen, wie sie umgekehrt werden und nach welcher Strategie die Optimierer (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) ihre Vorschläge finden. Die Funktionsnamen beziehen sich auf `index.html`.
+Dieses Dokument erklärt jede Rechnung der App: woher die Formeln kommen, wie sie umgekehrt werden und nach welcher Strategie die Optimierer (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) ihre Vorschläge finden. Abschnitt 5b erklärt den Laufmeter-Rechner und die Wechselgröße bei einer Fehlerstelle. Die Funktionsnamen beziehen sich auf `index.html`.
 
 **Bezeichnungen**
 
@@ -354,3 +354,5 @@ Beispiel: 1 Stange à 125 cm = 25.720 m, H = 10,6, Fehler bei 72.100 m, 4 Stange
 - Das Modell setzt eine gleichmäßige Papierdicke und Wickeldichte voraus. Abweichungen fängt der Korrekturfaktor F global ab, nicht je Lage.
 - Stangen mit unterschiedlicher Hülse in einer Rechnung sind nicht vorgesehen.
 - Der Klebestellen-Bot rechnet mit bis zu 12 Abriss-Tambouren gleichzeitig. Darüber würde die exakte Optimierung zu langsam.
+- Der Laufmeter-Rechner gilt nur für dasselbe Papier wie die bekannte Stange. Schwankt die Papierdicke im Tambour, verschieben sich die Laufmeter, auch bei gleichem Ø.
+- Bei der Fehlerstelle hängt das Ergebnis davon ab, wie genau Laufmeterzähler und Wechsel sind. Deshalb zielt der Rechner auf die Mitte des Toleranzbereichs. Ausschuss am Eisen ist in den X Metern unter dem Fehler nicht abgezogen.

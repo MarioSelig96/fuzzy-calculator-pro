@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](RECHENWEGE.md)
 
-This document explains every calculation in the app: where the formulas come from, how they are inverted, and which strategy the optimisers (change build-up, optimal setting, Splice Bot) use to find their suggestions. Function names refer to `index.html`.
+This document explains every calculation in the app: where the formulas come from, how they are inverted, and which strategy the optimisers (change build-up, optimal setting, Splice Bot) use to find their suggestions. Section 5b explains the running metres calculator and the change size for a defect. Function names refer to `index.html`.
 
 The source code uses the German terms. The table in the [README](../README.md#terms) maps them to English: *Tambour* = reel, *Schwarte* = build-up, *Stange* = set, *Eisen* = spool, *Hülse* = core, *Ausschuss* = waste, *Klebestelle* = splice.
 
@@ -356,3 +356,5 @@ Example: 1 set at 125 cm = 25,720 m, H = 10.6, defect at 72,100 m, 4 sets. Below
 - The model assumes uniform paper thickness and winding density. The correction factor F absorbs deviations globally, not per layer.
 - Sets with different cores in one calculation are not supported.
 - The Splice Bot handles up to 12 partial reels at once. Beyond that, the exact optimisation would be too slow.
+- The running metres calculator only applies to the same paper as the known set. If the caliper varies within the reel, the running metres shift even at the same Ø.
+- For a defect, the result depends on how accurate the metre counter and the change are. That is why the calculator aims for the middle of the tolerance range. Waste at the spool is not subtracted from the X metres below the defect.
