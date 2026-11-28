@@ -322,20 +322,22 @@ running metres(n, d) = p · n · (d² − H²)
 
 `H` comes from the parameters. Rule of thumb: at 125 cm and H = 10.6, 1 cm of Ø is about 1.6 % of the set length.
 
-### Defect → sets before it
+### Defect → change size
 
-The defect is entered in running metres **from the start of unwinding**, i.e. in the order the sets are made on the winder: `X`. The task is how to run the sets before it so that set j+1 ends exactly at the defect while being within tolerance `Dmin = D − 5 cm` to `Dmax = D + 5 mm`. The set is then ended there instead of splicing the defect out.
+The defect is entered in running metres **from the spool**, as counted at the PM: `X`. At the winder the reel is unwound **from the top**, so the paper wound last comes first. It follows:
 
-With `len(d) = p · (d² − H²)` and j sets before:
+- **Below the defect** there are exactly `X` metres, regardless of the change size. They are divided into m equal sets: `dA = √(X / (m · p) + H²)`, with dA within tolerance and as close to target as possible. If no m works, sets on target plus a remainder set are shown (with a warning).
+- **Above the defect** the change size `T` decides. Set i (from the top) should end exactly at the defect, the i − 1 sets before it run at target `D`:
 
-The set with the defect ends at `e(d) = √((X − j · len(d)) / p + H²)`; the larger the sets before, the smaller `e`. For each j:
+```
+T(i) = X + (i − 1) · len(D) + len(e)      with len(d) = p · (d² − H²)
+```
 
-1. **Sets before on target:** `d = D`. Valid if `e` is within tolerance.
-2. **Defect more centred:** If `e` in 1. is not within tolerance or closer to the edge than a quarter of the tolerance width, the range of `d` (within `Dmin … Dmax`) in which `e` lies in the middle band `Dm ± (Dmax − Dmin)/4` is calculated, and the `d` closest to target is taken. If the band is not reachable, any `e` within tolerance will do.
+The goal is `e = Dm = (Dmin + Dmax) / 2`, the middle of `Dmin = D − 5 cm` to `Dmax = D + 5 mm`, so an inaccurate change still fits. The possible range (`e = Dmin … Dmax`) and the value for `e = D` are shown as well.
 
-If nothing works within tolerance for any j, the calculator shows the solution where the set with the defect is as large as possible (sets before within tolerance, defect set below `Dmin`, never above `Dmax`, because +5 mm is absolute). Otherwise a splice is needed.
+If "sets in the reel" N is given, `i = N − m`. If that is less than 1, the defect does not fit into N sets. Without N, i = 1 … 4 are shown. `T` is converted to the build-up via the paper area `T / p` as in `schwForPaper` (with `K` and `F`). Without a defect, `T = N · len(D)`.
 
-**Change size:** If "sets in the reel" N is given, the reel length is `T = j · len(d) + len(e) + (N − j − 1) · len(D)` (sets after the defect on target). The paper area `T / p` is converted to the build-up at which the reel is changed, as in `schwForPaper` with `K` and `F`. Without a defect, `T = N · len(D)`.
+Example: 1 set at 125 cm = 25,720 m, H = 10.6, defect at 72,100 m, 4 sets. Below the defect: 3 × 120.9 cm. The defect is at the end of set 1, change at 96,896 m (defect at 122.8 cm), possible 95,789 – 98,028 m.
 
 ## 6. Rounding and tolerances
 

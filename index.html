@@ -458,7 +458,7 @@
     </div>
     <table id="lmErrRes" style="margin-top:12px"></table>
     <p class="hint" id="lmErrInfo"></p>
-    <p class="hint">Laufmeter des Fehlers ab Abwickelbeginn, also in der Reihenfolge, in der die Stangen entstehen. Die Stangen davor werden so gefahren, dass die Stange mit dem Fehler an der Fehlerstelle im Toleranzbereich (Soll −5 cm bis +5 mm) endet – Stangen davor möglichst auf Soll, sonst Fehler in der Mitte. Dann wird die Stange dort beendet, statt zu kleben.</p>
+    <p class="hint">Laufmeter des Fehlers ab Eisen, wie an der PM gezählt. Am Rollenschneider wird von oben abgerollt: Unter dem Fehler bleiben genau so viele Meter, die auf die Stangen danach verteilt werden. Die Wechselgröße wird so gewählt, dass eine Stange genau am Fehler endet – am liebsten mit Ø in der Mitte des Toleranzbereichs (Soll −5 cm bis +5 mm), damit ein ungenauer Wechsel noch passt. Dann wird die Stange dort beendet, statt zu kleben.</p>
     <p class="hint" style="margin-bottom:0">Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).</p>
     <div class="dlg-actions">
       <button class="btn primary" id="lmClose" type="button">Schließen</button>
@@ -1443,72 +1443,51 @@ function lmCalc() {
   res.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}${r[2] ? `<span class="sm">${r[2]}</span>` : ''}</td></tr>`).join('');
   lmErrCalc(per, H, u);
 }
-// Fehlerstelle: Laufmeter ab Abwickelbeginn. Stangen davor (im Toleranzbereich) so fahren, dass die Stange mit dem Fehler
-// genau an der Fehlerstelle endet – möglichst im Toleranzbereich (Soll −5 cm … +5 mm), Stangen davor möglichst auf Soll, Fehler möglichst mittig.
-// Geht es nicht im Toleranzbereich, wird die Lösung gezeigt, bei der der Fehler am wenigsten unter Min liegt (über Max nie: +5 mm ist absolut).
+// Fehlerstelle: Laufmeter X ab Eisen (wie die PM zählt). Am Rollenschneider wird von oben abgerollt:
+// zuerst kommt das zuletzt gewickelte Papier. Unter dem Fehler liegen genau X Meter → die Stangen danach müssen X aufnehmen
+// (gleich groß, im Toleranzbereich). Über dem Fehler bestimmt die Wechselgröße T: Stange i soll genau am Fehler enden,
+// am liebsten mit Ø in der Mitte des Toleranzbereichs (Soll −5 cm … +5 mm), damit ein ungenauer Wechsel noch passt.
 function lmErrCalc(per, H, u) {
   const X = num($('lmErr').value), D = num($('lmSoll').value), out = $('lmErrRes'), info = $('lmErrInfo');
   const N = Math.floor(num($('lmNset').value)) || 0;
-  // Wechselgröße: Papier aller N Stangen → Tambourschwarte (wie im Hauptrechner, mit Eisen-Ø und Faktor)
   const K = num(state.kern), F = Number.isFinite(num(state.faktor)) ? num(state.faktor) : 1;
-  const wech = T => K > 0 ? `${L('Wechseln bei', 'Change at')} <b>${fmt(schwForPaper({ K, F }, T / per, 0))} ${u}</b> ${L('Schwarte', 'build-up')} · ${fmt(T, 0)} m`
-    : `${L('Tambour', 'Reel')} <b>${fmt(T, 0)} m</b> (${L('Eisen-Ø in den Parametern fehlt', 'spool Ø missing in parameters')})`;
-  if (!(X > 0) && N >= 1 && D > H) {
-    out.innerHTML = `<tr><td>${N} × ${fmt(D)} ${u}<span class="sm">${L('ohne Fehlerstelle', 'without defect')}</span></td><td>${wech(N * per * (D * D - H * H))}</td></tr>`;
-    return;
-  }
-  if (!(X > 0) || !(D > H)) { if ($('lmErr').value) info.textContent = L('Soll-Ø der Stangen eingeben.', 'Enter the target Ø of the sets.'); return; }
-  const k = unitScale(), mn = Math.max(D - tolerance(), H + 1e-6), mx = D + 0.5 * k, mid = (mn + mx) / 2, q = (mx - mn) / 4, eps = 1e-9;
+  const schw = T => schwForPaper({ K, F }, T / per, 0);              // Laufmeter → Tambourschwarte (wie im Hauptrechner)
+  const sf = T => K > 0 ? `${fmt(schw(T))} ${u}` : `${fmt(T, 0)} m`, mf = x => `${fmt(x, 0)} m`;
+  const noK = K > 0 ? '' : L('Eisen-Ø in den Parametern eintragen, dann kommt die Wechselgröße als Schwarte. ', 'Enter the spool Ø in the parameters to get the change size as build-up. ');
+  if (!(D > H)) { if ($('lmErr').value || N) info.textContent = L('Soll-Ø der Stangen eingeben.', 'Enter the target Ø of the sets.'); return; }
+  const k = unitScale(), mn = Math.max(D - tolerance(), H + 1e-6), mx = D + 0.5 * k, mid = (mn + mx) / 2, eps = 1e-9;
   const len = x => per * (x * x - H * H), dia = y => y > 0 ? Math.sqrt(y / per + H * H) : NaN;
-  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-  const mf = x => `${fmt(x, 0)} m`, inT = x => x >= mn - eps && x <= mx + eps;
-  const eOf = (j, d) => dia(X - j * len(d));                       // Ø der Fehler-Stange am Fehler
-  const dFor = (j, lo, hi) => {                                       // d-Bereich (im Toleranzbereich), in dem e ∈ [lo, hi]
-    const a = Math.max(mn, dia((X - len(hi)) / j) || mn), b = Math.min(mx, dia((X - len(lo)) / j) || -1);
-    return a <= b + eps ? clamp(D, a, b) : null;                      // am nächsten am Soll
-  };
-  const sols = [];
-  const J = Math.ceil(X / len(mn));
-  for (let j = 0; j <= J; j++) {
-    if (j === 0) { const e = dia(X); if (inT(e)) sols.push({ j, d: null, e }); continue; }
-    const eA = eOf(j, D), okA = inT(eA);
-    if (okA) sols.push({ j, d: D, e: eA, tag: L('Stangen davor auf Soll', 'sets before on target') });
-    if (!okA || Math.abs(eA - mid) > q) {
-      let d = dFor(j, mid - q, mid + q);
-      if (d == null && !okA) d = dFor(j, mn, mx);
-      if (d != null && !(okA && Math.abs(d - D) < 0.05 * k)) sols.push({ j, d, e: eOf(j, d), tag: L('Fehler mittiger', 'defect more centred') });
-    }
-  }
-  const row = (o, extra) => {
-    const before = o.d == null ? L('keine Stange davor', 'no set before') : `${o.j} × ${fmt(o.d)} ${u}`;
-    let w = '';
-    if (N >= 1) w = o.j + 1 > N ? `<span class="sm warn">${L(`Fehler liegt erst in Stange ${o.j + 1} – nicht in ${N} Stangen`, `defect is only in set ${o.j + 1} – not within ${N} sets`)}</span>`
-      : `<span class="sm">${wech(o.j * len(o.d ?? D) + len(o.e) + (N - o.j - 1) * len(D))}${N - o.j - 1 > 0 ? ` · ${L('danach', 'then')} ${N - o.j - 1} × ${fmt(D)} ${u}` : ''}</span>`;
-    return `<tr><td>${L('Stange', 'Set')} ${o.j + 1} ${L('endet am Fehler bei', 'ends at the defect at')} <b>${fmt(o.e)} ${u}</b>${o.tag || extra ? `<span class="sm">${[o.tag, extra].filter(Boolean).join(' · ')}</span>` : ''}${w}</td><td>${before}<span class="sm">${L('Fehler bei', 'defect at')} ${mf(X)}</span></td></tr>`;
-  };
-  if (sols.length) {
-    out.innerHTML = sols.map(o => row(o)).join('');
-    info.textContent = L(`Toleranz Ø ${fmt(mn)} – ${fmt(mx)} ${u}, Mitte ${fmt(mid)} ${u}.`, `Tolerance Ø ${fmt(mn)} – ${fmt(mx)} ${u}, middle ${fmt(mid)} ${u}.`);
+  const inT = x => x >= mn - eps && x <= mx + eps;
+  if (!(X > 0)) {
+    if (N >= 1) out.innerHTML = `<tr><td>${N} × ${fmt(D)} ${u}<span class="sm">${L('ohne Fehlerstelle', 'without defect')}</span></td><td>${L('Wechseln bei', 'Change at')} <b>${sf(N * len(D))}</b><span class="sm">${mf(N * len(D))}</span></td></tr>`;
+    if (N >= 1) info.textContent = noK;
     return;
   }
-  // Nicht im Toleranzbereich möglich: Stangen davor im Toleranzbereich, Fehler so nah wie möglich daran
-  let best = null;
-  for (let j = 0; j <= J; j++) {
-    const cand = j === 0 ? [{ d: null, e: dia(X) }] : [mn, mx, D].map(d => ({ d, e: eOf(j, d) }));
-    // innerhalb [mn, mx] ist e monoton in d: die beste Stelle liegt am Rand oder dort, wo e den Toleranzbereich berührt
-    if (j > 0) for (const t of [mn, mx]) { const d = dia((X - len(t)) / j); if (d >= mn && d <= mx) cand.push({ d: clamp(d, mn, mx), e: t }); }
-    for (const c of cand) {
-      if (!Number.isFinite(c.e) || c.e > mx + eps) continue;          // über Max (+5 mm) ist ein hartes Limit
-      const dev = Math.max(0, mn - c.e);
-      const sc = dev + (c.d == null ? 0 : Math.abs(c.d - D) * 1e-3);
-      if (!best || sc < best.sc) best = { j, ...c, dev, sc };
-    }
+  // Stangen unter dem Fehler: m gleich große Stangen à dA mit m · len(dA) = X, dA im Toleranzbereich, möglichst nah am Soll
+  let after = null;
+  for (let m = 1; m * len(mn) <= X + eps; m++) {
+    const dA = dia(X / m);
+    if (inT(dA) && (!after || Math.abs(dA - D) < Math.abs(after.d - D))) after = { m, d: dA, txt: `${m} × ${fmt(dA)} ${u}` };
   }
-  if (!best) { info.textContent = L('Keine Lösung gefunden.', 'No solution found.'); return; }
-  const side = L(`${fmt(best.dev)} ${u} unter Min`, `${fmt(best.dev)} ${u} below min`);
-  out.innerHTML = row(best, `<span class="warn">${L('außerhalb Toleranz', 'outside tolerance')}: ${side}</span>`);
-  info.textContent = L(`Im Toleranzbereich (Ø ${fmt(mn)} – ${fmt(mx)} ${u}) nicht möglich – die Stange mit dem Fehler wird so groß wie möglich (über Max geht nicht). Sonst kleben.`,
-    `Not possible within tolerance (Ø ${fmt(mn)} – ${fmt(mx)} ${u}) – the set with the defect is made as large as possible (above max is not allowed). Otherwise splice.`);
+  if (!after) {                                                         // geht nicht glatt auf: Stangen auf Soll + Rest-Stange
+    const m0 = Math.floor(X / len(D)), r = X - m0 * len(D), e = dia(r);
+    after = { m: m0 + (r > 1 ? 1 : 0), d: D, rest: e, txt: (m0 ? `${m0} × ${fmt(D)} ${u} + ` : '') + L(`Rest-Stange ${fmt(e)} ${u}`, `remainder set ${fmt(e)} ${u}`) };
+  }
+  const opts = N >= 1 ? [N - after.m] : [1, 2, 3, 4];
+  if (N >= 1 && opts[0] < 1) {
+    info.textContent = L(`Mit ${N} Stangen geht es nicht: Unter dem Fehler liegen ${mf(X)} = ${after.txt}. Der Tambour braucht mindestens ${after.m + 1} Stangen.`,
+      `Not possible with ${N} sets: below the defect there are ${mf(X)} = ${after.txt}. The reel needs at least ${after.m + 1} sets.`);
+    return;
+  }
+  const Tmax = num(state.tambMax), sMax = K > 0 && Tmax > 0 ? (Tmax - K) / 2 : Infinity;
+  out.innerHTML = opts.map(i => {
+    const base = X + (i - 1) * len(D), T = base + len(mid), lo = base + len(mn), hi = base + len(mx), atSoll = base + len(D);
+    const tooBig = K > 0 && schw(lo) > sMax;
+    const before = i > 1 ? L(`davor ${i - 1} × ${fmt(D)} ${u} · `, `before ${i - 1} × ${fmt(D)} ${u} · `) : '';
+    return `<tr><td>${L('Fehler am Ende von Stange', 'Defect at the end of set')} ${i}${N >= 1 ? '' : ` ${L('von', 'of')} ${i + after.m}`}<span class="sm">${before}${L('danach', 'after')} ${after.txt}</span>${after.rest != null ? `<span class="sm warn">${L('Unter dem Fehler geht es nicht in gleich großen Stangen auf', 'Below the defect it does not divide into equal sets')}</span>` : ''}${tooBig ? `<span class="sm warn">${L('über max. Tambour-Ø', 'above max. reel Ø')}</span>` : ''}</td>`
+      + `<td>${L('Wechseln bei', 'Change at')} <b>${sf(T)}</b><span class="sm">${L(`Fehler bei Ø ${fmt(mid)} ${u} · ${mf(T)}`, `defect at Ø ${fmt(mid)} ${u} · ${mf(T)}`)}</span><span class="sm">${L('möglich', 'possible')} ${sf(lo)} – ${sf(hi)}</span><span class="sm">${L(`Fehler genau bei ${fmt(D)} ${u}: ${sf(atSoll)}`, `defect exactly at ${fmt(D)} ${u}: ${sf(atSoll)}`)}</span></td></tr>`;
+  }).join('');
+  info.textContent = noK + L(`Unter dem Fehler: ${mf(X)} = ${after.txt}. Toleranz Ø ${fmt(mn)} – ${fmt(mx)} ${u}.`, `Below the defect: ${mf(X)} = ${after.txt}. Tolerance Ø ${fmt(mn)} – ${fmt(mx)} ${u}.`);
 }
 $('lmBtn').addEventListener('click', () => {
   const st = state.lm || {};
@@ -1762,7 +1741,7 @@ const I18N = {
 "Fehlerstelle (z. B. Loch)": "Defect (e.g. hole)",
 "Fehler bei Laufmeter (m)": "Defect at running metre (m)",
 "Stangen im Tambour": "Sets in the reel",
-"Laufmeter des Fehlers ab Abwickelbeginn, also in der Reihenfolge, in der die Stangen entstehen. Die Stangen davor werden so gefahren, dass die Stange mit dem Fehler an der Fehlerstelle im Toleranzbereich (Soll −5 cm bis +5 mm) endet – Stangen davor möglichst auf Soll, sonst Fehler in der Mitte. Dann wird die Stange dort beendet, statt zu kleben.": "Running metre of the defect from the start of unwinding, i.e. in the order the sets are made. The sets before it are run so that the set with the defect ends at the defect within tolerance (target −5 cm to +5 mm) – sets before on target if possible, otherwise the defect in the middle. The set is then ended there instead of splicing.",
+"Laufmeter des Fehlers ab Eisen, wie an der PM gezählt. Am Rollenschneider wird von oben abgerollt: Unter dem Fehler bleiben genau so viele Meter, die auf die Stangen danach verteilt werden. Die Wechselgröße wird so gewählt, dass eine Stange genau am Fehler endet – am liebsten mit Ø in der Mitte des Toleranzbereichs (Soll −5 cm bis +5 mm), damit ein ungenauer Wechsel noch passt. Dann wird die Stange dort beendet, statt zu kleben.": "Running metre of the defect from the spool, as counted at the PM. At the winder the reel is unwound from the top: exactly that many metres remain below the defect and are divided among the following sets. The change size is chosen so that a set ends exactly at the defect – ideally with its Ø in the middle of the tolerance range (target −5 cm to +5 mm), so an inaccurate change still fits. The set is then ended there instead of splicing.",
 "Laufmeter gesamt (m)": "Total running metres (m)",
 "Gesucht": "Wanted",
 "Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).": "Running metres = sets × (Ø² − core²), core Ø from the parameters. Applies to the same paper (same caliper).",

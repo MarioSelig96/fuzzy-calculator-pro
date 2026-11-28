@@ -320,20 +320,22 @@ Laufmeter(n, d) = p · n · (d² − H²)
 
 `H` kommt aus den Parametern. Faustregel: bei 125 cm und H = 10,6 macht 1 cm Ø etwa 1,6 % der Stangenlänge aus.
 
-### Fehlerstelle → Stangen davor
+### Fehlerstelle → Wechselgröße
 
-Die Fehlerstelle wird in Laufmetern **ab Abwickelbeginn** angegeben, also in der Reihenfolge, in der die Stangen am Rollenschneider entstehen: `X`. Gesucht ist, wie die Stangen davor gefahren werden, damit Stange j+1 genau an der Fehlerstelle endet und dabei im Toleranzbereich `Dmin = D − 5 cm` bis `Dmax = D + 5 mm` liegt. Dann wird die Stange dort beendet, statt den Fehler herauszukleben.
+Die Fehlerstelle wird in Laufmetern **ab Eisen** angegeben, wie an der PM gezählt: `X`. Am Rollenschneider wird **von oben** abgerollt, also kommt das zuletzt gewickelte Papier zuerst. Daraus folgt:
 
-Mit `len(d) = p · (d² − H²)` und j Stangen davor:
+- **Unter dem Fehler** liegen genau `X` Meter, unabhängig von der Wechselgröße. Sie werden auf m gleich große Stangen verteilt: `dA = √(X / (m · p) + H²)`, mit dA im Toleranzbereich und möglichst nah am Soll. Geht das für kein m, werden Stangen auf Soll plus eine Rest-Stange angezeigt (mit Warnung).
+- **Über dem Fehler** bestimmt die Wechselgröße `T`. Stange i (von oben) soll genau am Fehler enden, die i − 1 Stangen davor laufen auf Soll `D`:
 
-Die Stange mit dem Fehler endet bei `e(d) = √((X − j · len(d)) / p + H²)`; je größer die Stangen davor, desto kleiner `e`. Für jedes j:
+```
+T(i) = X + (i − 1) · len(D) + len(e)      mit len(d) = p · (d² − H²)
+```
 
-1. **Stangen davor auf Soll:** `d = D`. Gilt, wenn `e` im Toleranzbereich liegt.
-2. **Fehler mittiger:** Liegt `e` bei 1. nicht im Toleranzbereich oder näher als ein Viertel der Toleranzbreite am Rand, wird der Bereich der `d` (innerhalb `Dmin … Dmax`) berechnet, in dem `e` im mittleren Band `Dm ± (Dmax − Dmin)/4` liegt, und daraus das `d` am nächsten am Soll genommen. Gibt es das Band nicht, reicht irgendein `e` im Toleranzbereich.
+Ziel ist `e = Dm = (Dmin + Dmax) / 2`, also die Mitte von `Dmin = D − 5 cm` bis `Dmax = D + 5 mm`, damit ein ungenauer Wechsel noch passt. Angezeigt werden außerdem der mögliche Bereich (`e = Dmin … Dmax`) und der Wert für `e = D`.
 
-Geht für kein j etwas im Toleranzbereich, zeigt der Rechner die Lösung, bei der die Stange mit dem Fehler so groß wie möglich wird (Stangen davor im Toleranzbereich, Fehler-Stange unter `Dmin`, nie über `Dmax`, weil +5 mm absolut gilt). Sonst muss geklebt werden.
+Ist „Stangen im Tambour“ N angegeben, ist `i = N − m`. Ist das kleiner als 1, passt der Fehler nicht in N Stangen. Ohne N werden i = 1 … 4 gezeigt. `T` wird über die Papierfläche `T / p` wie in `schwForPaper` (mit `K` und `F`) in die Schwarte umgerechnet. Ohne Fehlerstelle gilt `T = N · len(D)`.
 
-**Wechselgröße:** Ist „Stangen im Tambour“ N angegeben, ist die Tambourlänge `T = j · len(d) + len(e) + (N − j − 1) · len(D)` (Stangen nach dem Fehler auf Soll). Die Papierfläche `T / p` wird wie in `schwForPaper` mit `K` und `F` in die Schwarte umgerechnet, bei der der Tambour gewechselt wird. Ohne Fehlerstelle gilt `T = N · len(D)`.
+Beispiel: 1 Stange à 125 cm = 25.720 m, H = 10,6, Fehler bei 72.100 m, 4 Stangen. Unter dem Fehler: 3 × 120,9 cm. Der Fehler liegt am Ende von Stange 1, gewechselt wird bei 96.896 m (Fehler bei 122,8 cm), möglich 95.789 – 98.028 m.
 
 ## 6. Rundung und Toleranzen
 
