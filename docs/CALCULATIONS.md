@@ -309,6 +309,33 @@ As a fallback you can choose **"All on one PM reel"**. The stubs are then splice
 
 ---
 
+## 5b. Running metres calculator (`lmCalc`, `lmErrCalc`)
+
+### Running metres ↔ diameter
+
+For the same paper, length is proportional to paper area. From a known value (n₀ sets at Ø d₀ have M₀ running metres in total) follows the factor metres per area unit and set:
+
+```
+p = M₀ / (n₀ · (d₀² − H²))
+running metres(n, d) = p · n · (d² − H²)
+```
+
+`H` comes from the parameters. Rule of thumb: at 125 cm and H = 10.6, 1 cm of Ø is about 1.6 % of the set length.
+
+### Defect → change size
+
+The defect is entered in running metres **from the start of the reel (at the spool)**, as counted at the PM: `X`. If the reel is changed at `T` running metres, the defect is `T − X` metres from the start when unwinding (from the outside). That is the only reason the change size moves the defect.
+
+All sets before the defect run at target `D` and each needs `S = p · (D² − H²)`. The defect should be in set j+1 while it is between `Dmin = D − 5 cm` and `Dmax = D + 5 mm`, ideally in the middle `Dm = (Dmin + Dmax) / 2`:
+
+```
+T_ideal(j) = X + j · S + p · (Dm² − H²)
+T_from(j)  = X + j · S + p · (Dmin² − H²)
+T_to(j)    = X + j · S + p · (Dmax² − H²)
+```
+
+The running metres are converted to a reel build-up (paper area `T / p`, then as in `schwForPaper` with `K` and `F`). The first 6 options j = 0, 1, 2 … below the max. reel Ø are shown. The set with the defect is ended at the defect instead of splicing it out.
+
 ## 6. Rounding and tolerances
 
 - All results are shown with one decimal place. Internally the app keeps calculating with unrounded values so that rounding errors do not add up.

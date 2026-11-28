@@ -263,6 +263,12 @@
     <button class="btn primary" id="abBtn" type="button" style="width:100%">Klebestellen-Bot öffnen</button>
   </section>
 
+  <section>
+    <h2>Laufmeter-Rechner</h2>
+    <p class="hint" style="margin:0 0 10px">Aus bekannten Stangen (Anzahl, Ø und Laufmeter) die Laufmeter für andere Stangen und Durchmesser berechnen.</p>
+    <button class="btn primary" id="lmBtn" type="button" style="width:100%">Laufmeter-Rechner öffnen</button>
+  </section>
+
 
   <section>
     <h2>Formel</h2>
@@ -421,6 +427,40 @@
     <div class="dlg-actions">
       <button class="btn" id="abClear" type="button">Liste leeren</button>
       <button class="btn primary" id="abClose" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="lmDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="lmTitle">
+    <div class="par-head">
+      <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><circle cx="12" cy="16" r="8"/><circle cx="12" cy="16" r="2.5"/><path d="M12 24h18"/><path d="M26 20l4 4-4 4"/></svg></div>
+      <div><h2 id="lmTitle">Laufmeter-Rechner</h2><p>Laufmeter ↔ Stangen-Ø</p></div>
+    </div>
+    <div class="abh">Bekannt</div>
+    <div class="grid2">
+      <div><label for="lmRefN">Stangen</label><input id="lmRefN" type="number" inputmode="numeric" step="1" min="1"></div>
+      <div><label for="lmRefD">Ø <span class="unit u"></span></label><input id="lmRefD" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="lmRefM">Laufmeter gesamt (m)</label><input id="lmRefM" type="number" inputmode="decimal" step="any" min="0"></div>
+    </div>
+    <div class="abh">Gesucht</div>
+    <div class="grid2">
+      <div><label for="lmN">Stangen</label><input id="lmN" type="number" inputmode="numeric" step="1" min="1"></div>
+      <div><label for="lmD">Ø <span class="unit u"></span></label><input id="lmD" type="number" inputmode="decimal" step="any" min="0"></div>
+    </div>
+    <table id="lmRes" style="margin-top:12px"></table>
+    <p class="hint" id="lmInfo"></p>
+    <div class="abh">Fehlerstelle (z. B. Loch)</div>
+    <div class="grid2">
+      <div><label for="lmErr">Fehler bei Laufmeter (m)</label><input id="lmErr" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="lmSoll">Soll-Ø Stangen <span class="unit u"></span></label><input id="lmSoll" type="number" inputmode="decimal" step="any" min="0"></div>
+    </div>
+    <table id="lmErrRes" style="margin-top:12px"></table>
+    <p class="hint" id="lmErrInfo"></p>
+    <p class="hint">Laufmeter des Fehlers ab Tambourbeginn (am Eisen), wie an der PM gezählt. Beim Abwickeln kommt der Tambour von außen: Der Fehler liegt so viele Meter vom Anfang entfernt, wie nach ihm noch aufgewickelt wird. Die Wechselgröße wird so gewählt, dass die Stange mit dem Fehler beim Erreichen der Fehlerstelle im Toleranzbereich (Soll −5 cm bis +5 mm) liegt – am liebsten in der Mitte. Dann wird die Stange dort beendet, statt zu kleben. Alle Stangen davor auf Soll.</p>
+    <p class="hint" style="margin-bottom:0">Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).</p>
+    <div class="dlg-actions">
+      <button class="btn primary" id="lmClose" type="button">Schließen</button>
     </div>
   </div>
 </div>
@@ -1381,6 +1421,71 @@ $('abClose').addEventListener('click', abHide);
 abDlg.addEventListener('click', e => { if (e.target === abDlg) abHide(); });
 $('abClear').addEventListener('click', () => { state.ab = [emptyAb()]; renderList('ab'); update(); abCalc(); });
 
+// ---------- Laufmeter-Rechner ----------
+// Laufmeter von n Stangen ∝ n · (Ø² − Hülse²), bei gleichem Papier; Hülse aus den Parametern
+const lmDlg = $('lmDlg'), lmIds = ['lmRefN', 'lmRefD', 'lmRefM', 'lmN', 'lmD', 'lmErr', 'lmSoll'];
+function lmCalc() {
+  const [rN, rD, rM, n0, d] = lmIds.map(id => num($(id).value));
+  const H = num(state.huelse), res = $('lmRes'), info = $('lmInfo'), u = state.einheit || '';
+  const n = n0 >= 1 ? Math.floor(n0) : 1;
+  res.innerHTML = ''; info.textContent = ''; $('lmErrRes').innerHTML = ''; $('lmErrInfo').textContent = '';
+  if (!(H > 0)) { info.textContent = L('Hülsen-Ø in den Parametern eintragen.', 'Enter the core Ø in the parameters.'); return; }
+  if (!(rN >= 1) || !(rD > H) || !(rM > 0)) { info.textContent = L(`Stangen, Ø und Laufmeter eingeben (Hülse ${fmt(H)} ${u}).`, `Enter sets, Ø and running metres (core ${fmt(H)} ${u}).`); return; }
+  const per = rM / (Math.floor(rN) * (rD * rD - H * H));   // Meter je Stange und Flächeneinheit
+  const meters = (k, x) => per * k * (x * x - H * H);
+  const mf = x => `${fmt(x, 0)} m`, sets = k => `${k} ${L(k === 1 ? 'Stange' : 'Stangen', k === 1 ? 'set' : 'sets')}`;
+  const rows = [[L(`1 Stange à ${fmt(rD)} ${u}`, `1 set at ${fmt(rD)} ${u}`), mf(meters(1, rD)), L(`Hülse ${fmt(H)} ${u}`, `core ${fmt(H)} ${u}`)]];
+  if (d > H) rows.push([`${sets(n)} ${L('à', 'at')} ${fmt(d)} ${u}`, `<b>${mf(meters(n, d))}</b>`, n > 1 ? L(`je Stange ${mf(meters(1, d))}`, `${mf(meters(1, d))} per set`) : '']);
+  else if ($('lmD').value) info.textContent = L('Gesuchter Ø muss größer als die Hülse sein.', 'Target Ø must be larger than the core.');
+  const st = unitScale(), cm = (meters(1, rD + st) - meters(1, rD - st)) / 2;   // ±1 cm in der eingestellten Einheit
+  rows.push([L(`± 1 cm Ø je Stange bei ${fmt(rD)} ${u}`, `± 1 cm Ø per set at ${fmt(rD)} ${u}`), `≈ ${mf(cm)}`, `1 mm ≈ ${mf(cm / 10)}`]);
+  res.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}${r[2] ? `<span class="sm">${r[2]}</span>` : ''}</td></tr>`).join('');
+  lmErrCalc(per, H, u);
+}
+// Fehlerstelle: Wechselgröße so wählen, dass der Fehler in einer Stange zwischen Min und Max liegt (möglichst Mitte)
+function lmErrCalc(per, H, u) {
+  const X = num($('lmErr').value), D = num($('lmSoll').value), out = $('lmErrRes'), info = $('lmErrInfo');
+  const k = unitScale();
+  if (!(X > 0) || !(D > H)) { if ($('lmErr').value) info.textContent = L('Soll-Ø der Stangen eingeben.', 'Enter the target Ø of the sets.'); return; }
+  const mn = Math.max(D - tolerance(), H + 1e-6), mx = D + 0.5 * k;   // Toleranz wie überall: Soll −5 cm … +5 mm
+  const mid = (mn + mx) / 2, len = x => per * (x * x - H * H);
+  const S = len(D), oMin = len(mn), oMax = len(mx), oMid = len(mid);
+  const K = num(state.kern), F = Number.isFinite(num(state.faktor)) ? num(state.faktor) : 1, hasK = K > 0;
+  const schw = T => schwForPaper({ K, F }, T / per, 0);           // Laufmeter → Tambourschwarte (Papierfläche T/per)
+  const Tmax = num(state.tambMax), sMax = hasK && Tmax > 0 ? (Tmax - K) / 2 : Infinity;
+  const opts = [];
+  for (let j = 0; j < 12; j++) {
+    const o = { j, lo: X + j * S + oMin, id: X + j * S + oMid, hi: X + j * S + oMax };
+    if (hasK && schw(o.lo) > sMax) break;
+    opts.push(o);
+  }
+  if (!opts.length) { info.textContent = L('Kein Wechsel unter dem max. Tambour-Ø möglich.', 'No change possible below the max. reel Ø.'); return; }
+  const mf = x => `${fmt(x, 0)} m`, sf = T => hasK ? `${fmt(schw(T))} ${u}` : mf(T);
+  out.innerHTML = opts.slice(0, 6).map(o => {
+    const where = L(`Fehler in Stange ${o.j + 1} bei Ø ≈ ${fmt(mid)} ${u}`, `defect in set ${o.j + 1} at Ø ≈ ${fmt(mid)} ${u}`);
+    const range = hasK ? L(`möglich ${sf(o.lo)} – ${sf(o.hi)} · ${mf(o.id)}`, `possible ${sf(o.lo)} – ${sf(o.hi)} · ${mf(o.id)}`) : L(`möglich ${mf(o.lo)} – ${mf(o.hi)}`, `possible ${mf(o.lo)} – ${mf(o.hi)}`);
+    return `<tr><td>${L('Wechseln bei', 'Change at')} <b>${sf(o.id)}</b><span class="sm">${where}</span></td><td>${o.j} ${L(o.j === 1 ? 'Stange' : 'Stangen', o.j === 1 ? 'set' : 'sets')} ${L('davor', 'before')}<span class="sm">${range}</span></td></tr>`;
+  }).join('');
+  const spiel = len(mx) - len(mn);
+  info.textContent = (hasK ? '' : L('Eisen-Ø in den Parametern eintragen, dann kommt die Wechselgröße als Schwarte. ', 'Enter the spool Ø in the parameters to get the change size as build-up. '))
+    + L(`Spielraum je Möglichkeit: ${mf(spiel)} (Ø ${fmt(mn)} – ${fmt(mx)} ${u}).`, `Margin per option: ${mf(spiel)} (Ø ${fmt(mn)} – ${fmt(mx)} ${u}).`);
+}
+$('lmBtn').addEventListener('click', () => {
+  const st = state.lm || {};
+  for (const id of lmIds) $(id).value = st[id] ?? (id === 'lmRefN' || id === 'lmN' ? '1' : id === 'lmSoll' ? (state.abSoll || state.oSoll || state.sSoll || '') : '');
+  document.querySelectorAll('.u').forEach(s => s.textContent = state.einheit ? `(${state.einheit})` : '');
+  lmDlg.classList.add('on');
+  lmCalc();
+  if (!$('lmRefD').value) $('lmRefD').focus();
+});
+for (const id of lmIds) $(id).addEventListener('input', () => {
+  state.lm = state.lm || {}; state.lm[id] = $(id).value;
+  localStorage.setItem(KEY, JSON.stringify(state)); lmCalc();
+});
+const lmHide = () => { lmDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
+$('lmClose').addEventListener('click', lmHide);
+lmDlg.addEventListener('click', e => { if (e.target === lmDlg) lmHide(); });
+
 // ---------- Claude (nur Admins, über den Server – der API-Schlüssel liegt nie in der App) ----------
 const API = location.protocol.startsWith('http') ? '/api' : 'https://fuzzypro.app/api';
 const AUTH_KEY = 'fuzzypro-admin';
@@ -1609,6 +1714,17 @@ const I18N = {
 "Optimize – Optimal-Einstellung": "Optimize – optimal setting",
 "Auslastung Max.-Tambour": "Max. reel utilisation",
 "Klebestellen-Bot": "Splice Bot",
+"Laufmeter-Rechner": "Running metres calculator",
+"Aus bekannten Stangen (Anzahl, Ø und Laufmeter) die Laufmeter für andere Stangen und Durchmesser berechnen.": "From known sets (number, Ø and running metres), calculate the running metres for other sets and diameters.",
+"Laufmeter-Rechner öffnen": "Open running metres calculator",
+"Laufmeter ↔ Stangen-Ø": "Running metres ↔ set Ø",
+"Bekannt": "Known",
+"Fehlerstelle (z. B. Loch)": "Defect (e.g. hole)",
+"Fehler bei Laufmeter (m)": "Defect at running metre (m)",
+"Laufmeter des Fehlers ab Tambourbeginn (am Eisen), wie an der PM gezählt. Beim Abwickeln kommt der Tambour von außen: Der Fehler liegt so viele Meter vom Anfang entfernt, wie nach ihm noch aufgewickelt wird. Die Wechselgröße wird so gewählt, dass die Stange mit dem Fehler beim Erreichen der Fehlerstelle im Toleranzbereich (Soll −5 cm bis +5 mm) liegt – am liebsten in der Mitte. Dann wird die Stange dort beendet, statt zu kleben. Alle Stangen davor auf Soll.": "Running metre of the defect from the start of the reel (at the spool), as counted at the PM. When unwinding, the reel runs from the outside: the defect is as many metres from the start as are wound on after it. The change size is chosen so that the set containing the defect is within tolerance (target −5 cm to +5 mm) when the defect arrives – ideally in the middle. The set is then ended there instead of splicing. All sets before it on target.",
+"Laufmeter gesamt (m)": "Total running metres (m)",
+"Gesucht": "Wanted",
+"Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).": "Running metres = sets × (Ø² − core²), core Ø from the parameters. Applies to the same paper (same caliper).",
 "Mehrere Abriss-Tamboure eingeben: Der Bot rechnet aus, was zusammengeklebt wird, damit möglichst wenige Klebestellen und wenig Rest übrig bleiben.": "Enter several partial reels: the bot works out what to splice together so that as few splices and as little remainder as possible are left.",
 "Klebestellen-Bot öffnen": "Open Splice Bot",
 "Formel": "Formula",

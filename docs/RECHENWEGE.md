@@ -307,6 +307,33 @@ Als Ausweichlösung lässt sich **„Alle an einen PM-Tambour“** wählen. Dann
 
 ---
 
+## 5b. Laufmeter-Rechner (`lmCalc`, `lmErrCalc`)
+
+### Laufmeter ↔ Durchmesser
+
+Bei gleichem Papier ist die Länge proportional zur Papierfläche. Aus einer bekannten Angabe (n₀ Stangen à Ø d₀ haben zusammen M₀ Laufmeter) folgt der Faktor Meter je Flächeneinheit und Stange:
+
+```
+p = M₀ / (n₀ · (d₀² − H²))
+Laufmeter(n, d) = p · n · (d² − H²)
+```
+
+`H` kommt aus den Parametern. Faustregel: bei 125 cm und H = 10,6 macht 1 cm Ø etwa 1,6 % der Stangenlänge aus.
+
+### Fehlerstelle → Wechselgröße
+
+Die Fehlerstelle wird in Laufmetern **ab Tambourbeginn (am Eisen)** angegeben, wie an der PM gezählt: `X`. Wird der Tambour bei `T` Laufmetern gewechselt, liegt der Fehler beim Abwickeln (von außen) `T − X` Meter vom Anfang entfernt. Nur deshalb verschiebt die Wechselgröße die Lage des Fehlers.
+
+Alle Stangen vor dem Fehler laufen auf Soll `D` und brauchen je `S = p · (D² − H²)`. Der Fehler soll in Stange j+1 liegen, wenn diese zwischen `Dmin = D − 5 cm` und `Dmax = D + 5 mm` steht, am liebsten in der Mitte `Dm = (Dmin + Dmax) / 2`:
+
+```
+T_ideal(j) = X + j · S + p · (Dm² − H²)
+T_von(j)   = X + j · S + p · (Dmin² − H²)
+T_bis(j)   = X + j · S + p · (Dmax² − H²)
+```
+
+Die Laufmeter werden in eine Tambourschwarte umgerechnet (Papierfläche `T / p`, dann wie in `schwForPaper` mit `K` und `F`). Angezeigt werden die ersten 6 Möglichkeiten j = 0, 1, 2 … unterhalb des max. Tambour-Ø. Die Stange mit dem Fehler wird an der Fehlerstelle beendet, statt den Fehler herauszukleben.
+
 ## 6. Rundung und Toleranzen
 
 - Alle Ergebnisse werden auf eine Nachkommastelle angezeigt. Intern rechnet die App ungerundet weiter, damit sich Rundungsfehler nicht aufsummieren.
