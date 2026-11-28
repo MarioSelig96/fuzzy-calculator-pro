@@ -337,6 +337,8 @@ The goal is `e = Dm = (Dmin + Dmax) / 2`, the middle of `Dmin = D − 5 cm` to `
 
 If "sets in the reel" N is given, `i = N − m`. If that is less than 1, the defect does not fit into N sets. Without N, i = 1 … 4 are shown. `T` is converted to the build-up via the paper area `T / p` as in `schwForPaper` (with `K` and `F`). Without a defect, `T = N · len(D)`.
 
+**Already changed or torn off:** If no number of sets is given but "reel total" `T` (running metres from the PM counter) is, the reel is fixed and the calculator shows the unwinding plan from the top: the `T − X` metres above the defect are divided into equal sets within tolerance, the last one ending exactly at the defect. The `X` metres below are divided as above. If a part does not divide into equal sets within tolerance, the sets run at `Dmin` and one remainder set is made as large as possible (never above `Dmax`). Above the defect, that is the set ending at the defect. Without a defect, `T` is simply divided into sets.
+
 Example: 1 set at 125 cm = 25,720 m, H = 10.6, defect at 72,100 m, 4 sets. Below the defect: 3 × 120.9 cm. The defect is at the end of set 1, change at 96,896 m (defect at 122.8 cm), possible 95,789 – 98,028 m.
 
 ## 6. Rounding and tolerances
