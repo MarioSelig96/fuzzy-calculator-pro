@@ -322,19 +322,18 @@ running metres(n, d) = p · n · (d² − H²)
 
 `H` comes from the parameters. Rule of thumb: at 125 cm and H = 10.6, 1 cm of Ø is about 1.6 % of the set length.
 
-### Defect → change size
+### Defect → sets before it
 
-The defect is entered in running metres **from the start of the reel (at the spool)**, as counted at the PM: `X`. If the reel is changed at `T` running metres, the defect is `T − X` metres from the start when unwinding (from the outside). That is the only reason the change size moves the defect.
+The defect is entered in running metres **from the start of unwinding**, i.e. in the order the sets are made on the winder: `X`. The task is how to run the sets before it so that set j+1 ends exactly at the defect while being within tolerance `Dmin = D − 5 cm` to `Dmax = D + 5 mm`. The set is then ended there instead of splicing the defect out.
 
-All sets before the defect run at target `D` and each needs `S = p · (D² − H²)`. The defect should be in set j+1 while it is between `Dmin = D − 5 cm` and `Dmax = D + 5 mm`, ideally in the middle `Dm = (Dmin + Dmax) / 2`:
+With `len(d) = p · (d² − H²)` and j sets before:
 
-```
-T_ideal(j) = X + j · S + p · (Dm² − H²)
-T_from(j)  = X + j · S + p · (Dmin² − H²)
-T_to(j)    = X + j · S + p · (Dmax² − H²)
-```
+| Variant | Sets before | Set with defect ends at |
+|---|---|---|
+| A: sets before on target | `d = D` | `e = √((X − j · len(D)) / p + H²)` |
+| B: defect centred | `d = √((X − len(Dm)) / (j · p) + H²)` | `e = Dm = (Dmin + Dmax) / 2` |
 
-The running metres are converted to a reel build-up (paper area `T / p`, then as in `schwForPaper` with `K` and `F`). The first 6 options j = 0, 1, 2 … below the max. reel Ø are shown. The set with the defect is ended at the defect instead of splicing it out.
+A variant only counts if `d` and `e` are within tolerance. B is only shown in addition if A is not possible or `e` in A is closer to the edge than a quarter of the tolerance width. If nothing works for any j, the calculator says at which Ø the defect lands with sets on target and that a splice is needed.
 
 ## 6. Rounding and tolerances
 

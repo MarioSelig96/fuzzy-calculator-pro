@@ -37,7 +37,7 @@ The app is a single HTML file with no dependencies, no build step and no framewo
 | **Change build-up** | Set a new build-up and get the set diameters back, either *proportional* or *balance* (all equal). Individual values can be fixed; the others compensate. The target limits always apply. |
 | **Optimal setting** | Keeps the number of sets and brings the *last* set as close to target as possible. All values are rounded to a grid. |
 | **Splice Bot** | Exact optimisation over all groupings of up to 12 partial reels. It shows the least waste for every sensible number of splices, plus the two next-best groupings (e.g. so a stub does not have to be moved to the other winder). It also suggests the change size for the next PM reel. Constraints ("A not with B", "A alone", "A runs first", winder per reel, max. splices) are taken into account exactly. |
-| **Running metres calculator** | From known sets (number, Ø, running metres), the running metres for other sets and diameters. For a defect (e.g. a hole) at a known running metre, it suggests the reel change size at which the defect lands within the tolerance range of a set – ideally in the middle – so the set is ended there instead of splicing. |
+| **Running metres calculator** | From known sets (number, Ø, running metres), the running metres for other sets and diameters. For a defect (e.g. a hole) at a known running metre (from the start of unwinding), it says how to run the sets before it so the defect lands within the tolerance range of a set and the set is ended there instead of splicing. |
 | **Core width allowance** | Width × per mille / 1000. |
 | **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. |
 

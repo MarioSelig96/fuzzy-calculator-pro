@@ -320,19 +320,18 @@ Laufmeter(n, d) = p · n · (d² − H²)
 
 `H` kommt aus den Parametern. Faustregel: bei 125 cm und H = 10,6 macht 1 cm Ø etwa 1,6 % der Stangenlänge aus.
 
-### Fehlerstelle → Wechselgröße
+### Fehlerstelle → Stangen davor
 
-Die Fehlerstelle wird in Laufmetern **ab Tambourbeginn (am Eisen)** angegeben, wie an der PM gezählt: `X`. Wird der Tambour bei `T` Laufmetern gewechselt, liegt der Fehler beim Abwickeln (von außen) `T − X` Meter vom Anfang entfernt. Nur deshalb verschiebt die Wechselgröße die Lage des Fehlers.
+Die Fehlerstelle wird in Laufmetern **ab Abwickelbeginn** angegeben, also in der Reihenfolge, in der die Stangen am Rollenschneider entstehen: `X`. Gesucht ist, wie die Stangen davor gefahren werden, damit Stange j+1 genau an der Fehlerstelle endet und dabei im Toleranzbereich `Dmin = D − 5 cm` bis `Dmax = D + 5 mm` liegt. Dann wird die Stange dort beendet, statt den Fehler herauszukleben.
 
-Alle Stangen vor dem Fehler laufen auf Soll `D` und brauchen je `S = p · (D² − H²)`. Der Fehler soll in Stange j+1 liegen, wenn diese zwischen `Dmin = D − 5 cm` und `Dmax = D + 5 mm` steht, am liebsten in der Mitte `Dm = (Dmin + Dmax) / 2`:
+Mit `len(d) = p · (d² − H²)` und j Stangen davor:
 
-```
-T_ideal(j) = X + j · S + p · (Dm² − H²)
-T_von(j)   = X + j · S + p · (Dmin² − H²)
-T_bis(j)   = X + j · S + p · (Dmax² − H²)
-```
+| Variante | Stangen davor | Stange mit Fehler endet bei |
+|---|---|---|
+| A: Stangen davor auf Soll | `d = D` | `e = √((X − j · len(D)) / p + H²)` |
+| B: Fehler mittig | `d = √((X − len(Dm)) / (j · p) + H²)` | `e = Dm = (Dmin + Dmax) / 2` |
 
-Die Laufmeter werden in eine Tambourschwarte umgerechnet (Papierfläche `T / p`, dann wie in `schwForPaper` mit `K` und `F`). Angezeigt werden die ersten 6 Möglichkeiten j = 0, 1, 2 … unterhalb des max. Tambour-Ø. Die Stange mit dem Fehler wird an der Fehlerstelle beendet, statt den Fehler herauszukleben.
+Eine Variante zählt nur, wenn `d` und `e` im Toleranzbereich liegen. B wird nur zusätzlich gezeigt, wenn A nicht geht oder `e` bei A näher als ein Viertel der Toleranzbreite am Rand liegt. Geht für kein j etwas, sagt der Rechner, bei welchem Ø der Fehler mit Stangen auf Soll landet, und dass geklebt werden muss.
 
 ## 6. Rundung und Toleranzen
 
