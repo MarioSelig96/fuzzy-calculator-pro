@@ -37,9 +37,11 @@ The app is a single HTML file with no dependencies, no build step and no framewo
 | **Change build-up** | Set a new build-up and get the set diameters back, either *proportional* or *balance* (all equal). Individual values can be fixed; the others compensate. The target limits always apply. |
 | **Optimal setting** | Keeps the number of sets and brings the *last* set as close to target as possible. All values are rounded to a grid. |
 | **Splice Bot** | Exact optimisation over all groupings of up to 12 partial reels. It shows the least waste for every sensible number of splices, plus the two next-best groupings (e.g. so a stub does not have to be moved to the other winder). It also suggests the change size for the next PM reel. Constraints ("A not with B", "A alone", "A runs first", winder per reel, max. splices) are taken into account exactly. |
+| **Different diameters** | Several target diameters from one reel (up to 6, each with automatic min/max like the Splice Bot, optional fixed count). Tries all count combinations and shows the 3 options with the least waste, with exact diameters; one tap puts an option into the main calculator. |
 | **Running metres calculator** | From known sets (number, Ø, running metres), the running metres for other sets and diameters. For a defect (e.g. a hole) at a known running metre, it suggests the reel change size at which the defect lands within the tolerance range of a set – ideally in the middle – so the set is ended there instead of splicing. |
 | **Core width allowance** | Width × per mille / 1000. |
-| **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. |
+| **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. Submenu **Design**: font size (4 steps), 3 colour designs (Slate Steel, Deep Ocean, Midnight) and "Add to home screen". |
+| **History** | Every calculated result (build-up, Splice Bot, running metres, different diameters) is saved automatically – only locally on the device, the last 300. Filter by calculator, tap to load the inputs again. |
 
 ## Terms
 
@@ -118,6 +120,8 @@ The most important functions in `index.html`:
 | `scCalc()`, `distribute()`, `editRow()` | Change build-up (proportional / balance / fixed rows) |
 | `optCalc()` | Optimal setting (last set on target) |
 | `abCalc()` | Splice Bot (k-best DP over subsets, alternatives, PM change sizes) |
+| `dmCalc()` | Different diameters (search over count combinations, least waste) |
+| `histRecord()`, `histRender()` | History (local only, `localStorage` key `fuzzypro-history`) |
 | `schwForPaper(c, P, L)` | Paper area → build-up on a reel with loss ring L |
 | `L(de, en)`, `I18N` | Language: texts with numbers via `L()`, fixed texts via the `I18N` table |
 
@@ -127,7 +131,7 @@ The live version has an optional **Claude assistant** (AI) in the Splice Bot. It
 
 If you host the app yourself, you get the complete calculator including the Splice Bot. Only the Claude buttons do nothing without a matching server. The app calls `/api/...` on the same domain for this (or `https://fuzzypro.app/api` when opened as a file).
 
-The app contains no tracking and no analytics. All calculations run on the device. Only when the Splice Bot is opened does the app ask the server whether Claude is currently available. It sends a random device ID along, which is used only for the daily limit of free Claude requests.
+The app contains no tracking and no analytics. All calculations run on the device, and the history stays on the device too. Only when the Splice Bot is opened does the app ask the server whether Claude is currently available. It sends a random device ID along, which is used only for the daily limit of free Claude requests.
 
 ## License
 

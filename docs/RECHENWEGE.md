@@ -334,6 +334,49 @@ T_bis(j)   = X + j · S + p · (Dmax² − H²)
 
 Die Laufmeter werden in eine Tambourschwarte umgerechnet (Papierfläche `T / p`, dann wie in `schwForPaper` mit `K` und `F`). Angezeigt werden die ersten 6 Möglichkeiten j = 0, 1, 2 … unterhalb des max. Tambour-Ø. Die Stange mit dem Fehler wird an der Fehlerstelle beendet, statt den Fehler herauszukleben.
 
+## 5c. Verschiedene Durchmesser – geringster Ausschuss (`dmCalc`)
+
+### Aufgabe
+
+Aus einem Tambour mit der verfügbaren Schwarte `S` sollen Stangen mit mehreren Soll-Ø `D₁ … Dₘ` (bis zu 6) gewickelt werden. Gesucht sind die Anzahlen `n₁ … nₘ`, bei denen am wenigsten Papier übrig bleibt. Angezeigt werden die 3 besten Möglichkeiten.
+
+### Papier und erlaubte Bereiche
+
+Das verfügbare Papier kommt wie überall aus `paperFor`. Ein optionaler Ausschuss unten am Tambour `a` geht als Verlustring `L = (K + 2a)² − K²` ab:
+
+```
+A = paperFor({K, F, L}, S)
+```
+
+Jeder Soll-Ø bekommt dieselbe Toleranz wie im Klebestellen-Bot: `loᵢ = Dᵢ − Untermaß`, `hiᵢ = Dᵢ + Übermaß` (Standard 5 cm bzw. 5 mm, Übermaß höchstens 5 mm). Eine Kombination `n` braucht
+
+```
+minU = Σ nᵢ · (loᵢ² − H²)      maxU = Σ nᵢ · (hiᵢ² − H²)      sollU = Σ nᵢ · (Dᵢ² − H²)
+```
+
+Sie ist möglich, wenn `minU ≤ A`. Der Rest ist `max(0, A − maxU)`. Ist der Rest 0, lässt sich das Papier genau aufbrauchen.
+
+### Durchmesser wählen
+
+Alle Stangen mit demselben Soll-Ø bekommen denselben Ø. Damit das Papier genau aufgeht, werden die Ø² linear zwischen Soll und Grenze verschoben, für alle Typen mit demselben Anteil `f`:
+
+```
+A ≥ sollU:  dᵢ² = Dᵢ² + f · (hiᵢ² − Dᵢ²),   f = (A − sollU) / (maxU − sollU)
+A < sollU:  dᵢ² = Dᵢ² − f · (Dᵢ² − loᵢ²),   f = (sollU − A) / (sollU − minU)
+```
+
+So bleiben alle Ø in ihrem erlaubten Bereich. Bleibt trotzdem Rest, stehen alle auf `hiᵢ`.
+
+### Suche und Reihenfolge
+
+Die App probiert alle Anzahl-Kombinationen durch (Tiefensuche mit Abbruch, sobald `minU > A`). Eine feste Anzahl je Zeile wird übernommen. Mit „Jeden Ø mind. 1×“ ist jede Anzahl mindestens 1. Beim letzten Ø zählt die Suche von der größtmöglichen Anzahl abwärts und hört auf, sobald Rest entsteht, weil weniger Stangen dann nur noch mehr Rest ergeben. Sortiert wird nach
+
+1. dem geringsten Rest,
+2. der kleinsten größten Abweichung vom Soll (relativ zur jeweiligen Toleranz),
+3. mehr Stangen.
+
+Bei sehr vielen Kombinationen (über 1 Mio. Schritte) wird die Suche begrenzt und ein Hinweis angezeigt. Der Rest wird als Schwarte angegeben (`schwForPaper` ohne Verlustring) und als Anteil am Papier. „In den Rechner übernehmen“ schreibt die Stangen (Ø auf 0,01 gerundet) und den Ausschuss unten in den Hauptrechner, der dann wieder die verfügbare Schwarte ergibt.
+
 ## 6. Rundung und Toleranzen
 
 - Alle Ergebnisse werden auf eine Nachkommastelle angezeigt. Intern rechnet die App ungerundet weiter, damit sich Rundungsfehler nicht aufsummieren.

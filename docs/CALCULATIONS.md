@@ -336,6 +336,49 @@ T_to(j)    = X + j · S + p · (Dmax² − H²)
 
 The running metres are converted to a reel build-up (paper area `T / p`, then as in `schwForPaper` with `K` and `F`). The first 6 options j = 0, 1, 2 … below the max. reel Ø are shown. The set with the defect is ended at the defect instead of splicing it out.
 
+## 5c. Different diameters – least waste (`dmCalc`)
+
+### Task
+
+From one reel with the available build-up `S`, sets with several target diameters `D₁ … Dₘ` (up to 6) are to be wound. We look for the counts `n₁ … nₘ` that leave the least paper over. The 3 best options are shown.
+
+### Paper and allowed ranges
+
+The available paper comes from `paperFor` as everywhere else. An optional waste at the bottom of the reel `a` is subtracted as a loss ring `L = (K + 2a)² − K²`:
+
+```
+A = paperFor({K, F, L}, S)
+```
+
+Each target Ø gets the same tolerance as in the Splice Bot: `loᵢ = Dᵢ − undersize`, `hiᵢ = Dᵢ + oversize` (default 5 cm and 5 mm, oversize at most 5 mm). A combination `n` needs
+
+```
+minU = Σ nᵢ · (loᵢ² − H²)      maxU = Σ nᵢ · (hiᵢ² − H²)      targetU = Σ nᵢ · (Dᵢ² − H²)
+```
+
+It is possible if `minU ≤ A`. The rest is `max(0, A − maxU)`. If the rest is 0, the paper can be used up exactly.
+
+### Choosing the diameters
+
+All sets with the same target Ø get the same Ø. So that the paper is used up exactly, the Ø² are shifted linearly between target and limit, by the same fraction `f` for all types:
+
+```
+A ≥ targetU:  dᵢ² = Dᵢ² + f · (hiᵢ² − Dᵢ²),   f = (A − targetU) / (maxU − targetU)
+A < targetU:  dᵢ² = Dᵢ² − f · (Dᵢ² − loᵢ²),   f = (targetU − A) / (targetU − minU)
+```
+
+This keeps every Ø inside its allowed range. If there is still rest, all are at `hiᵢ`.
+
+### Search and ranking
+
+The app tries all count combinations (depth-first search, cut off as soon as `minU > A`). A fixed count per row is used as given. With "Each Ø at least 1×" every count is at least 1. For the last Ø the search counts down from the largest possible number and stops as soon as rest appears, because fewer sets can then only leave more rest. Options are ranked by
+
+1. the least rest,
+2. the smallest largest deviation from target (relative to its tolerance),
+3. more sets.
+
+With very many combinations (over 1 million steps) the search is limited and a note is shown. The rest is given as build-up (`schwForPaper` without loss ring) and as a share of the paper. "Use in the calculator" writes the sets (Ø rounded to 0.01) and the bottom waste into the main calculator, which then gives the available build-up again.
+
 ## 6. Rounding and tolerances
 
 - All results are shown with one decimal place. Internally the app keeps calculating with unrounded values so that rounding errors do not add up.

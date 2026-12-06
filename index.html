@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Fuzzy Calculator Pro">
 <title>Fuzzy Calculator Pro – Schwarte-Rechner</title>
 <link rel="manifest" href="manifest.json">
+<script>try { const s = JSON.parse(localStorage.getItem('tambourcalc-v1')) || {}; if (s.theme && s.theme !== 'slate') document.documentElement.dataset.theme = s.theme; if (s.fontScale) document.documentElement.style.fontSize = s.fontScale + '%'; } catch {}</script>
 <link rel="icon" href="icon-192.png?v=4" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
 <style>
@@ -19,44 +20,114 @@
     --accent: #4aa3e8; --accent2: #0069B3; --ok: #4cd39b; --warn: #ff6b81;
     --input: #1f2832; --input-b: rgba(255,255,255,.12);
     --glow: 0 0 0 1px #0069B3, 0 0 0 4px rgba(0,105,179,.25);
+    --head: rgba(22,30,39,.97); --dlg: #26313d; --bgimg: none; --sec-shadow: 0 1px 3px rgba(0,0,0,.25); --radius: 16px;
+  }
+  /* Design 2 „Deep Ocean“: blaustichiges Navy, sanftes Leuchten */
+  html[data-theme="ocean"] {
+    --bg: #0e1b30; --card: #142847; --card-b: rgba(74,163,232,.24);
+    --text: #eaf2fb; --muted: #9fb4cc; --dim: #6f86a1; --accent: #5ab0ff;
+    --input: #0f2140; --input-b: rgba(90,176,255,.22);
+    --head: rgba(11,23,42,.97); --dlg: #15294a;
+    --bgimg: radial-gradient(120% 60% at 50% 0%, #17325a 0%, transparent 70%);
+    --sec-shadow: 0 0 0 1px rgba(0,105,179,.10), 0 0 22px rgba(0,105,179,.20);
+  }
+  /* Design 3 „Midnight Gradient“: Verlauf mit Milchglas-Karten */
+  html[data-theme="midnight"] {
+    --bg: #0b1220; --card: rgba(255,255,255,.06); --card-b: rgba(255,255,255,.13);
+    --text: #f1f5fa; --muted: #aab6c4; --dim: #7b8796; --accent: #6db7f2;
+    --input: rgba(0,0,0,.24); --input-b: rgba(255,255,255,.14);
+    --head: rgba(11,18,32,.88); --dlg: #1a2740;
+    --bgimg: linear-gradient(165deg, #0b1220 0%, #142139 45%, #1c3354 100%);
+    --sec-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.30); --radius: 20px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
   body {
     margin: 0; color: var(--text); min-height: 100vh;
-    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font: 1rem/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     padding: 0 0 calc(env(safe-area-inset-bottom) + 28px);
   }
   /* Fixierter Hintergrund als eigene GPU-Ebene: wird beim Scrollen nicht neu gezeichnet */
   body::before {
     content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
     transform: translateZ(0); will-change: transform;
-    background: var(--bg);
+    background: var(--bgimg), var(--bg);
   }
   header {
     position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px;
     padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
-    background: rgba(22,30,39,.97); border-bottom: 1px solid var(--card-b);
+    background: var(--head); border-bottom: 1px solid var(--card-b);
     transform: translateZ(0);
   }
   header img { width: 36px; height: 36px; border-radius: 10px; }
   header .t { flex: 1; line-height: 1.15; }
-  header h1 { font-size: 1.08rem; margin: 0; font-weight: 650; letter-spacing: .02em; }
-  header .t span { font-size: .72rem; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+  header h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: .02em; }
+  header .t span { font-size: 11.5px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
   header button {
     background: transparent; color: var(--muted); border: 1px solid var(--input-b);
-    border-radius: 10px; padding: 8px 12px; font-size: .85rem; font-family: inherit;
+    border-radius: 10px; padding: 8px 12px; font-size: 13.5px; font-family: inherit;
   }
   header .pbtn { display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; color: var(--accent); border-color: rgba(74,163,232,.30); }
   header .pbtn img { width: 26px; height: 26px; border-radius: 7px; box-shadow: none; }
   header .pbtn:active { color: var(--accent); border-color: var(--accent); }
   @media (max-width: 400px) { header .t span { display: none; } header button { padding-left: 9px; padding-right: 9px; } header .pbtn { padding: 4px 8px 4px 4px; } }
   header button:active { color: var(--warn); border-color: var(--warn); }
+  header .t { min-width: 0; }
+  @media (max-width: 480px) { header { gap: 8px; } header h1 { font-size: 15px; } }
+  @media (max-width: 370px) { header .pbtn .pl { display: none; } header .pbtn { padding: 4px !important; } }
+  @media (max-width: 400px) { header h1 { font-size: 14px; } header > img { width: 30px; height: 30px; } }
+  @media (max-width: 350px) { header { gap: 6px; padding-left: 10px; padding-right: 10px; } header button { padding-left: 7px; padding-right: 7px; } header h1 { font-size: 13px; } }
+  header .hbtn { display: flex; align-items: center; gap: 6px; padding: 7px 10px; color: var(--accent); border-color: rgba(74,163,232,.30); }
+  header .hbtn svg { width: 18px; height: 18px; flex: none; }
+  @media (max-width: 560px) { header .hbtn .hl { display: none; } header .hbtn { padding: 7px; } }
+  .hfil { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .hfil button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--input-b); background: transparent; color: var(--muted); font: inherit; font-size: .82rem; }
+  .hfil button.on { border-color: var(--accent); color: var(--accent); background: rgba(74,163,232,.12); }
+  .hday { font-size: .72rem; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; margin: 14px 0 6px; }
+  .hitem { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 12px; margin-bottom: 6px; border-radius: 12px;
+    border: 1px solid var(--input-b); background: var(--input); }
+  .hitem .hm { flex: 1; min-width: 0; cursor: pointer; }
+  .hitem .ht { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .hitem .ht b { font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+  .hitem .tag { font-size: .68rem; padding: 2px 7px; border-radius: 999px; border: 1px solid rgba(74,163,232,.35); color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .hitem .tag.bot { border-color: rgba(76,211,155,.4); color: var(--ok); }
+  .hitem .tag.dm { border-color: rgba(200,160,255,.45); color: #c9a6ff; }
+  .hitem .tag.lm { border-color: rgba(255,210,122,.45); color: #ffd27a; }
+  .hitem .hs { font-size: .82rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .hitem .hp { font-size: .74rem; color: var(--dim); margin-top: 2px; }
+  .hitem .hx { border: 0; background: transparent; color: var(--dim); font-size: 1.2rem; padding: 6px; line-height: 1; }
+  .hempty { text-align: center; color: var(--dim); padding: 24px 8px; font-size: .9rem; }
+  .dmopt { margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--input-b); background: var(--input); }
+  .dmopt.best { border-color: rgba(76,211,155,.55); box-shadow: 0 0 0 1px rgba(76,211,155,.15); }
+  .dmopt .dmh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .dmopt .dmh b { font-size: 1.05rem; }
+  .dmopt .dmw { font-size: .85rem; font-weight: 600; }
+  .dmopt table { margin-top: 6px; font-size: .88rem; }
+  .dmopt .btn { width: 100%; margin-top: 8px; padding: 9px; font-size: .88rem; }
+  #dmRows .row { grid-template-columns: 28px 1fr 1fr 30px; }
+  .subbtn { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid rgba(74,163,232,.30); background: rgba(74,163,232,.05); color: var(--text); font: inherit; text-align: left; }
+  .subbtn img { width: 36px; height: 36px; border-radius: 9px; }
+  .subbtn span { flex: 1; } .subbtn small { display: block; color: var(--muted); font-size: .8rem; }
+  .subbtn b { color: var(--accent); font-size: 1.4rem; font-weight: 400; }
+  .subbtn:active { background: rgba(74,163,232,.14); }
+  /* Einstellungen: Schriftgröße + Design */
+  .fsz { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .fsz button { padding: 8px 0; font-size: .78rem; white-space: nowrap; border-radius: 10px; border: 1px solid var(--input-b); background: transparent; color: var(--muted); font-family: inherit; line-height: 1; }
+  .fsz button span { display: flex; align-items: flex-end; justify-content: center; height: 28px; font-weight: 650; margin-bottom: 4px; }
+  .fsz button.on, .themes button.on { border-color: var(--accent); color: var(--accent); background: rgba(74,163,232,.12); }
+  .fsz-prev { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--input); border: 1px solid var(--input-b); color: var(--text); }
+  .fsz-prev b { font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .themes button { padding: 0 0 8px; border-radius: 12px; border: 2px solid var(--input-b); background: transparent; color: var(--muted); font: inherit; font-size: .8rem; overflow: hidden; line-height: 1.25; }
+  .themes img { display: block; width: 100%; aspect-ratio: 240 / 228; object-fit: cover; margin-bottom: 6px; }
+  .themes button.on b { color: var(--accent); }
+  .themes b { display: block; color: var(--text); font-size: .85rem; }
   main { max-width: 640px; margin: 0 auto; padding: 14px 12px; }
   section {
     position: relative; background: var(--card); border: 1px solid var(--card-b);
-    border-radius: 16px; padding: 16px 14px; margin-bottom: 12px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+    border-radius: var(--radius); padding: 16px 14px; margin-bottom: 12px;
+    box-shadow: var(--sec-shadow);
   }
   h2 {
     font-size: .74rem; margin: 0 0 12px; color: var(--accent); font-weight: 600;
@@ -116,7 +187,7 @@
   .chips button:active { color: var(--accent); border-color: var(--accent); }
   .lim { color: var(--accent); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; margin-left: 4px; }
   .actbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px auto 0; max-width: 230px; }
-  .actbtn { padding: 0; border: 0; border-radius: 8px; background: #26313d; overflow: hidden; aspect-ratio: 16 / 9;
+  .actbtn { padding: 0; border: 0; border-radius: 8px; background: var(--dlg); overflow: hidden; aspect-ratio: 16 / 9;
     box-shadow: 0 2px 8px rgba(0,0,0,.35); transition: transform .08s, box-shadow .15s; -webkit-tap-highlight-color: transparent; }
   .actbtn img { width: 100%; height: 100%; display: block; object-fit: cover; }
   .actbtn:active { transform: scale(.96); }
@@ -153,7 +224,7 @@
     width: 100%; font-family: inherit; font-size: 1.08rem; padding: 11px 12px; border-radius: 10px;
     border: 1px solid var(--input-b); background: var(--input); color: var(--text);
   }
-  select option { background: #26313d; }
+  select option { background: var(--dlg); }
   .dlg { position: fixed; inset: 0; z-index: 20; display: none; align-items: flex-end; justify-content: center;
     padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px); background: rgba(10,14,19,.72); }
   .dlg.on { display: flex; }
@@ -164,7 +235,7 @@
   .par-head h2 { margin: 0 0 2px; }
   .par-head h2::after { display: none; }
   .par-head p { margin: 0; font-size: .85rem; color: var(--muted); }
-  .dlg-card { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: #26313d;
+  .dlg-card { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--dlg);
     border: 1px solid rgba(74,163,232,.22); border-radius: 18px; padding: 18px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
   .dlg-actions { display: flex; gap: 10px; margin-top: 16px; }
   .btn { flex: 1; padding: 12px; border-radius: 10px; font: inherit; font-size: .95rem; border: 1px solid var(--input-b); background: transparent; color: var(--muted); }
@@ -222,8 +293,9 @@
 <header>
   <img src="logo.png?v=4" alt="">
   <div class="t"><h1>Fuzzy Calculator Pro</h1><span>Schwarte-Rechner</span></div>
-  <button id="paramBtn" class="pbtn" type="button"><img src="params.png" alt="">Parameter</button>
+  <button id="paramBtn" class="pbtn" type="button" aria-label="Parameter"><img src="params.png" alt=""><span class="pl">Parameter</span></button>
   <button id="clearRows" type="button">Zeilen leeren</button>
+  <button id="histBtn" class="hbtn" type="button" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span class="hl">History</span></button>
 </header>
 
 <main>
@@ -264,6 +336,12 @@
   </section>
 
   <section>
+    <h2>Verschiedene Durchmesser</h2>
+    <p class="hint" style="margin:0 0 10px">Mehrere Soll-Durchmesser aus einem Tambour: Die 3 Kombinationen, bei denen am wenigsten Ausschuss übrig bleibt.</p>
+    <button class="btn primary" id="dmBtn" type="button" style="width:100%">Verschiedene Durchmesser (geringster Ausschuss)</button>
+  </section>
+
+  <section>
     <h2>Laufmeter-Rechner</h2>
     <p class="hint" style="margin:0 0 10px">Aus bekannten Stangen (Anzahl, Ø und Laufmeter) die Laufmeter für andere Stangen und Durchmesser berechnen.</p>
     <button class="btn primary" id="lmBtn" type="button" style="width:100%">Laufmeter-Rechner öffnen</button>
@@ -301,10 +379,64 @@
       <div><label for="einheit">Einheit (nur Anzeige)</label><input id="einheit" type="text" maxlength="5"></div>
       <div><label for="lang">Sprache / Language</label><select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></div>
     </div>
+    <button class="subbtn" id="setBtn" type="button"><img src="settings.png?v=1" alt=""><span>Design<small>Schriftgröße, Farbdesign, Startbildschirm</small></span><b>›</b></button>
     <p class="hint" id="parHint">Alle Werte bleiben auf dem Handy gespeichert.</p>
     <div class="dlg-actions">
       <button class="btn" id="parClose" type="button">Schließen</button>
       <button class="btn primary" id="parSave" type="button">Fertig</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="setDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="par-head">
+      <img src="settings.png?v=1" alt="">
+      <div><h2 id="setTitle">Design</h2><p>Schriftgröße, Farbdesign, Startbildschirm</p></div>
+    </div>
+    <label>Schriftgröße</label>
+    <div class="fsz" id="fsz">
+      <button type="button" data-fs="85"><span style="font-size:1rem">A</span>Klein</button>
+      <button type="button" data-fs="100"><span style="font-size:1.25rem">A</span>Normal</button>
+      <button type="button" data-fs="115"><span style="font-size:1.5rem">A</span>Groß</button>
+      <button type="button" data-fs="130"><span style="font-size:1.8rem">A</span>Sehr groß</button>
+    </div>
+    <div class="fsz-prev"><span>Benötigte Tambourschwarte</span><br><b>48,3</b> <span class="unit">cm</span></div>
+    <label style="margin-top:16px">Design</label>
+    <div class="themes" id="themes">
+      <button type="button" data-theme="slate"><img src="theme-1.jpg?v=1" alt=""><b>Slate Steel</b>Schiefergrau, klar</button>
+      <button type="button" data-theme="ocean"><img src="theme-2.jpg?v=1" alt=""><b>Deep Ocean</b>Navy mit Leuchten</button>
+      <button type="button" data-theme="midnight"><img src="theme-3.jpg?v=1" alt=""><b>Midnight</b>Verlauf, Milchglas</button>
+    </div>
+    <p class="hint">Wird sofort übernommen und auf dem Handy gespeichert.</p>
+    <div id="a2hsBox" hidden>
+      <label style="margin-top:16px">App</label>
+      <button class="btn" id="a2hsBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px"><img src="icon-192.png?v=4" alt="" style="width:24px;height:24px;border-radius:6px">Zum Startbildschirm hinzufügen</button>
+      <p class="hint" id="a2hsHint" hidden></p>
+    </div>
+    <div class="dlg-actions">
+      <button class="btn primary" id="setClose" type="button">Zurück zu Parameter</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="histDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+    <div class="par-head" style="margin-bottom:12px">
+      <div><h2 id="histTitle">History</h2><p>Bisher errechnete Ergebnisse – antippen zum Laden</p></div>
+    </div>
+    <div class="hfil" id="histFil">
+      <button type="button" data-f="" class="on">Alle</button>
+      <button type="button" data-f="main">Tambourschwarte</button>
+      <button type="button" data-f="bot">Klebestellen-Bot</button>
+      <button type="button" data-f="lm">Laufmeter</button>
+      <button type="button" data-f="dm">Durchmesser</button>
+    </div>
+    <div id="histList"></div>
+    <p class="hint">Wird nur lokal auf diesem Gerät gespeichert (die letzten 300 Ergebnisse) und nirgendwohin gesendet.</p>
+    <div class="dlg-actions">
+      <button class="btn" id="histClear" type="button">Alles löschen</button>
+      <button class="btn primary" id="histClose" type="button">Schließen</button>
     </div>
   </div>
 </div>
@@ -461,6 +593,38 @@
     <p class="hint" style="margin-bottom:0">Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).</p>
     <div class="dlg-actions">
       <button class="btn primary" id="lmClose" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="dmDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+    <div class="par-head">
+      <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><circle cx="10" cy="20" r="7"/><circle cx="10" cy="20" r="2"/><circle cx="24" cy="22" r="5"/><circle cx="24" cy="22" r="1.6"/><circle cx="29" cy="10" r="3.5"/><circle cx="29" cy="10" r="1.2"/></svg></div>
+      <div><h2 id="dmTitle">Verschiedene Durchmesser</h2><p>Die 3 Möglichkeiten mit dem geringsten Ausschuss</p></div>
+    </div>
+    <div class="grid2">
+      <div><label for="dmS">Tambourschwarte verfügbar <span class="unit u"></span></label><input id="dmS" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="dmAus">Ausschuss unten am Tambour <span class="unit u"></span></label><input id="dmAus" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+    </div>
+    <details class="adv">
+      <summary>Toleranz</summary>
+      <div class="grid2">
+        <div><label for="dmOver">Übermaß max. (mm)</label><input id="dmOver" type="number" inputmode="decimal" step="any" min="0" max="5"></div>
+        <div><label for="dmUnder">Untermaß max. (cm)</label><input id="dmUnder" type="number" inputmode="decimal" step="any" min="0"></div>
+      </div>
+      <p class="hint" style="margin-bottom:0">Wie beim Klebestellen-Bot: erlaubt ist Soll − Untermaß bis Soll + Übermaß (Übermaß höchstens 5 mm).</p>
+    </details>
+    <div class="abh">Solldurchmesser</div>
+    <div id="dmRows"></div>
+    <div class="seg" id="dmEach">
+      <button type="button" data-each="1">Jeden Ø mind. 1×</button>
+      <button type="button" data-each="0">Ø darf wegfallen</button>
+    </div>
+    <div id="dmOut"></div>
+    <p class="hint">Gerechnet wird mit der Papierfläche wie im Hauptrechner: Stangen × (Ø² − Hülse²), Hülse, Eisen und Korrekturfaktor aus den Parametern. Alle Stangen mit demselben Soll-Ø bekommen denselben Ø. Rest = Papier, das übrig bleibt (Ausschuss), angegeben als Schwarte.</p>
+    <div class="dlg-actions">
+      <button class="btn primary" id="dmClose" type="button">Schließen</button>
     </div>
   </div>
 </div>
@@ -695,7 +859,7 @@ function update() {
       <tr><td>${ok ? 'Reserve' : 'Überschreitung'}</td><td class="${ok ? 'ok' : 'warn'}">${fmt(Math.abs(rest))} ${u}</td></tr>`;
   }
   $('totalSub').innerHTML = sub;
-
+  if (typeof histQueue === 'function') histQueue('main');
 }
 update();
 
@@ -727,6 +891,46 @@ function closeParams() {
 }
 fields.forEach(f => $(f).addEventListener('input', checkParams));
 $('paramBtn').addEventListener('click', () => openParams(false));
+
+// ---------- Einstellungen: Schriftgröße + Design ----------
+const THEME_BG = { slate: '#161e27', ocean: '#0b172a', midnight: '#0b1220' };
+function applyLook() {
+  const t = THEME_BG[state.theme] ? state.theme : 'slate', fs = +state.fontScale || 100;
+  if (t === 'slate') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
+  document.documentElement.style.fontSize = fs === 100 ? '' : fs + '%';
+  document.querySelector('meta[name="theme-color"]').content = THEME_BG[t];
+  $('fsz').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.fs === fs));
+  $('themes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.theme === t));
+}
+function setLook(k, v) { state[k] = v; localStorage.setItem(KEY, JSON.stringify(state)); applyLook(); }
+$('fsz').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (b) setLook('fontScale', +b.dataset.fs); });
+$('themes').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) setLook('theme', b.dataset.theme); });
+$('setBtn').addEventListener('click', () => { applyLook(); $('setDlg').classList.add('on'); });
+// Zum Startbildschirm hinzufügen (nur Web-Version, nicht in der APK und nicht wenn schon installiert)
+let a2hsEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function a2hsRender() { $('a2hsBox').hidden = !location.protocol.startsWith('http') || isStandalone(); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); a2hsEvt = e; a2hsRender(); });
+window.addEventListener('appinstalled', () => { a2hsEvt = null; $('a2hsBtn').disabled = true;
+  $('a2hsHint').hidden = false; $('a2hsHint').textContent = EN() ? 'Installed – the app is now on your home screen.' : 'Installiert – die App ist jetzt auf dem Startbildschirm.'; });
+$('a2hsBtn').addEventListener('click', async () => {
+  const h = $('a2hsHint');
+  if (a2hsEvt) {
+    a2hsEvt.prompt();
+    const r = await a2hsEvt.userChoice.catch(() => null);
+    if (r && r.outcome === 'accepted') a2hsEvt = null;
+    return;
+  }
+  h.hidden = false;
+  h.textContent = isIOS
+    ? L('In Safari unten auf „Teilen“ (□↑) tippen und dann „Zum Home-Bildschirm“ wählen.', 'In Safari tap “Share” (□↑) at the bottom, then choose “Add to Home Screen”.')
+    : L('Im Browser-Menü (⋮ oben rechts) „Zum Startbildschirm hinzufügen“ bzw. „App installieren“ wählen.', 'Open the browser menu (⋮ top right) and choose “Add to Home screen” or “Install app”.');
+});
+a2hsRender();
+$('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
+$('setDlg').addEventListener('click', e => { if (e.target.id === 'setDlg') $('setDlg').classList.remove('on'); });
+applyLook();
 $('parClose').addEventListener('click', closeParams);
 parSave.addEventListener('click', closeParams);
 parDlg.addEventListener('click', e => { if (e.target === parDlg && !parDlg.classList.contains('setup')) closeParams(); });
@@ -1379,6 +1583,7 @@ function abCalc() {
     ...(abConAny(con) ? { einschraenkungen: abConItems(con).map(x => x[2]) } : {}),
   };
   abConBind();
+  if (typeof histQueue === 'function') histQueue('bot');
   abOut.querySelectorAll('[data-ab]').forEach(b => b.addEventListener('click', () => { abSel = +b.dataset.ab; abAlt = 0; abCalc(); }));
   abOut.querySelectorAll('[data-alt]').forEach(b => b.addEventListener('click', () => { abAlt = +b.dataset.alt; abCalc(); }));
   abOut.querySelectorAll('[data-pm]').forEach(b => b.addEventListener('click', () => { state.abPmMode = b.dataset.pm; localStorage.setItem(KEY, JSON.stringify(state)); abCalc(); }));
@@ -1441,6 +1646,7 @@ function lmCalc() {
   rows.push([L(`± 1 cm Ø je Stange bei ${fmt(rD)} ${u}`, `± 1 cm Ø per set at ${fmt(rD)} ${u}`), `≈ ${mf(cm)}`, `1 mm ≈ ${mf(cm / 10)}`]);
   res.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}${r[2] ? `<span class="sm">${r[2]}</span>` : ''}</td></tr>`).join('');
   lmErrCalc(per, H, u);
+  if (d > H && typeof histQueue === 'function') histQueue('lm');
 }
 // Fehlerstelle: Wechselgröße so wählen, dass der Fehler in einer Stange zwischen Min und Max liegt (möglichst Mitte)
 function lmErrCalc(per, H, u) {
@@ -1485,6 +1691,280 @@ for (const id of lmIds) $(id).addEventListener('input', () => {
 const lmHide = () => { lmDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
 $('lmClose').addEventListener('click', lmHide);
 lmDlg.addEventListener('click', e => { if (e.target === lmDlg) lmHide(); });
+
+// ---------- Verschiedene Durchmesser: Kombinationen mit geringstem Ausschuss ----------
+const dmDlg = $('dmDlg'), DM_MAXROWS = 6, DM_NODES = 1e6;
+let dmLast = null;
+function dmState() {
+  const d = state.dm = state.dm || {};
+  if (!Array.isArray(d.rows) || !d.rows.length) d.rows = [{ d: '', n: '' }, { d: '', n: '' }];
+  if (d.each === undefined) d.each = '1';
+  return d;
+}
+function dmSave() { localStorage.setItem(KEY, JSON.stringify(state)); }
+function dmTol() {
+  const d = dmState(), k = unitScale();
+  const ov = num(d.over), un = num(d.under);
+  return { over: Math.min(5, Number.isFinite(ov) && ov >= 0 ? ov : 5), under: Number.isFinite(un) && un >= 0 ? un : 5, k };
+}
+function dmRange(D) { const t = dmTol(); return [D - t.under * t.k, D + t.over / 10 * t.k]; }
+function dmRenderRows(focusLast) {
+  const d = dmState(), box = $('dmRows'), u = state.einheit || '';
+  box.innerHTML = '';
+  d.rows.forEach((r, i) => {
+    const el = document.createElement('div');
+    el.className = 'row';
+    el.innerHTML = `<div class="nr">${i + 1}</div>
+      <div><label>${L('Soll-Ø', 'Target Ø')} <span class="unit">${u ? `(${u})` : ''}</span></label><input data-k="d" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label>${L('Anzahl', 'Count')}</label><input data-k="n" type="number" inputmode="numeric" step="1" min="0" placeholder="${L('beliebig', 'any')}"></div>
+      ${d.rows.length > 1 ? `<button class="del" type="button" aria-label="${L('Zeile entfernen', 'Remove row')}">×</button>` : '<span></span>'}
+      <div class="res" id="dmRes${i}"></div>`;
+    el.querySelectorAll('input').forEach(inp => {
+      inp.value = r[inp.dataset.k] ?? '';
+      inp.addEventListener('input', e => { r[e.target.dataset.k] = e.target.value; dmSave(); dmSoon(); });
+    });
+    const del = el.querySelector('.del');
+    if (del) del.addEventListener('click', () => { d.rows.splice(i, 1); dmSave(); dmRenderRows(); dmCalc(); });
+    box.appendChild(el);
+  });
+  if (d.rows.length < DM_MAXROWS) {
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'add'; add.textContent = '+ ' + L('Durchmesser hinzufügen', 'Add diameter');
+    add.addEventListener('click', () => { d.rows.push({ d: '', n: '' }); dmSave(); dmRenderRows(true); dmCalc(); });
+    box.appendChild(add);
+  }
+  if (focusLast) { const inps = box.querySelectorAll('.row:last-of-type input'); if (inps[0]) inps[0].focus(); }
+}
+let dmT = 0;
+function dmSoon() { clearTimeout(dmT); dmT = setTimeout(dmCalc, 150); }
+function dmCalc() {
+  const d = dmState(), out = $('dmOut'), u = state.einheit || '';
+  const H = num(state.huelse), K = num(state.kern), F = Number.isFinite(num(state.faktor)) ? num(state.faktor) : 1;
+  const S = num(d.s), aus = Math.max(0, num(d.aus) || 0), each = d.each !== '0';
+  $('dmEach').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.each === (each ? '1' : '0')));
+  dmLast = null;
+  const msg = t => { out.innerHTML = `<p class="hint">${t}</p>`; };
+  // Erlaubte Bereiche je Zeile anzeigen
+  d.rows.forEach((r, i) => {
+    const D = num(r.d), el = $('dmRes' + i); if (!el) return;
+    if (!(D > 0)) { el.innerHTML = ''; return; }
+    const [lo, hi] = dmRange(D);
+    el.innerHTML = H > 0 && lo <= H ? `<span class="warn">${L('Soll-Ø zu klein für die Hülse', 'Target Ø too small for the core')}</span>`
+      : `<span>${L('Erlaubt', 'Allowed')}: <b>${fmt(lo)} – ${fmt(hi)} ${u}</b></span>`;
+  });
+  if (!paramsOk()) return msg(L('Bitte zuerst unter „Parameter“ Hülsen- und Eisendurchmesser eingeben.', 'Please enter core and spool diameter under “Parameters” first.'));
+  if (!(S > 0)) return msg(L('Verfügbare Tambourschwarte eingeben.', 'Enter the available reel build-up.'));
+  if (aus >= S) return msg(L('Ausschuss unten ist größer als die Schwarte.', 'Bottom waste is larger than the build-up.'));
+  const c = { K, F, L: (K + 2 * aus) ** 2 - K * K };
+  const A = paperFor(c, S);
+  if (!(A > 0)) return msg(L('Kein Papier verfügbar – Schwarte prüfen.', 'No paper available – check the build-up.'));
+  // Typen sammeln (gleicher Soll-Ø zusammengefasst)
+  const T = [];
+  for (const r of d.rows) {
+    const D = num(r.d); if (!(D > 0)) continue;
+    const [lo, hi] = dmRange(D); if (!(lo > H)) return msg(L(`Soll-Ø ${fmt(D)} ist zu klein für die Hülse (${fmt(H)} ${u}).`, `Target Ø ${fmt(D)} is too small for the core (${fmt(H)} ${u}).`));
+    const nf = String(r.n ?? '').trim() === '' ? null : Math.max(0, Math.floor(num(r.n)));
+    const ex = T.find(t => Math.abs(t.D - D) < 1e-9);
+    if (ex) { if (nf !== null) ex.fix = (ex.fix || 0) + nf; else ex.free = true; continue; }
+    T.push({ D, lo, hi, aLo: lo * lo - H * H, aHi: hi * hi - H * H, aS: D * D - H * H, fix: nf, free: nf === null });
+  }
+  if (!T.length) return msg(L('Mindestens einen Soll-Ø eingeben.', 'Enter at least one target Ø.'));
+  T.forEach(t => { if (t.free && t.fix !== null) { t.minN = t.fix; t.fix = null; } else t.minN = 0; });
+  // Durchsuchen aller Anzahl-Kombinationen (Papier reicht mindestens für alle Minimal-Ø)
+  T.sort((a, b) => b.aLo - a.aLo);
+  const n = new Array(T.length).fill(0), best = [];
+  let nodes = 0, cut = false;
+  const consider = () => {
+    let minU = 0, maxU = 0, sU = 0, tot = 0;
+    for (let i = 0; i < T.length; i++) { minU += n[i] * T[i].aLo; maxU += n[i] * T[i].aHi; sU += n[i] * T[i].aS; tot += n[i]; }
+    if (!tot || minU > A + 1e-9) return -1;
+    const waste = Math.max(0, A - maxU);
+    // Ø je Typ: in Ø² linear zwischen Soll und Grenze, so dass das Papier genau aufgeht (sonst alle auf Max.)
+    let ds;
+    if (waste > 0) ds = T.map(t => t.hi);
+    else if (A >= sU) { const f = maxU > sU ? (A - sU) / (maxU - sU) : 0; ds = T.map(t => Math.sqrt(t.D * t.D + f * (t.hi * t.hi - t.D * t.D))); }
+    else { const f = sU > minU ? (sU - A) / (sU - minU) : 0; ds = T.map(t => Math.sqrt(t.D * t.D - f * (t.D * t.D - t.lo * t.lo))); }
+    let dev = 0; ds.forEach((x, i) => { if (n[i]) dev = Math.max(dev, Math.abs(x - T[i].D) / (x >= T[i].D ? T[i].hi - T[i].D || 1 : T[i].D - T[i].lo || 1)); });
+    const o = { n: n.slice(), ds, waste, dev, tot };
+    const key = x => [Math.round(x.waste * 1e3) / 1e3, Math.round(x.dev * 1e4) / 1e4, -x.tot];
+    best.push(o); best.sort((a, b) => { const ka = key(a), kb = key(b); return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2]; });
+    if (best.length > 3) best.pop();
+    return waste;
+  };
+  const rec = (i, used) => {
+    if (++nodes > DM_NODES) { cut = true; return; }
+    if (i === T.length) { consider(); return; }
+    const t = T[i], lo = t.fix !== null ? t.fix : Math.max(each ? 1 : 0, t.minN);
+    const hi = t.fix !== null ? t.fix : Math.floor((A - used) / t.aLo + 1e-9);
+    if (i === T.length - 1) {   // letzter Ø: von der größten Anzahl abwärts – sobald Rest entsteht, wird es nur schlechter
+      for (let k = hi; k >= lo; k--) { n[i] = k; nodes++; if (consider() > A * 1e-9) break; }
+      n[i] = 0; return;
+    }
+    for (let k = lo; k <= hi; k++) {
+      if (used + k * t.aLo > A + 1e-9) break;
+      n[i] = k; rec(i + 1, used + k * t.aLo);
+      if (cut) return;
+    }
+    n[i] = 0;
+  };
+  rec(0, 0);
+  if (!best.length) return msg(L('Keine Kombination passt auf den Tambour – Schwarte zu klein oder feste Anzahlen zu hoch.', 'No combination fits on the reel – build-up too small or fixed counts too high.'));
+  const pct = x => fmt(x / A * 100, 1) + ' %', restS = w => schwForPaper({ K, F }, w, 0);
+  const sets = k => `${k} ${L(k === 1 ? 'Stange' : 'Stangen', k === 1 ? 'set' : 'sets')}`;
+  const devTxt = (x, D) => { const dd = x - D, k = unitScale(); if (Math.abs(dd) < 0.005 * k) return L('auf Soll', 'on target');
+    return dd > 0 ? `+${fmt(dd / k * 10, 1)} mm` : `−${fmt(-dd / k, 1)} cm`; };
+  out.innerHTML = best.map((o, j) => {
+    const rows = T.map((t, i) => o.n[i] ? `<tr><td>${sets(o.n[i])} ${L('à', 'at')} <b>Ø ${fmt(o.ds[i])} ${u}</b><span class="sm">Soll ${fmt(t.D)} · ${devTxt(o.ds[i], t.D)}</span></td><td>${pct(o.n[i] * (o.ds[i] ** 2 - H * H))}<span class="sm">${L('vom Papier', 'of the paper')}</span></td></tr>` : '').join('');
+    const w = o.waste > A * 1e-6 ? o.waste : 0;
+    return `<div class="dmopt${j === 0 ? ' best' : ''}"><div class="dmh"><b>${j + 1}. ${L('Möglichkeit', 'Option')} · ${sets(o.tot)}</b>
+      <span class="dmw ${w ? 'warn' : 'ok'}">${w ? `${L('Rest', 'Rest')} ${fmt(restS(w))} ${u} (${pct(w)})` : L('kein Rest', 'no rest')}</span></div>
+      <table>${rows}</table>
+      <button class="btn" type="button" data-dmuse="${j}">${L('In den Rechner übernehmen', 'Use in the calculator')}</button></div>`;
+  }).join('') + (cut ? `<p class="hint">${L('Sehr viele Kombinationen – Suche wurde begrenzt.', 'Very many combinations – search was limited.')}</p>` : '');
+  dmLast = { T, best, S, aus };
+  out.querySelectorAll('[data-dmuse]').forEach(b => b.addEventListener('click', () => dmUse(best[+b.dataset.dmuse])));
+  if (typeof histQueue === 'function') histQueue('dm');
+}
+function dmUse(o) {
+  if (!confirm(L('Stangen, Ausschuss und Klebestellen im Hauptrechner durch diese Möglichkeit ersetzen?', 'Replace sets, waste and splices in the main calculator with this option?'))) return;
+  const T = dmLast.T, aus = dmLast.aus;
+  state.rows = T.map((t, i) => o.n[i] ? { n: String(o.n[i]), d: String(Math.round(o.ds[i] * 100) / 100) } : null).filter(Boolean);
+  state.aus = aus > 0 ? [{ von: '0', bis: String(aus) }] : [firstAus()];
+  state.kleb = [emptyRange()];
+  ['rows', 'aus', 'kleb'].forEach(k => renderList(k));
+  update(); dmHide(); window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function dmOpen() {
+  const d = dmState();
+  $('dmS').value = d.s ?? ''; $('dmAus').value = d.aus ?? '';
+  $('dmOver').value = d.over ?? (state.abOver ?? '5'); $('dmUnder').value = d.under ?? (state.abUnder ?? '5');
+  if (d.over === undefined) d.over = $('dmOver').value;
+  if (d.under === undefined) d.under = $('dmUnder').value;
+  document.querySelectorAll('.u').forEach(s => s.textContent = state.einheit ? `(${state.einheit})` : '');
+  dmRenderRows(); dmDlg.classList.add('on'); dmCalc();
+  if (!$('dmS').value) $('dmS').focus();
+}
+const dmHide = () => { dmDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
+[['dmS', 's'], ['dmAus', 'aus'], ['dmOver', 'over'], ['dmUnder', 'under']].forEach(([id, k]) =>
+  $(id).addEventListener('input', e => { dmState()[k] = e.target.value; dmSave(); if (k === 'over' || k === 'under') dmRenderRows(); dmSoon(); }));
+$('dmEach').addEventListener('click', e => { const b = e.target.closest('[data-each]'); if (b) { dmState().each = b.dataset.each; dmSave(); dmCalc(); } });
+$('dmBtn').addEventListener('click', dmOpen);
+$('dmClose').addEventListener('click', dmHide);
+dmDlg.addEventListener('click', e => { if (e.target === dmDlg) dmHide(); });
+
+// ---------- History: errechnete Ergebnisse nur lokal speichern ----------
+const HIST_KEY = 'fuzzypro-history', HIST_MAX = 300, HIST_WAIT = 2500;
+let hist = [];
+try { hist = JSON.parse(localStorage.getItem(HIST_KEY)) || []; } catch { hist = []; }
+const histSave = () => { try { localStorage.setItem(HIST_KEY, JSON.stringify(hist)); } catch { hist = hist.slice(0, 100); localStorage.setItem(HIST_KEY, JSON.stringify(hist)); } };
+const clone = o => JSON.parse(JSON.stringify(o));
+const filled = list => clone(list.filter(r => !isEmpty(r)));
+const histParams = () => ({ huelse: state.huelse, kern: state.kern, faktor: state.faktor, einheit: state.einheit });
+// Eingaben + Ergebnis je Rechner (null = gerade kein gültiges Ergebnis)
+const HIST_SNAP = {
+  main: () => Number.isFinite(lastTotal) ? { data: { rows: filled(state.rows), aus: filled(state.aus), kleb: filled(state.kleb) }, res: { s: lastTotal, d: num(state.kern) + 2 * lastTotal } } : null,
+  bot: () => abLast ? { data: { ab: filled(state.ab), abSoll: state.abSoll, abG0: state.abG0, abGA: state.abGA, abPmAus: state.abPmAus, abRS: state.abRS,
+      abOver: state.abOver, abUnder: state.abUnder, abWorth: state.abWorth, abMaxK: state.abMaxK },
+    res: { soll: abLast.soll, stangen: abLast.stangenGesamt, sp: abLast.gewaehlt.klebestellen, t: abLast.tamboure.length, ketten: abLast.ketten.length } } : null,
+  dm: () => dmLast ? { data: clone({ ...state.dm, rows: state.dm.rows.filter(r => !isEmpty(r)) }),
+    res: { S: dmLast.S, opts: dmLast.best.map(o => ({ w: o.waste, tot: o.tot, sets: dmLast.T.map((t, i) => o.n[i] ? [o.n[i], o.ds[i], t.D] : null).filter(Boolean) })) } } : null,
+  lm: () => {
+    const v = lmIds.map(id => num($(id).value)), H = num(state.huelse), [rN, rD, rM, n0, d] = v;
+    if (!(H > 0) || !(rN >= 1) || !(rD > H) || !(rM > 0) || !(d > H)) return null;
+    const n = n0 >= 1 ? Math.floor(n0) : 1, per = rM / (Math.floor(rN) * (rD * rD - H * H));
+    return { data: Object.fromEntries(lmIds.map(id => [id, $(id).value])), res: { n, d, m: per * n * (d * d - H * H), rN: Math.floor(rN), rD, rM } };
+  },
+};
+var histReady = false;
+const histT = {};
+function histQueue(type) { if (!histReady) return; clearTimeout(histT[type]); histT[type] = setTimeout(() => histRecord(type), HIST_WAIT); }
+function histRecord(type) {
+  clearTimeout(histT[type]); delete histT[type];
+  const snap = HIST_SNAP[type](); if (!snap) return;
+  const sig = JSON.stringify([snap.data, histParams()]);
+  if (hist.some(h => h.type === type && h.sig === sig)) return;          // gleiches Ergebnis schon gespeichert
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), type, sig, p: histParams(), ...snap };
+  // Noch am Tippen (letzter Eintrag desselben Rechners < 20 s alt): ersetzen statt anhängen
+  if (hist[0] && hist[0].type === type && e.t - hist[0].t < 12000) hist[0] = e; else hist.unshift(e);
+  hist = hist.slice(0, HIST_MAX); histSave();
+  if (histDlg.classList.contains('on')) histRender();
+}
+const histFlush = () => Object.keys(histT).forEach(histRecord);
+document.addEventListener('visibilitychange', () => { if (document.hidden) histFlush(); });
+window.addEventListener('pagehide', histFlush);
+
+const histDlg = $('histDlg'); let histF = '';
+const hEsc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function histText(h) {
+  const u = h.p.einheit || '', r = h.res;
+  if (h.type === 'main') {
+    const rows = h.data.rows.filter(x => num(x.n) > 0 && num(x.d) > 0).map(x => `${x.n} × ${fmt(num(x.d))}`).join(' · ');
+    const rng = (l0, k) => { const l = l0.map(readRange).filter(Boolean); return l.length ? ` · ${k} ` + l.map(x => `${fmt(x.von)}–${fmt(x.bis)}`).join(', ') : ''; };
+    return { tag: L('Schwarte', 'Build-up'), title: `${fmt(r.s)} ${u}`, sub: (rows || L('nur Ausschuss/Klebestelle', 'waste/splice only')) + rng(h.data.aus, L('Ausschuss', 'waste')) + rng(h.data.kleb, L('Klebest.', 'splice')),
+      extra: `${L('Tambour-Ø', 'Reel Ø')} ${fmt(r.d)} ${u}` };
+  }
+  if (h.type === 'dm') {
+    const o = r.opts[0], c = { K: num(h.p.kern), F: Number.isFinite(num(h.p.faktor)) ? num(h.p.faktor) : 1 };
+    const w = o.w > 1e-6 ? `${L('Rest', 'Rest')} ${fmt(schwForPaper(c, o.w, 0))} ${u}` : L('kein Rest', 'no rest');
+    return { tag: L('Durchmesser', 'Diameters'), title: w, sub: o.sets.map(x => `${x[0]} × Ø ${fmt(x[1])}`).join(' + '),
+      extra: L(`Schwarte ${fmt(r.S)} ${u} · Soll ${[...new Set(o.sets.map(x => fmt(x[2])))].join(' / ')}`, `Build-up ${fmt(r.S)} ${u} · target ${[...new Set(o.sets.map(x => fmt(x[2])))].join(' / ')}`) };
+  }
+  if (h.type === 'bot') return { tag: 'Bot', title: `${r.stangen} ${L('Stangen', 'sets')}`, sub: L(`Soll-Ø ${fmt(r.soll)} ${u} · ${r.t} Abriss-Tamboure (${h.data.ab.map(x => fmt(num(x.s))).join(', ')})`, `Target Ø ${fmt(r.soll)} ${u} · ${r.t} partial reels (${h.data.ab.map(x => fmt(num(x.s))).join(', ')})`),
+    extra: L(`${r.sp} ${r.sp === 1 ? 'Klebestelle' : 'Klebestellen'} · ${r.ketten} ${r.ketten === 1 ? 'Kette' : 'Ketten'}`, `${r.sp} ${r.sp === 1 ? 'splice' : 'splices'} · ${r.ketten} ${r.ketten === 1 ? 'chain' : 'chains'}`) };
+  return { tag: L('Laufmeter', 'Metres'), title: `${fmt(r.m, 0)} m`, sub: L(`${r.n} ${r.n === 1 ? 'Stange' : 'Stangen'} à ${fmt(r.d)} ${u}`, `${r.n} ${r.n === 1 ? 'set' : 'sets'} at ${fmt(r.d)} ${u}`),
+    extra: L(`Referenz: ${r.rN} × ${fmt(r.rD)} ${u} = ${fmt(r.rM, 0)} m`, `Reference: ${r.rN} × ${fmt(r.rD)} ${u} = ${fmt(r.rM, 0)} m`) };
+}
+function histRender() {
+  const list = hist.filter(h => !histF || h.type === histF), box = $('histList');
+  $('histFil').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.f === histF));
+  $('histClear').disabled = !hist.length;
+  if (!list.length) { box.innerHTML = `<div class="hempty">${L('Noch keine Ergebnisse gespeichert. Sobald etwas errechnet ist, erscheint es hier.', 'No results saved yet. As soon as something is calculated it shows up here.')}</div>`; return; }
+  const loc = EN() ? 'en-GB' : 'de-DE', today = new Date().toDateString(), yest = new Date(Date.now() - 864e5).toDateString();
+  let day = '', html = '';
+  list.forEach(h => {
+    const dt = new Date(h.t), ds = dt.toDateString();
+    if (ds !== day) { day = ds; html += `<div class="hday">${ds === today ? L('Heute', 'Today') : ds === yest ? L('Gestern', 'Yesterday') : dt.toLocaleDateString(loc, { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })}</div>`; }
+    const x = histText(h), pc = h.p.huelse !== state.huelse || h.p.kern !== state.kern || h.p.faktor !== state.faktor;
+    html += `<div class="hitem"><div class="hm" data-load="${h.id}" role="button" tabindex="0">
+      <div class="ht"><b>${hEsc(x.title)}</b><span class="tag ${h.type}">${hEsc(x.tag)}</span><span class="unit">${dt.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' })}</span></div>
+      <div class="hs">${hEsc(x.sub)}</div>
+      <div class="hp">${hEsc(x.extra)} · ${L('Hülse', 'Core')} ${hEsc(h.p.huelse)} · ${L('Eisen', 'Spool')} ${hEsc(h.p.kern)} · F ${hEsc(h.p.faktor)}${pc ? ` · <span class="warn">${L('andere Parameter als jetzt', 'different parameters than now')}</span>` : ''}</div>
+    </div><button class="hx" type="button" data-del="${h.id}" aria-label="${L('Eintrag löschen', 'Delete entry')}">×</button></div>`;
+  });
+  box.innerHTML = html;
+}
+function histLoad(h) {
+  histFlush();
+  const d = clone(h.data);
+  histDlg.classList.remove('on');
+  if (h.type === 'main') {
+    ['rows', 'aus', 'kleb'].forEach(k => { state[k] = d[k].length ? d[k] : [(LISTS[k].first || LISTS[k].make)()]; renderList(k); });
+    update(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else if (h.type === 'bot') {
+    state.ab = d.ab.length ? d.ab : [emptyAb()]; delete d.ab;
+    Object.assign(state, d); renderList('ab'); update(); $('abBtn').click();
+  } else if (h.type === 'dm') {
+    if (!d.rows || !d.rows.length) d.rows = [{ d: '', n: '' }];
+    state.dm = d; localStorage.setItem(KEY, JSON.stringify(state)); dmOpen();
+  } else {
+    state.lm = d; localStorage.setItem(KEY, JSON.stringify(state)); $('lmBtn').click();
+  }
+}
+$('histBtn').addEventListener('click', () => { histFlush(); histRender(); histDlg.classList.add('on'); });
+$('histClose').addEventListener('click', () => histDlg.classList.remove('on'));
+histDlg.addEventListener('click', e => { if (e.target === histDlg) histDlg.classList.remove('on'); });
+$('histFil').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { histF = b.dataset.f; histRender(); } });
+$('histList').addEventListener('click', e => {
+  const del = e.target.closest('[data-del]');
+  if (del) { hist = hist.filter(h => h.id !== del.dataset.del); histSave(); histRender(); return; }
+  const ld = e.target.closest('[data-load]');
+  if (ld) { const h = hist.find(x => x.id === ld.dataset.load); if (h) histLoad(h); }
+});
+$('histClear').addEventListener('click', () => {
+  if (!confirm(L('Gesamte History auf diesem Gerät löschen?', 'Delete the whole history on this device?'))) return;
+  hist = []; histSave(); histRender();
+});
+histReady = true;
 
 // ---------- Claude (nur Admins, über den Server – der API-Schlüssel liegt nie in der App) ----------
 const API = location.protocol.startsWith('http') ? '/api' : 'https://fuzzypro.app/api';
@@ -1705,6 +2185,27 @@ const I18N = {
 "Schwarte-Rechner": "Build-up calculator",
 "Parameter": "Parameters",
 "Zeilen leeren": "Clear rows",
+"Bisher errechnete Ergebnisse – antippen zum Laden": "Previously calculated results – tap to load",
+"Alle": "All",
+"Tambourschwarte": "Reel build-up",
+"Laufmeter": "Running metres",
+"Wird nur lokal auf diesem Gerät gespeichert (die letzten 300 Ergebnisse) und nirgendwohin gesendet.": "Stored only locally on this device (the last 300 results) and never sent anywhere.",
+"Alles löschen": "Delete all",
+"Einstellungen": "Settings",
+"Schriftgröße, Farbdesign, Startbildschirm": "Font size, color design, home screen",
+"Zurück zu Parameter": "Back to parameters",
+"Schriftgröße": "Font size",
+"Design": "Design",
+"Klein": "Small",
+"Normal": "Normal",
+"Groß": "Large",
+"Sehr groß": "Extra large",
+"Schiefergrau, klar": "Slate grey, clean",
+"Navy mit Leuchten": "Navy with glow",
+"Verlauf, Milchglas": "Gradient, frosted glass",
+"Wird sofort übernommen und auf dem Handy gespeichert.": "Applied instantly and saved on this device.",
+"App": "App",
+"Zum Startbildschirm hinzufügen": "Add to home screen",
 "Stangen": "Sets",
 "Ausschuss im Tambour": "Waste in the reel",
 "Schwarte gemessen vom Eisen nach außen. Das Papier in diesen Bereichen fällt weg, der Tambour muss um diese Papiermenge größer gewickelt werden.": "Build-up measured from the spool outwards. The paper in these ranges is lost, so the reel has to be wound larger by that amount of paper.",
@@ -1717,6 +2218,19 @@ const I18N = {
 "Laufmeter-Rechner": "Running metres calculator",
 "Aus bekannten Stangen (Anzahl, Ø und Laufmeter) die Laufmeter für andere Stangen und Durchmesser berechnen.": "From known sets (number, Ø and running metres), calculate the running metres for other sets and diameters.",
 "Laufmeter-Rechner öffnen": "Open running metres calculator",
+"Verschiedene Durchmesser (geringster Ausschuss)": "Different diameters (least waste)",
+"Verschiedene Durchmesser": "Different diameters",
+"Mehrere Soll-Durchmesser aus einem Tambour: Die 3 Kombinationen, bei denen am wenigsten Ausschuss übrig bleibt.": "Several target diameters from one reel: the 3 combinations that leave the least waste.",
+"Die 3 Möglichkeiten mit dem geringsten Ausschuss": "The 3 options with the least waste",
+"Tambourschwarte verfügbar": "Available reel build-up",
+"Ausschuss unten am Tambour": "Waste at the bottom of the reel",
+"Toleranz": "Tolerance",
+"Wie beim Klebestellen-Bot: erlaubt ist Soll − Untermaß bis Soll + Übermaß (Übermaß höchstens 5 mm).": "As in the Splice Bot: allowed is target − undersize up to target + oversize (oversize at most 5 mm).",
+"Solldurchmesser": "Target diameters",
+"Jeden Ø mind. 1×": "Each Ø at least 1×",
+"Ø darf wegfallen": "Ø may be left out",
+"Durchmesser": "Diameters",
+"Gerechnet wird mit der Papierfläche wie im Hauptrechner: Stangen × (Ø² − Hülse²), Hülse, Eisen und Korrekturfaktor aus den Parametern. Alle Stangen mit demselben Soll-Ø bekommen denselben Ø. Rest = Papier, das übrig bleibt (Ausschuss), angegeben als Schwarte.": "Calculated with the paper area as in the main calculator: sets × (Ø² − core²), core, spool and correction factor from the parameters. All sets with the same target Ø get the same Ø. Rest = paper left over (waste), given as build-up.",
 "Laufmeter ↔ Stangen-Ø": "Running metres ↔ set Ø",
 "Bekannt": "Known",
 "Fehlerstelle (z. B. Loch)": "Defect (e.g. hole)",

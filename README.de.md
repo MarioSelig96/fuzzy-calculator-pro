@@ -37,9 +37,11 @@ Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt un
 | **Schwarte ändern** | Gibt eine neue Schwarte vor und rechnet die Stangendurchmesser zurück, entweder *proportional* oder *Balance* (alle gleich groß). Einzelne Werte lassen sich festsetzen, die anderen gleichen aus. Die Soll-Grenzen gelten dabei immer. |
 | **Optimal-Einstellung** | Bei gleicher Stangenanzahl kommt die *letzte* Stange so nah wie möglich an das Soll. Alle Werte werden auf ein Raster gerundet. |
 | **Klebestellen-Bot** | Exakte Optimierung über alle Gruppierungen von bis zu 12 Abriss-Tambouren. Er zeigt für jede sinnvolle Anzahl Klebestellen den geringsten Ausschuss, dazu die zwei nächstbesten Aufteilungen (z. B. um einen Stumpen nicht zur anderen Maschine fahren zu müssen), und schlägt die Wechselgröße für den nächsten PM-Tambour vor. Einschränkungen („A nicht mit B“, „A allein“, „A läuft zuerst“, Rollenschneider je Tambour, max. Klebestellen) werden exakt berücksichtigt. |
+| **Verschiedene Durchmesser** | Mehrere Soll-Ø aus einem Tambour (bis zu 6, je mit automatischem Min/Max wie beim Klebestellen-Bot, optional feste Anzahl). Probiert alle Anzahl-Kombinationen durch und zeigt die 3 Möglichkeiten mit dem geringsten Ausschuss samt genauen Durchmessern. Eine Möglichkeit lässt sich mit einem Tipp in den Hauptrechner übernehmen. |
 | **Laufmeter-Rechner** | Aus bekannten Stangen (Anzahl, Ø, Laufmeter) die Laufmeter für andere Stangen und Durchmesser. Für eine Fehlerstelle (z. B. Loch) bei bekanntem Laufmeter schlägt er die Wechselgröße des Tambours vor, bei der der Fehler im Toleranzbereich einer Stange landet – möglichst in der Mitte –, sodass die Stange dort beendet wird statt zu kleben. |
 | **Zugabe Hülsenbreite** | Breite × Promille / 1000. |
-| **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit, Sprache. |
+| **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit, Sprache. Untermenü **Design**: Schriftgröße (4 Stufen), 3 Farbdesigns (Slate Steel, Deep Ocean, Midnight) und „Zum Startbildschirm hinzufügen“. |
+| **History** | Jedes errechnete Ergebnis (Schwarte, Klebestellen-Bot, Laufmeter, verschiedene Durchmesser) wird automatisch gespeichert – nur lokal auf dem Gerät, die letzten 300. Filter je Rechner, antippen lädt die Eingaben wieder. |
 
 ## Begriffe
 
@@ -117,6 +119,8 @@ Die wichtigsten Funktionen in `index.html`:
 | `scCalc()`, `distribute()`, `editRow()` | Schwarte ändern (proportional / Balance / festgesetzte Zeilen) |
 | `optCalc()` | Optimal-Einstellung (letzte Stange auf Soll) |
 | `abCalc()` | Klebestellen-Bot (k-best-DP über Teilmengen, Alternativen, PM-Wechselgrößen) |
+| `dmCalc()` | Verschiedene Durchmesser (Suche über Anzahl-Kombinationen, geringster Ausschuss) |
+| `histRecord()`, `histRender()` | History (nur lokal, `localStorage`-Schlüssel `fuzzypro-history`) |
 | `schwForPaper(c, P, L)` | Papierfläche → Schwarte auf einem Tambour mit Verlustring L |
 | `L(de, en)`, `I18N` | Sprache: Texte mit Zahlen über `L()`, feste Texte über die Tabelle `I18N` |
 
@@ -126,7 +130,7 @@ Die Live-Version hat im Klebestellen-Bot eine optionale **Claude-Hilfe** (KI). S
 
 Wer die App selbst hostet, bekommt den kompletten Rechner inklusive Klebestellen-Bot. Nur die Claude-Knöpfe bleiben ohne passenden Server ohne Funktion. Die App ruft dafür `/api/...` auf derselben Domain auf (bzw. `https://fuzzypro.app/api`, wenn sie als Datei geöffnet wird).
 
-Die App enthält kein Tracking und keine Analyse. Gerechnet wird ausschließlich auf dem Gerät. Nur beim Öffnen des Klebestellen-Bots fragt die App beim Server nach, ob Claude gerade verfügbar ist. Dabei schickt sie eine zufällige Geräte-ID mit, die nur für das Tageslimit der freien Claude-Anfragen dient.
+Die App enthält kein Tracking und keine Analyse. Gerechnet wird ausschließlich auf dem Gerät, und auch die History bleibt auf dem Gerät. Nur beim Öffnen des Klebestellen-Bots fragt die App beim Server nach, ob Claude gerade verfügbar ist. Dabei schickt sie eine zufällige Geräte-ID mit, die nur für das Tageslimit der freien Claude-Anfragen dient.
 
 ## Lizenz
 
