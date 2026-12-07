@@ -8,7 +8,7 @@ Ein Rechner für die Papierindustrie. Er beantwortet am Rollenschneider drei Fra
 2. **Wie verteile ich eine vorhandene Schwarte** so auf die Stangen, dass alles innerhalb der Soll-Toleranzen bleibt und die letzte Stange möglichst genau auf Soll kommt?
 3. **Wie klebe ich mehrere Abriss-Tamboure (Stumpen) am besten zusammen**, mit möglichst wenig Klebestellen und möglichst wenig Ausschuss? Das macht der *Klebestellen-Bot*.
 
-Live-Version: **https://fuzzypro.app**. Die Oberfläche gibt es auf Deutsch und Englisch (*Parameter → Sprache*).
+Live-Version: **https://reelcalc.app**. Die Oberfläche gibt es auf Deutsch und Englisch (*Parameter → Sprache*).
 
 Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt und ohne Framework. Sie läuft als installierbare PWA und funktioniert nach dem ersten Öffnen auch offline. Alle Eingaben bleiben im `localStorage` des Geräts.
 
