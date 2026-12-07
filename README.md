@@ -179,6 +179,8 @@ The most important functions in `index.html`:
 
 ## Privacy
 
+Legal notice and privacy policy of the website: [reelcalc.app/en/legal-notice](https://reelcalc.app/en/legal-notice/) · [reelcalc.app/en/privacy](https://reelcalc.app/en/privacy/) (with a contact form).
+
 The app contains no tracking, no analytics and no cookies. All calculations run on the device; inputs and history stay in the browser's or app's storage (localStorage). The app sends no data to a server. The former optional Claude assistant (AI) in the Splice Bot was removed in version 3.43; constraints are entered by hand since then.
 
 ## License

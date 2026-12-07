@@ -482,6 +482,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <p class="hint">Er berechnet die benötigte Tambourschwarte aus Stangen, Rollendurchmesser und Hülse, plant Klebestellen (Splice) und Ausschuss im Tambour und findet die optimale Einstellung für die letzte Stange.</p>
     <p class="hint">Auf Englisch heißt er Tambour Calculator bzw. Reel Calculator – für Reel, Build-up und Splice.</p>
     <p class="hint">Open Source (MIT-Lizenz): <a href="https://github.com/MarioSelig96/fuzzy-calculator-pro" target="_blank" rel="noopener">Quellcode auf GitHub</a></p>
+    <p class="hint" id="legalLinks"><a href="https://reelcalc.app/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="https://reelcalc.app/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></p>
   </section>
 </main>
 
@@ -1154,6 +1155,12 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.45', d: '2026-12-07', de: [
+      '<b>Impressum und Datenschutzerklärung</b>: unten unter „Über den Tambour Rechner“ verlinkt (öffnet reelcalc.app). Die App selbst sammelt weiterhin keine Daten.',
+      '<b>Kontaktformular</b> im Impressum auf reelcalc.app – für Fragen, Fehler und Ideen.'],
+    en: [
+      '<b>Legal notice and privacy policy</b>: linked at the bottom under “About the tambour calculator” (opens reelcalc.app). The app itself still collects no data.',
+      '<b>Contact form</b> in the legal notice on reelcalc.app – for questions, bugs and ideas.'] },
   { v: '3.44', d: '2026-12-07', de: [
       '<b>Kombibreite-Rechner</b>: neues Feld <b>Angezeigte Kombis</b> – wie viele Möglichkeiten angezeigt werden (Standard 3, bis 20).',
       '<b>Klebestellen-Bot</b>: unter „Erweiterte Regeln“ neues Feld <b>Angezeigte Aufteilungen</b> – optimale plus nächstbeste Aufteilungen (Standard 3, bis 10).'],
@@ -2783,6 +2790,7 @@ function i18nNode(n) {
 if (EN()) {
   document.documentElement.lang = 'en';
   { const de = $('docs-de'), en = $('docs-en'); if (de && en) { de.hidden = true; en.hidden = false; } }
+  $('legalLinks').innerHTML = '<a href="https://reelcalc.app/en/legal-notice/" target="_blank" rel="noopener">Legal notice</a> · <a href="https://reelcalc.app/en/privacy/" target="_blank" rel="noopener">Privacy</a>';
   document.title = 'Tambour Calculator – Reel, Build-up & Splice Calculator';
   i18nNode(document.body);
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(i18nNode))).observe(document.body, { childList: true, subtree: true });

@@ -178,6 +178,8 @@ Die wichtigsten Funktionen in `index.html`:
 
 ## Datenschutz
 
+Impressum und Datenschutzerklärung der Website: [reelcalc.app/impressum](https://reelcalc.app/impressum/) · [reelcalc.app/datenschutz](https://reelcalc.app/datenschutz/) (dort gibt es auch ein Kontaktformular).
+
 Die App enthält kein Tracking, keine Analyse und keine Cookies. Gerechnet wird ausschließlich auf dem Gerät, Eingaben und History bleiben im Speicher des Browsers bzw. der App (localStorage). Die App sendet keine Daten an einen Server. Die frühere optionale Claude-Hilfe (KI) im Klebestellen-Bot wurde mit Version 3.43 entfernt; Einschränkungen werden seitdem von Hand eingetragen.
 
 ## Lizenz
