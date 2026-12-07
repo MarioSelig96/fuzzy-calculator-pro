@@ -379,6 +379,24 @@ The app tries all count combinations (depth-first search, cut off as soon as `mi
 
 With very many combinations (over 1 million steps) the search is limited and a note is shown. The rest is given as build-up (`schwForPaper` without loss ring) and as a share of the paper. "Use in the calculator" writes the sets (Ø rounded to 0.01) and the bottom waste into the main calculator, which then gives the available build-up again.
 
+## 5d. Combination width calculator (`kbCalc`)
+
+### Task
+
+On the winder, several roll widths `b₁ … bₘ` (in cm, up to 8 rows) are cut side by side into one combination. The combination width `W = Σ nᵢ · bᵢ` must lie between the narrowest combination `Wmin` and the maximum combination width `Wmax`. If the combination is too wide, no edge trim is left. If it is too narrow, the edge trim strip gets too wide and clogs the chute to the pulper. The calculator looks for the 3 combinations with the least waste:
+
+```
+waste = Wmax − W        (Wmin ≤ W ≤ Wmax)
+```
+
+### Search
+
+The app works in 1/100 cm (integers, no rounding errors). Equal widths are merged. The count per row is an upper limit (empty = any). With “Each width at least 1×” every width appears at least once. A depth-first search tries all counts, widest widths first, and stops as soon as `W > Wmax`. The 3 widest combinations are kept; for equal width, the one with fewer rolls wins. A branch is skipped if even all rolls still allowed cannot beat the third-best combination. Above 2 million steps the search is limited.
+
+### If no combination fits
+
+If no combination lies in the range, the app searches up to `Wmax + largest width` for the closest combinations: the widest below `Wmin` (shown as “x cm below the narrowest combination”) and the narrowest above `Wmax` (“x cm above the maximum width”).
+
 ## 6. Rounding and tolerances
 
 - All results are shown with one decimal place. Internally the app keeps calculating with unrounded values so that rounding errors do not add up.

@@ -377,6 +377,24 @@ Die App probiert alle Anzahl-Kombinationen durch (Tiefensuche mit Abbruch, sobal
 
 Bei sehr vielen Kombinationen (über 1 Mio. Schritte) wird die Suche begrenzt und ein Hinweis angezeigt. Der Rest wird als Schwarte angegeben (`schwForPaper` ohne Verlustring) und als Anteil am Papier. „In den Rechner übernehmen“ schreibt die Stangen (Ø auf 0,01 gerundet) und den Ausschuss unten in den Hauptrechner, der dann wieder die verfügbare Schwarte ergibt.
 
+## 5d. Kombibreite-Rechner (`kbCalc`)
+
+### Aufgabe
+
+Am Rollenschneider werden mehrere Rollenbreiten `b₁ … bₘ` (in cm, bis zu 8 Zeilen) nebeneinander zu einer Kombi geschnitten. Die Kombibreite `W = Σ nᵢ · bᵢ` muss zwischen der schmalsten Kombi `Wmin` und der maximalen Kombibreite `Wmax` liegen. Ist die Kombi zu breit, bleibt kein Randbeschnitt mehr. Ist sie zu schmal, wird der Randbändel zu breit und verstopft den Trichter zum Pulper. Gesucht sind die 3 Kombis mit dem wenigsten Ausschuss:
+
+```
+Ausschuss = Wmax − W        (Wmin ≤ W ≤ Wmax)
+```
+
+### Suche
+
+Gerechnet wird in 1/100 cm (ganze Zahlen, keine Rundungsfehler). Gleiche Breiten werden zusammengefasst. Die Anzahl je Zeile ist eine Obergrenze (leer = beliebig). Mit „Jede Breite mind. 1×“ kommt jede Breite mindestens einmal vor. Die App probiert per Tiefensuche alle Anzahlen durch, die breitesten Breiten zuerst, und bricht ab, sobald `W > Wmax`. Behalten werden die 3 breitesten Kombis, bei gleicher Breite die mit weniger Rollen. Ein Zweig wird übersprungen, wenn er selbst mit allen noch erlaubten Rollen die drittbeste Kombi nicht mehr übertreffen kann. Über 2 Mio. Schritte wird die Suche begrenzt.
+
+### Wenn keine Kombi passt
+
+Liegt keine Kombi im Bereich, sucht die App bis `Wmax + größte Breite` die nächstliegenden Kombis: die breiteste unter `Wmin` (angezeigt als „x cm unter der schmalsten Kombi“) und die schmalste über `Wmax` („x cm über der maximalen Kombibreite“).
+
 ## 6. Rundung und Toleranzen
 
 - Alle Ergebnisse werden auf eine Nachkommastelle angezeigt. Intern rechnet die App ungerundet weiter, damit sich Rundungsfehler nicht aufsummieren.

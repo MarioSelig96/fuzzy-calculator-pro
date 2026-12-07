@@ -39,12 +39,13 @@ The app is a single HTML file with no dependencies, no build step and no framewo
 | **Optimal setting** | Keeps the number of sets and brings the *last* set as close to target as possible. All values are rounded to a grid. |
 | **Splice Bot** | Exact optimisation over all groupings of up to 12 partial reels. It shows the least waste for every sensible number of splices, plus the two next-best groupings (e.g. so a stub does not have to be moved to the other winder). It also suggests the change size for the next PM reel. Constraints ("A not with B", "A alone", "A runs first", winder per reel, max. splices) are taken into account exactly. |
 | **Different diameters** | Several target diameters from one reel (up to 6, each with automatic min/max like the Splice Bot, optional fixed count). Tries all count combinations and shows the 3 options with the least waste, with exact diameters; one tap puts an option into the main calculator. |
+| **Combination width calculator** | Roll widths (cm) with a count per row, narrowest and maximum combination width: shows the 3 combinations with the least waste (maximum width − combination). If none fits, it shows how many cm the closest one is below or above. |
 | **Running metres calculator** | From known sets (number, Ø, running metres), the running metres for other sets and diameters. For a defect (e.g. a hole) at a known running metre, it suggests the reel change size at which the defect lands within the tolerance range of a set – ideally in the middle – so the set is ended there instead of splicing. |
 | **Core width allowance** | Width × per mille / 1000. |
 | **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. Submenu **Design**: font size (4 steps), 6 colour designs (Slate Steel, Deep Ocean, Midnight, Aurora, Sunset and the light Daylight), layout and "Add to home screen". |
 | **Layout** | Every section (waste and splice separately) can be moved up or down by the ⠿ handle at its top right (or with the arrow keys). The order is saved on the device; *Design → Restore default order* resets it. |
 | **What’s new** | Button in the header (✦) with all new features and updates in German and English; a red dot marks news you have not seen yet. |
-| **History** | Every calculated result (build-up, Splice Bot, running metres, different diameters) is saved automatically – only locally on the device, the last 300. Filter by calculator, tap to load the inputs again. |
+| **History** | Every calculated result (build-up, Splice Bot, running metres, different diameters, combination width) is saved automatically – only locally on the device, the last 300. Filter by calculator, tap to load the inputs again. |
 
 ## Terms
 
@@ -171,6 +172,7 @@ The most important functions in `index.html`:
 | `optCalc()` | Optimal setting (last set on target) |
 | `abCalc()` | Splice Bot (k-best DP over subsets, alternatives, PM change sizes) |
 | `dmCalc()` | Different diameters (search over count combinations, least waste) |
+| `kbCalc()` | Combination width calculator (roll widths between narrowest and maximum width, least waste) |
 | `histRecord()`, `histRender()` | History (local only, `localStorage` key `fuzzypro-history`) |
 | `schwForPaper(c, P, L)` | Paper area → build-up on a reel with loss ring L |
 | `L(de, en)`, `I18N` | Language: texts with numbers via `L()`, fixed texts via the `I18N` table |

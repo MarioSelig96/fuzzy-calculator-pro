@@ -114,6 +114,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   html[data-theme="daylight"] .actbtn { box-shadow: 0 2px 8px rgba(20,32,48,.20); }
   html[data-theme="daylight"] .y2, html[data-theme="daylight"] .lim.l2, html[data-theme="daylight"] .hitem .tag.lm { color: #b06a00; }
   html[data-theme="daylight"] .hitem .tag.dm { color: #7c3aed; }
+  html[data-theme="daylight"] .hitem .tag.kb { color: #0e7c86; }
   html[data-theme="daylight"] .gauge .tick { background: #e09a00; }
   .y2 { color: #ffd27a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -184,6 +185,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   .hitem .tag.bot { border-color: rgba(76,211,155,.4); color: var(--ok); }
   .hitem .tag.dm { border-color: rgba(200,160,255,.45); color: #c9a6ff; }
   .hitem .tag.lm { border-color: rgba(255,210,122,.45); color: #ffd27a; }
+  .hitem .tag.kb { border-color: rgba(120,220,230,.45); color: #7fdbe6; }
   .hitem .hs { font-size: .82rem; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
   .hitem .hp { font-size: .74rem; color: var(--dim); margin-top: 2px; }
   .hitem .hx { border: 0; background: transparent; color: var(--dim); font-size: 1.2rem; padding: 6px; line-height: 1; }
@@ -196,6 +198,9 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   .dmopt table { margin-top: 6px; font-size: .88rem; }
   .dmopt .btn { width: 100%; margin-top: 8px; padding: 9px; font-size: .88rem; }
   #dmRows .row { grid-template-columns: 28px 1fr 1fr 30px; }
+  #kbRows .row { grid-template-columns: 28px 1fr 1fr 30px; }
+  .dmopt .kbbar { display: flex; height: 22px; margin-top: 8px; border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(45deg, rgba(255,107,107,.25) 0 4px, transparent 4px 8px); border: 1px solid var(--input-b); }
+  .dmopt .kbbar span { background: color-mix(in srgb, var(--accent) 40%, var(--input)); border-right: 1px solid var(--bg, #1c2530); font-size: .68rem; display: grid; place-items: center; overflow: hidden; white-space: nowrap; color: var(--text, inherit); }
   .subbtn { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border-radius: 12px;
     border: 1px solid rgba(74,163,232,.30); background: rgba(74,163,232,.05); color: var(--text); font: inherit; text-align: left; }
   .subbtn img { width: 36px; height: 36px; border-radius: 9px; }
@@ -459,6 +464,13 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <button class="btn primary" id="lmBtn" type="button" style="width:100%">Laufmeter-Rechner öffnen</button>
   </section>
 
+  <section data-sec="kb">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
+    <h2>Kombibreite-Rechner</h2>
+    <p class="hint" style="margin:0 0 10px">Rollenbreiten am Rollenschneider kombinieren: Die 3 Kombis zwischen schmalster und breitester erlaubter Kombibreite, bei denen am wenigsten Ausschuss bleibt.</p>
+    <button class="btn primary" id="kbBtn" type="button" style="width:100%">Kombibreite-Rechner öffnen</button>
+  </section>
+
 
   <section data-sec="formel">
     <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
@@ -572,6 +584,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
       <button type="button" data-f="bot">Klebestellen-Bot</button>
       <button type="button" data-f="lm">Laufmeter</button>
       <button type="button" data-f="dm">Durchmesser</button>
+      <button type="button" data-f="kb">Kombibreite</button>
     </div>
     <div id="histList"></div>
     <p class="hint">Wird nur lokal auf diesem Gerät gespeichert (die letzten 300 Ergebnisse) und nirgendwohin gesendet.</p>
@@ -735,6 +748,30 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <p class="hint" style="margin-bottom:0">Laufmeter = Stangen × (Ø² − Hülse²), Hülsen-Ø aus den Parametern. Gilt für dasselbe Papier (gleiche Dicke).</p>
     <div class="dlg-actions">
       <button class="btn primary" id="lmClose" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="kbDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="kbTitle">
+    <div class="par-head">
+      <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><rect x="3" y="11" width="11" height="14" rx="1.5"/><rect x="15" y="11" width="8" height="14" rx="1.5"/><rect x="24" y="11" width="9" height="14" rx="1.5"/><path d="M3 6h30M3 4v4M33 4v4"/><path d="M3 30h3M30 30h3" stroke-dasharray="1 1.5"/></svg></div>
+      <div><div class="h2" role="heading" aria-level="2" id="kbTitle">Kombibreite-Rechner</div><p>Die 3 Kombis mit dem geringsten Ausschuss</p></div>
+    </div>
+    <div class="grid2">
+      <div><label for="kbMin">Schmalste Kombi (cm)</label><input id="kbMin" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="kbMax">Maximale Kombibreite (cm)</label><input id="kbMax" type="number" inputmode="decimal" step="any" min="0"></div>
+    </div>
+    <div class="abh">Rollenbreiten</div>
+    <div id="kbRows"></div>
+    <div class="seg" id="kbEach">
+      <button type="button" data-each="1">Jede Breite mind. 1×</button>
+      <button type="button" data-each="0">Breite darf wegfallen</button>
+    </div>
+    <div id="kbOut"></div>
+    <p class="hint">Zu breit: Am Rollenschneider bleibt kein Randbeschnitt mehr. Zu schmal: Der Randbändel wird zu breit und verstopft den Trichter zum Pulper. Ausschuss = maximale Kombibreite − Kombi. Anzahl = höchstens so viele Rollen dieser Breite in einer Kombi (leer = beliebig).</p>
+    <div class="dlg-actions">
+      <button class="btn primary" id="kbClose" type="button">Schließen</button>
     </div>
   </div>
 </div>
@@ -1154,6 +1191,10 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.39', d: '2026-12-07', de: [
+      '<b>Kombibreite-Rechner</b> (unter dem Laufmeter-Rechner): Rollenbreiten mit Anzahl eingeben, schmalste und maximale Kombibreite festlegen – die 3 Kombis mit dem wenigsten Ausschuss. Passt keine Kombi, zeigt er, wie viele cm die nächste darunter bzw. darüber liegt.'],
+    en: [
+      '<b>Combination width calculator</b> (below the running metres calculator): enter roll widths with counts, set the narrowest and maximum combination width – the 3 combinations with the least waste. If none fits, it shows how many cm the closest one is below or above.'] },
   { v: '3.38', d: '2026-12-07', de: [
       '<b>3 neue Designs</b>, heller und bunter: <b>Aurora</b> (Polarlicht mit Mint), <b>Sunset</b> (warmes Abendrot) und <b>Daylight</b> (helles Design mit weißen Karten). Unter Parameter → Design.'],
     en: [
@@ -2151,6 +2192,141 @@ $('dmBtn').addEventListener('click', dmOpen);
 $('dmClose').addEventListener('click', dmHide);
 dmDlg.addEventListener('click', e => { if (e.target === dmDlg) dmHide(); });
 
+// ---------- Kombibreite-Rechner: Rollenbreiten zwischen min. und max. Kombibreite, wenigster Ausschuss ----------
+const kbDlg = $('kbDlg'), KB_MAXROWS = 8, KB_NODES = 2e6;
+const kbCm = x => `${fmt(x / 100, x % 100 ? (x % 10 ? 2 : 1) : 0)} cm`;   // x in 1/100 cm
+let kbLast = null;
+function kbState() {
+  const d = state.kb = state.kb || {};
+  if (!Array.isArray(d.rows) || !d.rows.length) d.rows = [{ b: '', n: '' }, { b: '', n: '' }];
+  if (d.each === undefined) d.each = '1';
+  return d;
+}
+const kbSave = () => localStorage.setItem(KEY, JSON.stringify(state));
+function kbRenderRows(focusLast) {
+  const d = kbState(), box = $('kbRows');
+  box.innerHTML = '';
+  d.rows.forEach((r, i) => {
+    const el = document.createElement('div');
+    el.className = 'row';
+    el.innerHTML = `<div class="nr">${i + 1}</div>
+      <div><label>${L('Rollenbreite', 'Roll width')} <span class="unit">(cm)</span></label><input data-k="b" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label>${L('Anzahl max.', 'Max. count')}</label><input data-k="n" type="number" inputmode="numeric" step="1" min="0" placeholder="${L('beliebig', 'any')}"></div>
+      ${d.rows.length > 1 ? `<button class="del" type="button" aria-label="${L('Zeile entfernen', 'Remove row')}">×</button>` : '<span></span>'}`;
+    el.querySelectorAll('input').forEach(inp => {
+      inp.value = r[inp.dataset.k] ?? '';
+      inp.addEventListener('input', e => { r[e.target.dataset.k] = e.target.value; kbSave(); kbSoon(); });
+    });
+    const del = el.querySelector('.del');
+    if (del) del.addEventListener('click', () => { d.rows.splice(i, 1); kbSave(); kbRenderRows(); kbCalc(); });
+    box.appendChild(el);
+  });
+  if (d.rows.length < KB_MAXROWS) {
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'add'; add.textContent = '+ ' + L('Zeile hinzufügen', 'Add row');
+    add.addEventListener('click', () => { d.rows.push({ b: '', n: '' }); kbSave(); kbRenderRows(true); kbCalc(); });
+    box.appendChild(add);
+  }
+  if (focusLast) { const inps = box.querySelectorAll('.row:last-of-type input'); if (inps[0]) inps[0].focus(); }
+}
+let kbT = 0;
+function kbSoon() { clearTimeout(kbT); kbT = setTimeout(kbCalc, 150); }
+function kbCalc() {
+  const d = kbState(), out = $('kbOut'), each = d.each !== '0';
+  $('kbEach').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.each === (each ? '1' : '0')));
+  kbLast = null;
+  const msg = t => { out.innerHTML = `<p class="hint">${t}</p>`; };
+  const c = x => Math.round(x * 100);              // in 1/100 cm rechnen (keine Rundungsfehler)
+  const mn = num(d.min), mx = num(d.max);
+  if (!(mx > 0)) return msg(L('Maximale Kombibreite eingeben.', 'Enter the maximum combination width.'));
+  const MIN = mn > 0 ? c(mn) : 0, MAX = c(mx);
+  if (MIN > MAX) return msg(L('Schmalste Kombi ist breiter als die maximale Kombibreite.', 'Narrowest combination is wider than the maximum combination width.'));
+  // Breiten sammeln (gleiche Breite zusammengefasst)
+  const T = [];
+  for (const r of d.rows) {
+    const b = num(r.b); if (!(b > 0)) continue;
+    const nf = String(r.n ?? '').trim() === '' ? Infinity : Math.max(0, Math.floor(num(r.n)));
+    const ex = T.find(t => t.w === c(b));
+    if (ex) { ex.max += nf; continue; }
+    T.push({ b, w: c(b), max: nf });
+  }
+  if (!T.length) return msg(L('Mindestens eine Rollenbreite eingeben.', 'Enter at least one roll width.'));
+  T.sort((a, b) => b.w - a.w);
+  const need = each ? T.filter(t => t.max > 0).reduce((s, t) => s + t.w, 0) : 0;
+  // Alle Anzahl-Kombinationen durchsuchen, die 3 breitesten (= wenigster Ausschuss) zwischen MIN und MAX behalten
+  const n = new Array(T.length).fill(0), best = [];
+  let nodes = 0, cut = false;
+  const consider = w => {
+    if (w < MIN || w > MAX) return;
+    const tot = n.reduce((s, k) => s + k, 0); if (!tot) return;
+    best.push({ n: n.slice(), w, tot });
+    best.sort((a, b) => b.w - a.w || a.tot - b.tot);
+    if (best.length > 3) best.pop();
+  };
+  const rest = T.map((_, i) => T.slice(i).reduce((s, t) => s + (Number.isFinite(t.max) ? t.max * t.w : Infinity), 0));
+  const rec = (i, used) => {
+    if (++nodes > KB_NODES) { cut = true; return; }
+    if (i === T.length) { consider(used); return; }
+    if (best.length === 3 && used + rest[i] <= best[2].w && rest[i] !== Infinity) return;   // kann nicht mehr besser werden
+    const t = T[i], lo = each && t.max > 0 ? 1 : 0, hi = Math.min(t.max, Math.floor((MAX - used) / t.w));
+    for (let k = hi; k >= lo; k--) { n[i] = k; rec(i + 1, used + k * t.w); if (cut) break; }
+    n[i] = 0;
+  };
+  rec(0, 0);
+  if (!best.length) {
+    // Keine Kombi im Bereich: nächstliegende Kombi darunter (breiteste < MIN) und darüber (schmalste > MAX) suchen
+    const LIM = MAX + T[0].w;
+    let below = null, above = null; nodes = 0; cut = false;
+    const near = (i, used) => {
+      if (++nodes > KB_NODES) { cut = true; return; }
+      if (i === T.length) {
+        if (!n.some(k => k)) return;
+        if (used < MIN && (!below || used > below.w)) below = { n: n.slice(), w: used };
+        if (used > MAX && (!above || used < above.w)) above = { n: n.slice(), w: used };
+        return;
+      }
+      const t = T[i], lo = each && t.max > 0 ? 1 : 0, hi = Math.max(lo, Math.min(t.max, Math.floor((LIM - used) / t.w)));
+      for (let k = lo; k <= hi; k++) { n[i] = k; near(i + 1, used + k * t.w); if (cut) break; }
+      n[i] = 0;
+    };
+    near(0, 0);
+    const combo = o => T.map((t, i) => o.n[i] ? `${o.n[i]} × ${kbCm(t.w).replace(' cm', '')}` : '').filter(Boolean).join(' + ');
+    const card = (o, title, diff) => `<div class="dmopt"><div class="dmh"><b>${title} · ${kbCm(o.w)}</b><span class="dmw warn">${diff}</span></div>
+      <table><tr><td>${combo(o)}</td><td>${kbCm(o.w)}</td></tr></table></div>`;
+    out.innerHTML = `<p class="hint warn">${L('Keine Kombi liegt zwischen schmalster und maximaler Kombibreite. Am nächsten dran:', 'No combination lies between the narrowest and the maximum width. Closest:')}</p>`
+      + (below ? card(below, L('Zu schmal', 'Too narrow'), L(`${kbCm(MIN - below.w)} unter der schmalsten Kombi`, `${kbCm(MIN - below.w)} below the narrowest combination`)) : '')
+      + (above ? card(above, L('Zu breit', 'Too wide'), L(`${kbCm(above.w - MAX)} über der maximalen Kombibreite`, `${kbCm(above.w - MAX)} above the maximum width`)) : '')
+      + (each && need > MAX ? `<p class="hint">${L('Jede Breite 1× ist schon zu breit – „Breite darf wegfallen“ wählen oder Anzahlen ändern.', 'Each width once is already too wide – choose “Width may be dropped” or change the counts.')}</p>` : '')
+      + (cut ? `<p class="hint">${L('Sehr viele Kombinationen – Suche wurde begrenzt.', 'Very many combinations – search was limited.')}</p>` : '');
+    return;
+  }
+  const cm = kbCm;
+  const rolls = k => `${k} ${L(k === 1 ? 'Rolle' : 'Rollen', k === 1 ? 'roll' : 'rolls')}`;
+  out.innerHTML = best.map((o, j) => {
+    const aus = MAX - o.w;
+    const rows = T.map((t, i) => o.n[i] ? `<tr><td>${rolls(o.n[i])} ${L('à', 'at')} <b>${cm(t.w)}</b></td><td>${cm(o.n[i] * t.w)}</td></tr>` : '').join('');
+    const bar = T.flatMap((t, i) => Array(o.n[i]).fill(t)).map(t => `<span style="width:${t.w / MAX * 100}%">${fmt(t.b, t.w % 100 ? 1 : 0)}</span>`).join('');
+    return `<div class="dmopt${j === 0 ? ' best' : ''}"><div class="dmh"><b>${j + 1}. ${L('Kombi', 'Combination')} · ${cm(o.w)}</b>
+      <span class="dmw ${aus ? 'warn' : 'ok'}">${aus ? `${L('Ausschuss', 'Waste')} ${cm(aus)} (${fmt(aus / MAX * 100, 1)} %)` : L('kein Ausschuss', 'no waste')}</span></div>
+      <div class="kbbar" aria-hidden="true">${bar}</div>
+      <table>${rows}<tr><td>${L('Über der schmalsten Kombi', 'Above the narrowest combination')}</td><td>${MIN ? cm(o.w - MIN) : '–'}</td></tr></table></div>`;
+  }).join('') + (cut ? `<p class="hint">${L('Sehr viele Kombinationen – Suche wurde begrenzt.', 'Very many combinations – search was limited.')}</p>` : '');
+  kbLast = { T, best, MIN, MAX };
+  if (typeof histQueue === 'function') histQueue('kb');
+}
+function kbOpen() {
+  const d = kbState();
+  $('kbMin').value = d.min ?? ''; $('kbMax').value = d.max ?? '';
+  kbRenderRows(); kbDlg.classList.add('on'); kbCalc();
+  if (!$('kbMax').value) $('kbMin').focus();
+}
+const kbHide = () => { kbDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
+[['kbMin', 'min'], ['kbMax', 'max']].forEach(([id, k]) => $(id).addEventListener('input', e => { kbState()[k] = e.target.value; kbSave(); kbSoon(); }));
+$('kbEach').addEventListener('click', e => { const b = e.target.closest('[data-each]'); if (b) { kbState().each = b.dataset.each; kbSave(); kbCalc(); } });
+$('kbBtn').addEventListener('click', kbOpen);
+$('kbClose').addEventListener('click', kbHide);
+kbDlg.addEventListener('click', e => { if (e.target === kbDlg) kbHide(); });
+
 // ---------- History: errechnete Ergebnisse nur lokal speichern ----------
 const HIST_KEY = 'fuzzypro-history', HIST_MAX = 300, HIST_WAIT = 2500;
 let hist = [];
@@ -2174,6 +2350,8 @@ const HIST_SNAP = {
     return { data: Object.fromEntries(lmIds.map(id => [id, $(id).value])), res: { n, d, m: per * n * (d * d - H * H), rN: Math.floor(rN), rD, rM } };
   },
 };
+HIST_SNAP.kb = () => kbLast ? { data: clone({ ...state.kb, rows: state.kb.rows.filter(r => !isEmpty(r)) }),
+  res: { min: kbLast.MIN, max: kbLast.MAX, opts: kbLast.best.map(o => ({ w: o.w, rolls: kbLast.T.map((t, i) => o.n[i] ? [o.n[i], t.b] : null).filter(Boolean) })) } } : null;
 var histReady = false;
 const histT = {};
 function histQueue(type) { if (!histReady) return; clearTimeout(histT[type]); histT[type] = setTimeout(() => histRecord(type), HIST_WAIT); }
@@ -2207,6 +2385,11 @@ function histText(h) {
     const w = o.w > 1e-6 ? `${L('Rest', 'Rest')} ${fmt(schwForPaper(c, o.w, 0))} ${u}` : L('kein Rest', 'no rest');
     return { tag: L('Durchmesser', 'Diameters'), title: w, sub: o.sets.map(x => `${x[0]} × Ø ${fmt(x[1])}`).join(' + '),
       extra: L(`Schwarte ${fmt(r.S)} ${u} · Soll ${[...new Set(o.sets.map(x => fmt(x[2])))].join(' / ')}`, `Build-up ${fmt(r.S)} ${u} · target ${[...new Set(o.sets.map(x => fmt(x[2])))].join(' / ')}`) };
+  }
+  if (h.type === 'kb') {
+    const o = r.opts[0], aus = kbCm(r.max - o.w), wf = b => kbCm(Math.round(b * 100)).replace(' cm', '');
+    return { tag: L('Kombibreite', 'Comb. width'), title: kbCm(o.w), sub: o.rolls.map(x => `${x[0]} × ${wf(x[1])}`).join(' + '),
+      extra: L(`Ausschuss ${aus} · Kombi ${kbCm(r.min)} – ${kbCm(r.max)}`, `Waste ${aus} · combination ${kbCm(r.min)} – ${kbCm(r.max)}`) };
   }
   if (h.type === 'bot') return { tag: 'Bot', title: `${r.stangen} ${L('Stangen', 'sets')}`, sub: L(`Soll-Ø ${fmt(r.soll)} ${u} · ${r.t} Abriss-Tamboure (${h.data.ab.map(x => fmt(num(x.s))).join(', ')})`, `Target Ø ${fmt(r.soll)} ${u} · ${r.t} partial reels (${h.data.ab.map(x => fmt(num(x.s))).join(', ')})`),
     extra: L(`${r.sp} ${r.sp === 1 ? 'Klebestelle' : 'Klebestellen'} · ${r.ketten} ${r.ketten === 1 ? 'Kette' : 'Ketten'}`, `${r.sp} ${r.sp === 1 ? 'splice' : 'splices'} · ${r.ketten} ${r.ketten === 1 ? 'chain' : 'chains'}`) };
@@ -2245,6 +2428,9 @@ function histLoad(h) {
   } else if (h.type === 'dm') {
     if (!d.rows || !d.rows.length) d.rows = [{ d: '', n: '' }];
     state.dm = d; localStorage.setItem(KEY, JSON.stringify(state)); dmOpen();
+  } else if (h.type === 'kb') {
+    if (!d.rows || !d.rows.length) d.rows = [{ b: '', n: '' }];
+    state.kb = d; localStorage.setItem(KEY, JSON.stringify(state)); kbOpen();
   } else {
     state.lm = d; localStorage.setItem(KEY, JSON.stringify(state)); $('lmBtn').click();
   }
@@ -2552,6 +2738,17 @@ const I18N = {
 "Aus bekannten Stangen (Anzahl, Ø und Laufmeter) die Laufmeter für andere Stangen und Durchmesser berechnen.": "From known sets (number, Ø and running metres), calculate the running metres for other sets and diameters.",
 "Laufmeter-Rechner öffnen": "Open running metres calculator",
 "Durchmesser-Mix öffnen": "Open diameter mix",
+"Kombibreite-Rechner": "Combination width calculator",
+"Rollenbreiten am Rollenschneider kombinieren: Die 3 Kombis zwischen schmalster und breitester erlaubter Kombibreite, bei denen am wenigsten Ausschuss bleibt.": "Combine roll widths on the winder: the 3 combinations between the narrowest and widest allowed width that leave the least waste.",
+"Kombibreite-Rechner öffnen": "Open combination width calculator",
+"Die 3 Kombis mit dem geringsten Ausschuss": "The 3 combinations with the least waste",
+"Schmalste Kombi (cm)": "Narrowest combination (cm)",
+"Maximale Kombibreite (cm)": "Maximum combination width (cm)",
+"Rollenbreiten": "Roll widths",
+"Jede Breite mind. 1×": "Each width at least 1×",
+"Breite darf wegfallen": "Width may be dropped",
+"Zu breit: Am Rollenschneider bleibt kein Randbeschnitt mehr. Zu schmal: Der Randbändel wird zu breit und verstopft den Trichter zum Pulper. Ausschuss = maximale Kombibreite − Kombi. Anzahl = höchstens so viele Rollen dieser Breite in einer Kombi (leer = beliebig).": "Too wide: no edge trim is left on the winder. Too narrow: the edge trim strip gets too wide and clogs the chute to the pulper. Waste = maximum combination width − combination. Count = at most this many rolls of that width in one combination (empty = any).",
+"Kombibreite": "Combination width",
 "Verschiedene Durchmesser": "Different diameters",
 "Mehrere Soll-Durchmesser aus einem Tambour: Die 3 Kombinationen, bei denen am wenigsten Ausschuss übrig bleibt.": "Several target diameters from one reel: the 3 combinations that leave the least waste.",
 "Die 3 Möglichkeiten mit dem geringsten Ausschuss": "The 3 options with the least waste",

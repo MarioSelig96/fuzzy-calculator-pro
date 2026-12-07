@@ -39,12 +39,13 @@ Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt un
 | **Optimal-Einstellung** | Bei gleicher Stangenanzahl kommt die *letzte* Stange so nah wie möglich an das Soll. Alle Werte werden auf ein Raster gerundet. |
 | **Klebestellen-Bot** | Exakte Optimierung über alle Gruppierungen von bis zu 12 Abriss-Tambouren. Er zeigt für jede sinnvolle Anzahl Klebestellen den geringsten Ausschuss, dazu die zwei nächstbesten Aufteilungen (z. B. um einen Stumpen nicht zur anderen Maschine fahren zu müssen), und schlägt die Wechselgröße für den nächsten PM-Tambour vor. Einschränkungen („A nicht mit B“, „A allein“, „A läuft zuerst“, Rollenschneider je Tambour, max. Klebestellen) werden exakt berücksichtigt. |
 | **Verschiedene Durchmesser** | Mehrere Soll-Ø aus einem Tambour (bis zu 6, je mit automatischem Min/Max wie beim Klebestellen-Bot, optional feste Anzahl). Probiert alle Anzahl-Kombinationen durch und zeigt die 3 Möglichkeiten mit dem geringsten Ausschuss samt genauen Durchmessern. Eine Möglichkeit lässt sich mit einem Tipp in den Hauptrechner übernehmen. |
+| **Kombibreite-Rechner** | Rollenbreiten (cm) mit Anzahl je Zeile, schmalste und maximale Kombibreite: zeigt die 3 Kombis mit dem wenigsten Ausschuss (maximale Kombibreite − Kombi). Passt keine, zeigt er, wie viele cm die nächste darunter bzw. darüber liegt. |
 | **Laufmeter-Rechner** | Aus bekannten Stangen (Anzahl, Ø, Laufmeter) die Laufmeter für andere Stangen und Durchmesser. Für eine Fehlerstelle (z. B. Loch) bei bekanntem Laufmeter schlägt er die Wechselgröße des Tambours vor, bei der der Fehler im Toleranzbereich einer Stange landet – möglichst in der Mitte –, sodass die Stange dort beendet wird statt zu kleben. |
 | **Zugabe Hülsenbreite** | Breite × Promille / 1000. |
 | **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit, Sprache. Untermenü **Design**: Schriftgröße (4 Stufen), 6 Farbdesigns (Slate Steel, Deep Ocean, Midnight, Aurora, Sunset und das helle Daylight), Anordnung und „Zum Startbildschirm hinzufügen“. |
 | **Anordnung** | Jeden Bereich (Ausschuss und Klebestelle einzeln) am Griff ⠿ oben rechts nach oben oder unten ziehen (oder mit den Pfeiltasten). Die Reihenfolge bleibt auf dem Gerät gespeichert; *Design → Standard-Reihenfolge wiederherstellen* setzt sie zurück. |
 | **Neuigkeiten** | Knopf in der Kopfzeile (✦) mit allen neuen Funktionen und Updates auf Deutsch und Englisch; ein roter Punkt zeigt ungelesene Neuigkeiten. |
-| **History** | Jedes errechnete Ergebnis (Schwarte, Klebestellen-Bot, Laufmeter, verschiedene Durchmesser) wird automatisch gespeichert – nur lokal auf dem Gerät, die letzten 300. Filter je Rechner, antippen lädt die Eingaben wieder. |
+| **History** | Jedes errechnete Ergebnis (Schwarte, Klebestellen-Bot, Laufmeter, verschiedene Durchmesser, Kombibreite) wird automatisch gespeichert – nur lokal auf dem Gerät, die letzten 300. Filter je Rechner, antippen lädt die Eingaben wieder. |
 
 ## Begriffe
 
@@ -170,6 +171,7 @@ Die wichtigsten Funktionen in `index.html`:
 | `optCalc()` | Optimal-Einstellung (letzte Stange auf Soll) |
 | `abCalc()` | Klebestellen-Bot (k-best-DP über Teilmengen, Alternativen, PM-Wechselgrößen) |
 | `dmCalc()` | Verschiedene Durchmesser (Suche über Anzahl-Kombinationen, geringster Ausschuss) |
+| `kbCalc()` | Kombibreite-Rechner (Rollenbreiten zwischen schmalster und maximaler Kombibreite, geringster Ausschuss) |
 | `histRecord()`, `histRender()` | History (nur lokal, `localStorage`-Schlüssel `fuzzypro-history`) |
 | `schwForPaper(c, P, L)` | Papierfläche → Schwarte auf einem Tambour mit Verlustring L |
 | `L(de, en)`, `I18N` | Sprache: Texte mit Zahlen über `L()`, feste Texte über die Tabelle `I18N` |
