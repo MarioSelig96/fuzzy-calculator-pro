@@ -1,4 +1,6 @@
-# Fuzzy Calculator Pro – Schwarte-Rechner
+# Tambour Calculator – Schwarte Rechner (Fuzzy Calculator Pro)
+
+*Auch bekannt als: Tambour Rechner · Schwarte Rechner · Tambour Calculator · Reel Calculator – online unter [reelcalc.app](https://reelcalc.app).*
 
 [English](README.md) · **Deutsch**
 
@@ -92,8 +94,8 @@ Die Rückrechnungen (Schwarte ändern, Optimal-Einstellung, Klebestellen-Bot) l�
 Es gibt nichts zu bauen. Die Dateien lassen sich von jedem statischen Webserver ausliefern:
 
 ```bash
-git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
-cd fuzzy-calculator-pro
+git clone https://github.com/MarioSelig96/tambour-calculator.git
+cd tambour-calculator
 python3 -m http.server 8000
 # → http://localhost:8000
 ```
@@ -106,7 +108,7 @@ python3 -m http.server 8000
 
 ### Herunterladen
 
-Die fertige APK hängt an jedem [Release](https://github.com/MarioSelig96/fuzzy-calculator-pro/releases/latest) (`FuzzyCalculatorPro.apk`). Aufs Handy kopieren, öffnen und, falls gefragt, „Unbekannte Apps installieren“ für den Dateimanager oder Browser erlauben. Nötig ist Android 7.0 oder neuer.
+Die fertige APK hängt an jedem [Release](https://github.com/MarioSelig96/tambour-calculator/releases/latest) (`FuzzyCalculatorPro.apk`). Aufs Handy kopieren, öffnen und, falls gefragt, „Unbekannte Apps installieren“ für den Dateimanager oder Browser erlauben. Nötig ist Android 7.0 oder neuer.
 
 Die APK enthält dieselbe `index.html` wie die Web-Version und läuft komplett offline. Sie braucht keine Internet-Berechtigung.
 
@@ -137,8 +139,8 @@ yes | ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --licenses
 **Bauen:**
 
 ```bash
-git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
-cd fuzzy-calculator-pro
+git clone https://github.com/MarioSelig96/tambour-calculator.git
+cd tambour-calculator
 export ANDROID_HOME=~/Android/Sdk          # nur nötig, wenn das SDK nicht unter ~/Android/Sdk liegt
 VERSION_CODE=1 VERSION_NAME=1.0 android/build.sh
 # → FuzzyCalculatorPro.apk im Repository-Ordner

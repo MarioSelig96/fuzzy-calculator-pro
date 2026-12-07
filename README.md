@@ -1,4 +1,6 @@
-# Fuzzy Calculator Pro – Reel Build-up Calculator
+# Tambour Calculator – Reel Calculator (Fuzzy Calculator Pro)
+
+*Also known as: Tambour Calculator · Reel Calculator · Reel build-up calculator · Schwarte Rechner · Tambour Rechner – live at [reelcalc.app](https://reelcalc.app).*
 
 **English** · [Deutsch](README.de.md)
 
@@ -93,8 +95,8 @@ The back-calculations (change build-up, optimal setting, Splice Bot) solve the s
 There is nothing to build. Any static web server can serve the files:
 
 ```bash
-git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
-cd fuzzy-calculator-pro
+git clone https://github.com/MarioSelig96/tambour-calculator.git
+cd tambour-calculator
 python3 -m http.server 8000
 # → http://localhost:8000
 ```
@@ -107,7 +109,7 @@ python3 -m http.server 8000
 
 ### Download
 
-The ready-made APK is attached to every [release](https://github.com/MarioSelig96/fuzzy-calculator-pro/releases/latest) (`FuzzyCalculatorPro.apk`). Copy it to the phone, open it and allow "Install unknown apps" for the file manager or browser when asked. Android 7.0 or newer is required.
+The ready-made APK is attached to every [release](https://github.com/MarioSelig96/tambour-calculator/releases/latest) (`FuzzyCalculatorPro.apk`). Copy it to the phone, open it and allow "Install unknown apps" for the file manager or browser when asked. Android 7.0 or newer is required.
 
 The APK contains the same `index.html` as the web version and runs completely offline. It needs no internet permission.
 
@@ -138,8 +140,8 @@ yes | ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --licenses
 **Build:**
 
 ```bash
-git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
-cd fuzzy-calculator-pro
+git clone https://github.com/MarioSelig96/tambour-calculator.git
+cd tambour-calculator
 export ANDROID_HOME=~/Android/Sdk          # only if the SDK is somewhere else than ~/Android/Sdk
 VERSION_CODE=1 VERSION_NAME=1.0 android/build.sh
 # → FuzzyCalculatorPro.apk in the repository folder
