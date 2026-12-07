@@ -100,12 +100,25 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   header button:active { color: var(--warn); border-color: var(--warn); }
   header .t { min-width: 0; }
   @media (max-width: 480px) { header { gap: 8px; } header h1 { font-size: 15px; } }
-  @media (max-width: 370px) { header .pbtn .pl { display: none; } header .pbtn { padding: 4px !important; } }
+  header button { white-space: nowrap; flex: none; }
+  header .t { overflow: hidden; }
+  @media (max-width: 460px) { header .pbtn .pl { display: none; } header .pbtn { padding: 4px !important; } }
+  @media (max-width: 460px) { header { gap: 6px !important; } header h1 { font-size: 14px !important; } header button { padding-left: 8px; padding-right: 8px; } }
+  @media (max-width: 380px) { header .home img { width: 30px; height: 30px; } header h1 { font-size: 12px !important; } header #clearRows { font-size: 12.5px; padding-left: 7px; padding-right: 7px; } }
   @media (max-width: 400px) { header h1 { font-size: 14px; } header > img { width: 30px; height: 30px; } }
   @media (max-width: 350px) { header { gap: 6px; padding-left: 10px; padding-right: 10px; } header button { padding-left: 7px; padding-right: 7px; } header h1 { font-size: 13px; } }
   header .hbtn { display: flex; align-items: center; gap: 6px; padding: 7px 10px; color: var(--accent); border-color: rgba(74,163,232,.30); }
   header .hbtn svg { width: 18px; height: 18px; flex: none; }
   @media (max-width: 560px) { header .hbtn .hl { display: none; } header .hbtn { padding: 7px; } }
+  header #newsBtn { position: relative; }
+  .ndot { position: absolute; top: -4px; right: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--bg, #161e27); }
+  .news h3 { margin: 16px 0 6px; font-size: .95rem; color: var(--text); display: flex; align-items: baseline; gap: 8px; }
+  .news h3:first-child { margin-top: 0; }
+  .news h3 small { color: var(--muted); font-weight: 400; font-size: .8rem; }
+  .news h3 .tagnew { font-size: .68rem; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--accent2); border-radius: 6px; padding: 2px 6px; }
+  .news ul { margin: 0; padding-left: 18px; color: var(--text); font-size: .9rem; line-height: 1.45; }
+  .news li { margin: 3px 0; }
+  .news li b { color: var(--accent); font-weight: 600; }
   .hfil { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
   .hfil button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--input-b); background: transparent; color: var(--muted); font: inherit; font-size: .82rem; }
   .hfil button.on { border-color: var(--accent); color: var(--accent); background: rgba(74,163,232,.12); }
@@ -330,6 +343,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   <a class="home" href="https://reelcalc.app/"><img src="logo.png?v=4" alt="Fuzzy Calculator Pro – Tambour und Schwarte Rechner"></a>
   <div class="t"><h1>Fuzzy Calculator Pro</h1><span>Schwarte-Rechner</span></div>
   <button id="paramBtn" class="pbtn" type="button" aria-label="Parameter"><img src="params.png" alt="Parameter" aria-hidden="true"><span class="pl">Parameter</span></button>
+  <button id="newsBtn" class="hbtn" type="button" aria-label="Neuigkeiten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="hl">Neu</span><i class="ndot" id="newsDot" hidden></i></button>
   <button id="clearRows" type="button">Zeilen leeren</button>
   <button id="histBtn" class="hbtn" type="button" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span class="hl">History</span></button>
 </header>
@@ -347,7 +361,11 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <h2>Ausschuss im Tambour</h2>
     <div id="ausRows"></div>
     <p class="hint">Schwarte gemessen vom Eisen nach außen. Das Papier in diesen Bereichen fällt weg, der Tambour muss um diese Papiermenge größer gewickelt werden.</p>
-    <h2 style="margin-top:18px">Klebestelle</h2>
+  </section>
+
+  <section data-sec="kleb">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
+    <h2>Klebestelle</h2>
     <div id="klebRows"></div>
   </section>
 
@@ -413,6 +431,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <p class="hint">Fuzzy Calculator Pro ist ein kostenloser Tambour Rechner und Schwarte Rechner für Papiermaschine und Rollenschneider.</p>
     <p class="hint">Er berechnet die benötigte Tambourschwarte aus Stangen, Rollendurchmesser und Hülse, plant Klebestellen (Splice) und Ausschuss im Tambour und findet die optimale Einstellung für die letzte Stange.</p>
     <p class="hint">Auf Englisch heißt er Tambour Calculator bzw. Reel Calculator – für Reel, Build-up und Splice.</p>
+    <p class="hint">Open Source (MIT-Lizenz): <a href="https://github.com/MarioSelig96/fuzzy-calculator-pro" target="_blank" rel="noopener">Quellcode auf GitHub</a></p>
   </section>
 </main>
 
@@ -471,6 +490,18 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     </div>
     <div class="dlg-actions">
       <button class="btn primary" id="setClose" type="button">Zurück zu Parameter</button>
+    </div>
+  </div>
+</div>
+
+<div class="dlg" id="newsDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
+    <div class="par-head" style="margin-bottom:12px">
+      <div><div class="h2" role="heading" aria-level="2" id="newsTitle">Neuigkeiten</div><p>Neue Funktionen und Updates</p></div>
+    </div>
+    <div class="news" id="newsList"></div>
+    <div class="dlg-actions">
+      <button class="btn primary" id="newsClose" type="button">Schließen</button>
     </div>
   </div>
 </div>
@@ -974,7 +1005,12 @@ const SEC_DEFAULT = [...MAIN.querySelectorAll(':scope > section[data-sec]')].map
 const secs = () => [...MAIN.querySelectorAll(':scope > section[data-sec]')];
 function secApply(order) {
   const by = Object.fromEntries(secs().map(x => [x.dataset.sec, x]));
-  const ids = [...(Array.isArray(order) ? order : []).filter(id => by[id]), ...SEC_DEFAULT.filter(id => !(order || []).includes(id))];
+  const ids = (Array.isArray(order) ? order : []).filter(id => by[id] && SEC_DEFAULT.includes(id));
+  SEC_DEFAULT.forEach((id, i) => {              // neue Bereiche (z. B. aus einem Update) hinter ihren Vorgänger setzen
+    if (ids.includes(id)) return;
+    const prev = SEC_DEFAULT.slice(0, i).reverse().find(x => ids.includes(x));
+    ids.splice(prev ? ids.indexOf(prev) + 1 : 0, 0, id);
+  });
   ids.forEach(id => MAIN.appendChild(by[id]));
 }
 function secSave() {
@@ -1061,6 +1097,78 @@ $('a2hsBtn').addEventListener('click', async () => {
 });
 a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
+// ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
+const NEWS = [
+  { v: '3.37', d: '2026-12-07', de: [
+      '<b>Neuigkeiten</b>: dieser Knopf – zeigt alle neuen Funktionen und Updates.',
+      '<b>Ausschuss</b> und <b>Klebestelle</b> sind zwei eigene Bereiche und lassen sich einzeln verschieben.',
+      'Link zum <b>Quellcode auf GitHub</b> unter „Über den Tambour Rechner“.',
+      'Android-App: Links ins Internet öffnen sich im Browser.'],
+    en: [
+      '<b>What’s new</b>: this button – lists all new features and updates.',
+      '<b>Waste</b> and <b>splice</b> are two separate sections and can be moved individually.',
+      'Link to the <b>source code on GitHub</b> under “About”.',
+      'Android app: web links open in the browser.'] },
+  { v: '3.36', d: '2026-12-07', de: [
+      '<b>Bereiche frei anordnen</b>: jeden Bereich am Griff ⠿ oben rechts nach oben oder unten ziehen. Zurücksetzen unter Parameter → Design.',
+      'Neue Adresse <b>reelcalc.app</b>. Werte von fuzzypro.app lassen sich übernehmen.',
+      'Claude kann im Control Panel <b>ohne Limit</b> für alle freigegeben werden.',
+      'Android-App als Download auf GitHub, mit Anleitung zum selbst Kompilieren.'],
+    en: [
+      '<b>Arrange sections freely</b>: drag any section up or down by the ⠿ handle at its top right. Reset under Parameters → Design.',
+      'New address <b>reelcalc.app</b>. Values from fuzzypro.app can be carried over.',
+      'Claude can be unlocked for everyone <b>without a limit</b> in the control panel.',
+      'Android app available on GitHub, with a guide to build it yourself.'] },
+  { d: '2026-12-06', de: [
+      '<b>Verschiedene Durchmesser</b>: mehrere Soll-Durchmesser aus einem Tambour – die 3 Kombinationen mit dem wenigsten Ausschuss.',
+      '<b>History</b>: alle errechneten Ergebnisse werden lokal gespeichert, antippen lädt sie wieder.',
+      'Untermenü <b>Design</b>: Schriftgröße, 3 Farbdesigns und „Zum Startbildschirm hinzufügen“.'],
+    en: [
+      '<b>Different diameters</b>: several target diameters from one reel – the 3 combinations with the least waste.',
+      '<b>History</b>: every calculated result is saved locally, tap to load it again.',
+      '<b>Design</b> submenu: font size, 3 colour designs and “Add to home screen”.'] },
+  { d: '2026-11-28', de: [
+      '<b>Laufmeter-Rechner</b>: aus bekannten Stangen die Laufmeter für andere Stangen und Durchmesser.',
+      '<b>Fehlerstelle</b>: Wechselgröße so, dass ein Fehler (z. B. ein Loch) am Ende einer Stange liegt.'],
+    en: [
+      '<b>Running metres calculator</b>: running metres for other sets and diameters from known sets.',
+      '<b>Defect</b>: change size so that a defect (e.g. a hole) ends up at the end of a set.'] },
+  { d: '2026-11-27', de: [
+      'Klebestellen-Bot: <b>Einschränkungen</b> („nicht zusammen“, „allein“, „zuerst“, Rollenschneider, max. Klebestellen).',
+      'Klebestellen-Bot: <b>Stumpen zusammen an die PM</b> kleben, wenn sie zusammen die Klebegrenze erreichen.'],
+    en: [
+      'Splice Bot: <b>constraints</b> (“not together”, “alone”, “first”, winder, max. splices).',
+      'Splice Bot: <b>splice stubs together to the PM</b> when together they reach the splice limit.'] },
+  { d: '2026-11-26', de: [
+      'Neuer Name <b>Fuzzy Calculator Pro</b> und neues Design.',
+      '<b>Englisch</b> als zweite Sprache (Parameter → Sprache).',
+      'Klebestellen-Bot zeigt die <b>zwei nächstbesten Aufteilungen</b>.',
+      '<b>Claude</b>-Assistent im Klebestellen-Bot: Regeln anpassen und Plan in Worten.',
+      'Die Web-Version ist <b>Open Source</b> (MIT-Lizenz).'],
+    en: [
+      'New name <b>Fuzzy Calculator Pro</b> and new design.',
+      '<b>English</b> as a second language (Parameters → Language).',
+      'Splice Bot shows the <b>two next-best groupings</b>.',
+      '<b>Claude</b> assistant in the Splice Bot: adjust rules and plan in words.',
+      'The web version is <b>open source</b> (MIT license).'] },
+];
+const newsDate = d => new Date(d + 'T12:00:00').toLocaleDateString(EN() ? 'en-GB' : 'de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+function newsRender() { $('newsDot').hidden = !state.setupDone || state.newsSeen === NEWS[0].v; }
+function newsOpen() {
+  const seen = state.newsSeen;
+  $('newsList').innerHTML = NEWS.map((n, i) => {
+    const fresh = state.setupDone && seen !== NEWS[0].v && i === 0;
+    return `<h3>${n.v ? L('Version ', 'Version ') + n.v : newsDate(n.d)}${n.v ? ` <small>${newsDate(n.d)}</small>` : ''}${fresh ? ` <span class="tagnew">${L('neu', 'new')}</span>` : ''}</h3><ul>${(EN() ? n.en : n.de).map(x => `<li>${x}</li>`).join('')}</ul>`;
+  }).join('');
+  $('newsDlg').classList.add('on');
+  state.newsSeen = NEWS[0].v; localStorage.setItem(KEY, JSON.stringify(state)); newsRender();
+}
+$('newsBtn').addEventListener('click', newsOpen);
+$('newsClose').addEventListener('click', () => $('newsDlg').classList.remove('on'));
+$('newsDlg').addEventListener('click', e => { if (e.target.id === 'newsDlg') $('newsDlg').classList.remove('on'); });
+if (!state.setupDone) state.newsSeen = NEWS[0].v;   // neue Nutzer: kein roter Punkt für alte Neuigkeiten
+newsRender();
+
 $('setDlg').addEventListener('click', e => { if (e.target.id === 'setDlg') $('setDlg').classList.remove('on'); });
 applyLook();
 $('parClose').addEventListener('click', closeParams);
@@ -2329,6 +2437,11 @@ const I18N = {
 "Schwarte-Rechner": "Build-up calculator",
 "Schwarte erhöhen / verringern": "Increase / decrease build-up",
 "App-Symbol": "App icon",
+"Neuigkeiten": "What’s new",
+"Neu": "New",
+"Neue Funktionen und Updates": "New features and updates",
+"Open Source (MIT-Lizenz):": "Open source (MIT license):",
+"Quellcode auf GitHub": "Source code on GitHub",
 "Bereich verschieben": "Move section",
 "Ziehen zum Verschieben": "Drag to move",
 "Anordnung": "Layout",

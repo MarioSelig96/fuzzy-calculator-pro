@@ -1,6 +1,9 @@
 package de.tambourcalc;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.webkit.WebResourceRequest;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
@@ -60,7 +63,18 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);   // localStorage: Eingaben bleiben gespeichert
         s.setAllowFileAccess(true);
         s.setMediaPlaybackRequiresUserGesture(false);   // Vorlesen: Audio kommt nach dem Laden vom Server
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            // Links ins Internet (z. B. GitHub) im Browser öffnen statt die App zu ersetzen
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                String sch = u.getScheme();
+                if ("http".equals(sch) || "https".equals(sch)) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { /* kein Browser */ }
+                    return true;
+                }
+                return false;
+            }
+        });
         web.setWebChromeClient(new WebChromeClient()); // für confirm()-Dialoge
         tts = new TextToSpeech(this, status -> ttsReady = status == TextToSpeech.SUCCESS);
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {

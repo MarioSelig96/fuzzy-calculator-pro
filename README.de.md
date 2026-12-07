@@ -42,7 +42,8 @@ Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt un
 | **Laufmeter-Rechner** | Aus bekannten Stangen (Anzahl, Ø, Laufmeter) die Laufmeter für andere Stangen und Durchmesser. Für eine Fehlerstelle (z. B. Loch) bei bekanntem Laufmeter schlägt er die Wechselgröße des Tambours vor, bei der der Fehler im Toleranzbereich einer Stange landet – möglichst in der Mitte –, sodass die Stange dort beendet wird statt zu kleben. |
 | **Zugabe Hülsenbreite** | Breite × Promille / 1000. |
 | **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit, Sprache. Untermenü **Design**: Schriftgröße (4 Stufen), 3 Farbdesigns (Slate Steel, Deep Ocean, Midnight), Anordnung und „Zum Startbildschirm hinzufügen“. |
-| **Anordnung** | Jeden Bereich am Griff ⠿ oben rechts nach oben oder unten ziehen (oder mit den Pfeiltasten). Die Reihenfolge bleibt auf dem Gerät gespeichert; *Design → Standard-Reihenfolge wiederherstellen* setzt sie zurück. |
+| **Anordnung** | Jeden Bereich (Ausschuss und Klebestelle einzeln) am Griff ⠿ oben rechts nach oben oder unten ziehen (oder mit den Pfeiltasten). Die Reihenfolge bleibt auf dem Gerät gespeichert; *Design → Standard-Reihenfolge wiederherstellen* setzt sie zurück. |
+| **Neuigkeiten** | Knopf in der Kopfzeile (✦) mit allen neuen Funktionen und Updates auf Deutsch und Englisch; ein roter Punkt zeigt ungelesene Neuigkeiten. |
 | **History** | Jedes errechnete Ergebnis (Schwarte, Klebestellen-Bot, Laufmeter, verschiedene Durchmesser) wird automatisch gespeichert – nur lokal auf dem Gerät, die letzten 300. Filter je Rechner, antippen lädt die Eingaben wieder. |
 
 ## Begriffe
