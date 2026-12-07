@@ -234,6 +234,29 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   section.dragging { z-index: 20; cursor: grabbing; box-shadow: 0 14px 40px rgba(0,0,0,.55), 0 0 0 2px var(--accent2); transition: none; }
   section.dragging .mv { cursor: grabbing; color: var(--accent); opacity: 1; }
   section.sliding { transition: transform .18s ease; }
+  /* Layout-Test: Bereiche halb breit nebeneinander, kompakt oder eingeklappt (Griff antippen) */
+  main.lay { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; align-items: start; }
+  main.lay > * { grid-column: 1 / -1; min-width: 0; }
+  main.lay > section.half { grid-column: span 1; padding: 12px 10px; }
+  main.lay > section.half > h2:first-of-type { letter-spacing: .08em; font-size: .68rem; }
+  section.half input, section.half select { min-width: 0; }
+  section.half table { display: block; overflow-x: auto; }
+  .total.half .big, .total.half .bigu { font-size: 1.9rem; }
+  .total.half .actbtns { margin-top: 8px; }
+  section.cmp { padding-top: 10px; padding-bottom: 10px; }
+  section.cmp .hint, section.cmp .gauge { display: none; }
+  section.cmp > h2:first-of-type { margin-bottom: 6px; }
+  section.col { padding-top: 11px; padding-bottom: 11px; }
+  section.col > :not(.mv):not(h2:first-of-type) { display: none !important; }
+  section.col > h2:first-of-type { margin: 0; cursor: pointer; }
+  section.col > h2:first-of-type::before { width: 9px; height: 9px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent2); }
+  section.col > h2:first-of-type { opacity: .85; }
+  #secMenu { position: fixed; z-index: 60; min-width: 200px; background: var(--dlg); border: 1px solid var(--card-b); border-radius: 12px;
+    box-shadow: 0 12px 36px rgba(0,0,0,.5); padding: 6px; display: grid; gap: 2px; }
+  #secMenu button { text-align: left; font: inherit; font-size: .92rem; color: var(--text); background: transparent; border: 0; border-radius: 8px; padding: 10px 12px; display: flex; gap: 10px; align-items: center; }
+  #secMenu button:active, #secMenu button:hover { background: rgba(255,255,255,.07); }
+  #secMenu button i { font-style: normal; width: 1.1em; color: var(--accent); }
+  #secMenu .sep { height: 1px; background: var(--card-b); margin: 4px 6px; }
   body.secdrag { user-select: none; -webkit-user-select: none; }
   h2, .h2 {
     font-size: .74rem; margin: 0 0 12px; color: var(--accent); font-weight: 600;
@@ -536,6 +559,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <p class="hint">Wird sofort übernommen und auf dem Handy gespeichert.</p>
     <label style="margin-top:16px">Anordnung</label>
     <p class="hint" style="margin-top:0">Jeden Bereich am Griff ⠿ oben rechts nach oben oder unten ziehen – die Reihenfolge wird gespeichert.</p>
+    <p class="hint" id="layHint" style="margin-top:0">Griff ⠿ antippen: Bereich halb breit (nebeneinander), kompakt oder eingeklappt.</p>
     <button class="btn" id="secReset" type="button" style="width:100%">Standard-Reihenfolge wiederherstellen</button>
     <div id="a2hsBox" hidden>
       <label style="margin-top:16px">App</label>
@@ -1075,7 +1099,7 @@ function secSave() {
   localStorage.setItem(KEY, JSON.stringify(state));
 }
 secApply(state.secOrder);
-$('secReset').addEventListener('click', () => { secApply(SEC_DEFAULT); secSave(); $('secReset').textContent = L('Wiederhergestellt ✓', 'Restored ✓'); setTimeout(() => $('secReset').textContent = L('Standard-Reihenfolge wiederherstellen', 'Restore default order'), 1600); });
+$('secReset').addEventListener('click', () => { secApply(SEC_DEFAULT); delete state.secLay; layApply(); secSave(); $('secReset').textContent = L('Wiederhergestellt ✓', 'Restored ✓'); setTimeout(() => $('secReset').textContent = L('Standard-Reihenfolge wiederherstellen', 'Restore default order'), 1600); });
 MAIN.addEventListener('keydown', e => {          // Tastatur: Griff fokussieren, Pfeil hoch/runter
   const h = e.target.closest('.mv'); if (!h || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
   e.preventDefault(); const sec = h.parentElement;
@@ -1084,45 +1108,121 @@ MAIN.addEventListener('keydown', e => {          // Tastatur: Griff fokussieren,
   e.key === 'ArrowUp' ? MAIN.insertBefore(sec, sib) : MAIN.insertBefore(sib, sec);
   h.focus(); secSave();
 });
+// ---------- Layout-Test: Größe je Bereich (state.secLay = { id: { half, cmp, col } }) ----------
+const SEC_LAYOUT = true;                         // Layout-Funktionen (halb breit, kompakt, eingeklappt)
+function layApply() {
+  if (!SEC_LAYOUT) return;
+  MAIN.classList.add('lay'); $('layHint').hidden = false;
+  const L0 = state.secLay || {};
+  secs().forEach(x => { const o = L0[x.dataset.sec] || {}; x.classList.toggle('half', !!o.half); x.classList.toggle('cmp', !!o.cmp); x.classList.toggle('col', !!o.col); });
+}
+function laySet(id, k, v) {
+  const L0 = state.secLay || (state.secLay = {}), o = L0[id] || (L0[id] = {});
+  if (v) o[k] = true; else delete o[k];
+  if (!Object.keys(o).length) delete L0[id];
+  if (!Object.keys(L0).length) delete state.secLay;
+  localStorage.setItem(KEY, JSON.stringify(state)); layApply();
+}
+let secMenuEl = null;
+function secMenuClose() { secMenuEl?.remove(); secMenuEl = null; }
+function secMenu(sec, h) {
+  secMenuClose();
+  const id = sec.dataset.sec, o = (state.secLay || {})[id] || {};
+  const m = secMenuEl = document.createElement('div'); m.id = 'secMenu';
+  const item = (on, txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.innerHTML = `<i>${on ? '✓' : ''}</i>${txt}`; b.onclick = () => { fn(); secMenuClose(); }; m.appendChild(b); };
+  item(!o.half, L('Volle Breite', 'Full width'), () => laySet(id, 'half', false));
+  item(!!o.half, L('Halbe Breite (nebeneinander)', 'Half width (side by side)'), () => laySet(id, 'half', true));
+  m.appendChild(Object.assign(document.createElement('div'), { className: 'sep' }));
+  item(!!o.cmp, L('Kompakt (ohne Hinweise)', 'Compact (no hints)'), () => laySet(id, 'cmp', !o.cmp));
+  item(!!o.col, L('Eingeklappt', 'Collapsed'), () => laySet(id, 'col', !o.col));
+  document.body.appendChild(m);
+  const r = h.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - mw)) + 'px';
+  m.style.top = (r.bottom + 6 + mh > innerHeight ? Math.max(8, r.top - mh - 6) : r.bottom + 6) + 'px';
+}
+document.addEventListener('pointerdown', e => { if (secMenuEl && !secMenuEl.contains(e.target) && !e.target.closest('.mv')) secMenuClose(); }, true);
+addEventListener('scroll', () => secMenuClose(), { passive: true });
+MAIN.addEventListener('click', e => {           // eingeklappten Bereich über die Überschrift wieder aufklappen
+  const t = e.target.closest('section.col > h2'); if (t && SEC_LAYOUT) laySet(t.parentElement.dataset.sec, 'col', false);
+});
+layApply();
 MAIN.addEventListener('pointerdown', e => {
   const h = e.target.closest('.mv'); if (!h || e.button > 0) return;
   e.preventDefault();
-  const sec = h.parentElement, pid = e.pointerId;
-  let lastY = e.clientY, shift = 0, raf = 0, moved = false;
+  const sec = h.parentElement, pid = e.pointerId, t0 = Date.now(), x0 = e.clientX, y0 = e.clientY;
+  let lastX = e.clientX, lastY = e.clientY, tx = 0, ty = 0, raf = 0, moved = false, travel = 0, started = false;
+  const r0 = sec.getBoundingClientRect(), gx = e.clientX - r0.left, gy = e.clientY - r0.top;
   try { h.setPointerCapture(pid); } catch { /* z. B. synthetische Events */ }
-  sec.classList.add('dragging'); document.body.classList.add('secdrag');
-  if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* egal */ }
-  const place = () => { sec.style.transform = `translateY(${shift}px) scale(1.015)`; };
-  // Nachbarn tauschen, sobald die Mitte des gezogenen Bereichs über die Mitte des Nachbarn kommt
-  const swap = (el, before) => {               // DOM tauschen, ohne dass etwas springt (FLIP)
-    const a = sec.getBoundingClientRect().top, b = el.getBoundingClientRect().top;
-    before ? MAIN.insertBefore(sec, el) : MAIN.insertBefore(el, sec);
-    shift += a - sec.getBoundingClientRect().top; place();
-    el.classList.remove('sliding'); el.style.transform = `translateY(${b - el.getBoundingClientRect().top}px)`;
-    el.getBoundingClientRect(); el.classList.add('sliding'); el.style.transform = '';
-    moved = true;
+  const begin = () => {
+    started = true; secMenuClose();
+    sec.classList.add('dragging'); document.body.classList.add('secdrag');
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* egal */ }
+  };
+  if (!SEC_LAYOUT) begin();
+  // Bereich folgt dem Finger: Position im Layout (ohne Verschiebung) + Griffpunkt
+  const place = () => {
+    const r = sec.getBoundingClientRect(), lx = r.left - tx, ly = r.top - ty;
+    tx = SEC_LAYOUT ? lastX - gx - lx : 0; ty = lastY - gy - ly;
+    sec.style.transform = `translate(${tx}px, ${ty}px) scale(1.015)`;
+  };
+  // Andere Bereiche per FLIP nachgleiten lassen
+  const reorder = fn => {
+    const others = secs().filter(x => x !== sec), before = new Map(others.map(x => [x, x.getBoundingClientRect()]));
+    fn(); moved = true;
+    others.forEach(x => {
+      const a = before.get(x), b = x.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+      if (!dx && !dy) return;
+      x.classList.remove('sliding'); x.style.transform = `translate(${dx}px, ${dy}px)`;
+      x.getBoundingClientRect(); x.classList.add('sliding'); x.style.transform = '';
+      setTimeout(() => x.classList.remove('sliding'), 200);
+    });
+    place();
   };
   const check = () => {
-    for (let n = 0; n < 12; n++) {
-      const r = sec.getBoundingClientRect(), mid = r.top + r.height / 2;
-      const prev = sec.previousElementSibling, next = sec.nextElementSibling;
-      if (prev?.matches('section[data-sec]')) { const pr = prev.getBoundingClientRect(); if (mid < pr.top + pr.height / 2) { swap(prev, true); continue; } }
-      if (next?.matches('section[data-sec]')) { const nr = next.getBoundingClientRect(); if (mid > nr.top + nr.height / 2) { swap(next, false); continue; } }
+    if (!SEC_LAYOUT) {                            // bisheriges Verhalten: nur hoch/runter
+      for (let n = 0; n < 12; n++) {
+        const r = sec.getBoundingClientRect(), mid = r.top + r.height / 2;
+        const prev = sec.previousElementSibling, next = sec.nextElementSibling;
+        if (prev?.matches('section[data-sec]')) { const pr = prev.getBoundingClientRect(); if (mid < pr.top + pr.height / 2) { reorder(() => MAIN.insertBefore(sec, prev)); continue; } }
+        if (next?.matches('section[data-sec]')) { const nr = next.getBoundingClientRect(); if (mid > nr.top + nr.height / 2) { reorder(() => MAIN.insertBefore(next, sec)); continue; } }
+        break;
+      }
+      return;
+    }
+    // 2D: Ziel ist der Bereich unter dem Finger; über dessen Mitte hinaus → davor bzw. dahinter
+    const list = secs(), me = list.indexOf(sec);
+    for (const x of list) {
+      if (x === sec || x.classList.contains('sliding')) continue;
+      const r = x.getBoundingClientRect();
+      if (lastX < r.left || lastX > r.right || lastY < r.top || lastY > r.bottom) continue;
+      const idx = list.indexOf(x), sameRow = Math.abs(r.top - (sec.getBoundingClientRect().top - ty)) < 4;
+      const past = sameRow ? (idx > me ? lastX > r.left + r.width / 2 : lastX < r.left + r.width / 2)
+                           : (idx > me ? lastY > r.top + r.height / 2 : lastY < r.top + r.height / 2);
+      if (!past) break;
+      reorder(() => idx > me ? MAIN.insertBefore(sec, x.nextSibling) : MAIN.insertBefore(sec, x));
       break;
     }
   };
   // Automatisch scrollen am Bildschirmrand
   const tick = () => {
+    if (!started) return;
     const edge = 70, vh = innerHeight;
     const v = lastY < edge ? -Math.ceil((edge - lastY) / 5) : lastY > vh - edge ? Math.ceil((lastY - (vh - edge)) / 5) : 0;
-    if (v) { const y0 = scrollY; scrollBy(0, v); const d = scrollY - y0; if (d) { shift += d; place(); check(); } }
+    if (v) { const s0 = scrollY; scrollBy(0, v); if (scrollY !== s0) { place(); check(); } }
   };
   raf = setInterval(tick, 16);
-  const move = ev => { if (ev.pointerId !== pid) return; shift += ev.clientY - lastY; lastY = ev.clientY; place(); check(); };
+  const move = ev => {
+    if (ev.pointerId !== pid) return;
+    travel = Math.max(travel, Math.hypot(ev.clientX - x0, ev.clientY - y0));
+    lastX = ev.clientX; lastY = ev.clientY;
+    if (!started) { if (travel < 8) return; begin(); }
+    place(); check();
+  };
   const end = ev => {
     if (ev.pointerId !== pid) return;
     clearInterval(raf);
     h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', end); h.removeEventListener('pointercancel', end);
+    if (!started) { if (SEC_LAYOUT && ev.type === 'pointerup' && Date.now() - t0 < 600) secMenu(sec, h); return; }   // Antippen → Menü
     sec.classList.add('sliding'); sec.style.transform = '';
     setTimeout(() => { sec.classList.remove('dragging', 'sliding'); secs().forEach(x => x.classList.remove('sliding')); }, 200);
     document.body.classList.remove('secdrag');
@@ -1155,6 +1255,12 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.46', d: '2026-12-07', de: [
+      '<b>Bereiche anpassen</b>: Griff ⠿ antippen – Bereich <b>halb breit</b> (zwei nebeneinander), <b>kompakt</b> (ohne Hinweise) oder <b>eingeklappt</b>. So steht z. B. das Ergebnis der Schwarte direkt unter den Stangen, ohne Scrollen.',
+      'Bereiche lassen sich jetzt auch <b>seitlich</b> verschieben. „Standard-Reihenfolge wiederherstellen“ setzt auch die Größen zurück.'],
+    en: [
+      '<b>Customise sections</b>: tap the handle ⠿ – make a section <b>half width</b> (two side by side), <b>compact</b> (no hints) or <b>collapsed</b>. E.g. the build-up result then sits right below the sets, without scrolling.',
+      'Sections can now also be moved <b>sideways</b>. “Restore default order” also resets the sizes.'] },
   { v: '3.45', d: '2026-12-07', de: [
       '<b>Impressum und Datenschutzerklärung</b>: unten unter „Über den Tambour Rechner“ verlinkt (öffnet reelcalc.app). Die App selbst sammelt weiterhin keine Daten.',
       '<b>Kontaktformular</b> im Impressum auf reelcalc.app – für Fragen, Fehler und Ideen.'],
@@ -2580,6 +2686,7 @@ const I18N = {
 "Standard-Reihenfolge wiederherstellen": "Restore default order",
 "Schon auf fuzzypro.app benutzt? Gespeicherte Werte übernehmen": "Used fuzzypro.app before? Bring over your saved values",
 "Über den Tambour Rechner": "About the tambour calculator",
+"Griff ⠿ antippen: Bereich halb breit (nebeneinander), kompakt oder eingeklappt.": "Tap the handle ⠿: half width (side by side), compact or collapsed.",
 "Fuzzy Calculator Pro ist ein kostenloser Tambour Rechner und Schwarte Rechner für Papiermaschine und Rollenschneider.": "Fuzzy Calculator Pro is a free tambour calculator and reel build-up calculator for paper machines and winders.",
 "Er berechnet die benötigte Tambourschwarte aus Stangen, Rollendurchmesser und Hülse, plant Klebestellen (Splice) und Ausschuss im Tambour und findet die optimale Einstellung für die letzte Stange.": "It calculates the required reel build-up from sets, roll diameter and core, plans splices and waste in the reel and finds the optimal setting for the last set.",
 "Auf Englisch heißt er Tambour Calculator bzw. Reel Calculator – für Reel, Build-up und Splice.": "In German it is called Tambour Rechner or Schwarte Rechner – for Tambour (reel), Schwarte (build-up) and Klebestelle (splice).",
