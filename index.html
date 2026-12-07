@@ -453,7 +453,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   <section data-sec="kb">
     <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Kombibreite-Rechner</h2>
-    <p class="hint" style="margin:0 0 10px">Rollenbreiten am Rollenschneider kombinieren: Die 3 Kombis zwischen schmalster und breitester erlaubter Kombibreite, bei denen am wenigsten Ausschuss bleibt.</p>
+    <p class="hint" style="margin:0 0 10px">Rollenbreiten am Rollenschneider kombinieren: Die Kombis zwischen schmalster und breitester erlaubter Kombibreite, bei denen am wenigsten Ausschuss bleibt.</p>
     <button class="btn primary" id="kbBtn" type="button" style="width:100%">Kombibreite-Rechner öffnen</button>
   </section>
 
@@ -664,6 +664,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
         <div><label for="abWorth">Klebestelle lohnt ab (%)</label><input id="abWorth" type="number" inputmode="decimal" step="any" min="0"></div>
         <div><label for="abMaxK">Max. Klebestellen je Stange</label><input id="abMaxK" type="number" inputmode="numeric" step="1" min="0"></div>
         <div><label for="abRS">Rollenschneider</label><input id="abRS" type="number" inputmode="numeric" step="1" min="1"></div>
+        <div><label for="abAlts">Angezeigte Aufteilungen</label><input id="abAlts" type="number" inputmode="numeric" step="1" min="1" max="10"></div>
       </div>
       <p class="hint" style="margin-bottom:0">Übermaß (absolutes Limit 5 mm), wenn der Rest dadurch unter die Klebegrenze fällt oder sonst Ausschuss wäre – nicht, wenn ohnehin an die PM geklebt wird. Mehrere Stumpen für die PM bekommt standardmäßig jeder seinen eigenen PM-Tambour, verteilt auf die Rollenschneider. Untermaß, wenn das Papier knapp nicht für eine weitere Stange auf Soll reicht (0 = nie). Eine Klebestelle mehr wird vorgeschlagen, wenn sie mindestens so viel Prozent einer Stange an Ausschuss spart. In keiner Stange liegen mehr Klebestellen als erlaubt – die Reihenfolge der Tamboure wird passend gewählt.</p>
     </details>
@@ -736,12 +737,13 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="kbTitle">
     <div class="par-head">
       <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><rect x="3" y="11" width="11" height="14" rx="1.5"/><rect x="15" y="11" width="8" height="14" rx="1.5"/><rect x="24" y="11" width="9" height="14" rx="1.5"/><path d="M3 6h30M3 4v4M33 4v4"/><path d="M3 30h3M30 30h3" stroke-dasharray="1 1.5"/></svg></div>
-      <div><div class="h2" role="heading" aria-level="2" id="kbTitle">Kombibreite-Rechner</div><p>Die 3 Kombis mit dem geringsten Ausschuss</p></div>
+      <div><div class="h2" role="heading" aria-level="2" id="kbTitle">Kombibreite-Rechner</div><p>Die Kombis mit dem geringsten Ausschuss</p></div>
     </div>
     <div class="grid2">
       <div><label for="kbMin">Schmalste Kombi (cm)</label><input id="kbMin" type="number" inputmode="decimal" step="any" min="0"></div>
       <div><label for="kbMax">Maximale Kombibreite (cm)</label><input id="kbMax" type="number" inputmode="decimal" step="any" min="0"></div>
       <div><label for="kbRmax">Max. Rollen pro Kombi</label><input id="kbRmax" type="number" inputmode="numeric" step="1" min="1"></div>
+      <div><label for="kbNopt">Angezeigte Kombis</label><input id="kbNopt" type="number" inputmode="numeric" step="1" min="1" max="20" placeholder="3"></div>
     </div>
     <div class="abh">Rollenbreiten</div>
     <div id="kbRows"></div>
@@ -1152,6 +1154,12 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.44', d: '2026-12-07', de: [
+      '<b>Kombibreite-Rechner</b>: neues Feld <b>Angezeigte Kombis</b> – wie viele Möglichkeiten angezeigt werden (Standard 3, bis 20).',
+      '<b>Klebestellen-Bot</b>: unter „Erweiterte Regeln“ neues Feld <b>Angezeigte Aufteilungen</b> – optimale plus nächstbeste Aufteilungen (Standard 3, bis 10).'],
+    en: [
+      '<b>Combination width calculator</b>: new field <b>Combinations shown</b> – how many options are listed (default 3, up to 20).',
+      '<b>Splice Bot</b>: new field <b>Groupings shown</b> under “Advanced rules” – optimal plus next-best groupings (default 3, up to 10).'] },
   { v: '3.43', d: '2026-12-07', de: [
       '<b>Claude entfernt</b>: Die KI-Hilfe im Klebestellen-Bot und das Vorlesen gibt es nicht mehr. Die App sendet keine Daten mehr an einen Server.',
       'Klebestellen-Bot: <b>Einschränkungen von Hand eintragen</b> („nicht zusammen“, „zusammen kleben“, „allein“, „zuerst“, Rollenschneider, „nicht umsetzen“, max. Klebestellen) im neuen Bereich „Einschränkungen“.',
@@ -1744,7 +1752,7 @@ function abCalc() {
     gDev[sub] = kk ? kk * Math.abs(d - D) : 0;
   }
   // DP: f[mask][Klebestellen] = die KB besten Aufteilungen (kleinster Ausschuss; bei Gleichstand näher am Soll, dann weniger Kleberest)
-  const KB = 3, NS = N1 * S * KB;
+  const KB = opt0.alts, NS = N1 * S * KB;
   const fS = new Float64Array(NS).fill(Infinity), fV = new Float64Array(NS), fW = new Float64Array(NS), ch = new Int32Array(NS), chI = new Int8Array(NS);
   const less = (r, v, w, j) => r < fS[j] - eps || (Math.abs(r - fS[j]) <= eps && (v < fV[j] - 1e-9 || (Math.abs(v - fV[j]) <= 1e-9 && w < fW[j] - eps)));
   const better = (ix, r, v, w, s, si) => {
@@ -1952,14 +1960,15 @@ function abSoon() { clearTimeout(abT); abT = setTimeout(abCalc, 120); }
 abSoll.addEventListener('input', () => { state.abSoll = abSoll.value; update(); abSoon(); });
 abG0.addEventListener('input', () => { state.abG0 = abG0.value; update(); abSoon(); });
 abGA.addEventListener('input', () => { state.abGA = abGA.value; update(); abSoon(); });
-const AB_DEF = { overMax: 5, underMax: 5, spliceWorth: 2, maxSplice: 2 };
-const AB_IN = { overMax: 'abOver', underMax: 'abUnder', spliceWorth: 'abWorth', maxSplice: 'abMaxK' };
-const AB_ST = { overMax: 'abOver', underMax: 'abUnder', spliceWorth: 'abWorth', maxSplice: 'abMaxK' };
+const AB_DEF = { overMax: 5, underMax: 5, spliceWorth: 2, maxSplice: 2, alts: 3 };
+const AB_IN = { overMax: 'abOver', underMax: 'abUnder', spliceWorth: 'abWorth', maxSplice: 'abMaxK', alts: 'abAlts' };
+const AB_ST = { overMax: 'abOver', underMax: 'abUnder', spliceWorth: 'abWorth', maxSplice: 'abMaxK', alts: 'abAlts' };
 function abRules() {
   const r = {};
   for (const key in AB_DEF) { const v = num($(AB_IN[key]).value); r[key] = Number.isFinite(v) && v >= 0 ? v : AB_DEF[key]; }
   r.overMax = Math.min(5, r.overMax); r.underMax = Math.min(5, r.underMax);   // 5 mm Übermaß ist das absolute Limit
   r.maxSplice = Math.floor(r.maxSplice);
+  r.alts = Math.max(1, Math.min(10, Math.floor(r.alts) || 1));   // optimale + nächstbeste Aufteilungen
   return r;
 }
 for (const key in AB_IN) $(AB_IN[key]).addEventListener('input', e => { state[AB_ST[key]] = e.target.value; update(); abSoon(); });
@@ -2259,7 +2268,7 @@ function kbCalc() {
   if (!(mx > 0)) return msg(L('Maximale Kombibreite eingeben.', 'Enter the maximum combination width.'));
   const MIN = mn > 0 ? c(mn) : 0, MAX = c(mx);
   if (MIN > MAX) return msg(L('Schmalste Kombi ist breiter als die maximale Kombibreite.', 'Narrowest combination is wider than the maximum combination width.'));
-  const RMAX = Math.floor(num(d.rmax));
+  const RMAX = Math.floor(num(d.rmax)), NOPT = Math.max(1, Math.min(20, Math.floor(num(d.nopt)) || 3));
   if (!(RMAX >= 1)) return msg(L('Max. Rollen pro Kombi eingeben – so viele Rollen kann der Rollenschneider mit seinen Messern schneiden.', 'Enter the max. rolls per combination – the most rolls the winder can cut with its knives.'));
   // Breiten sammeln (gleiche Breite zusammengefasst). req = Anzahl, die in der Kombi vorkommen soll (darf überschritten werden)
   const T = [];
@@ -2283,14 +2292,14 @@ function kbCalc() {
     const miss = T.reduce((s, t, i) => s + Math.max(0, t.req - n[i]), 0);
     best.push({ n: n.slice(), w, tot, miss });
     best.sort(rank);
-    if (best.length > 3) best.pop();
+    if (best.length > NOPT) best.pop();
   };
   const rec = (i, used, cnt) => {
     if (++nodes > KB_NODES) { cut = true; return; }
     if (i === T.length) { consider(used); return; }
     const t = T[i], hi = Math.min(Math.floor((MAX - used) / t.w), RMAX - cnt);   // nicht mehr Rollen als Messer
-    // letzte Breite: mehr Rollen sind nie schlechter (breiter, nicht weniger erfüllt) – nur die 3 größten Anzahlen prüfen
-    const stop = i === T.length - 1 ? Math.max(lo0, hi - 2) : lo0;
+    // letzte Breite: mehr Rollen sind nie schlechter (breiter, nicht weniger erfüllt) – nur die NOPT größten Anzahlen prüfen
+    const stop = i === T.length - 1 ? Math.max(lo0, hi - NOPT + 1) : lo0;
     for (let k = hi; k >= stop; k--) { n[i] = k; rec(i + 1, used + k * t.w, cnt + k); if (cut) break; }
     n[i] = 0;
   };
@@ -2352,12 +2361,12 @@ function kbCalc() {
 }
 function kbOpen() {
   const d = kbState();
-  $('kbMin').value = d.min ?? ''; $('kbMax').value = d.max ?? ''; $('kbRmax').value = d.rmax ?? '';
+  $('kbMin').value = d.min ?? ''; $('kbMax').value = d.max ?? ''; $('kbRmax').value = d.rmax ?? ''; $('kbNopt').value = d.nopt ?? '';
   kbRenderRows(); kbDlg.classList.add('on'); kbCalc();
   if (!$('kbMax').value) $('kbMin').focus(); else if (!$('kbRmax').value) $('kbRmax').focus();
 }
 const kbHide = () => { kbDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
-[['kbMin', 'min'], ['kbMax', 'max'], ['kbRmax', 'rmax']].forEach(([id, k]) => $(id).addEventListener('input', e => { kbState()[k] = e.target.value; kbSave(); kbSoon(); }));
+[['kbMin', 'min'], ['kbMax', 'max'], ['kbRmax', 'rmax'], ['kbNopt', 'nopt']].forEach(([id, k]) => $(id).addEventListener('input', e => { kbState()[k] = e.target.value; kbSave(); kbSoon(); }));
 $('kbEach').addEventListener('click', e => { const b = e.target.closest('[data-each]'); if (b) { kbState().each = b.dataset.each; kbSave(); kbCalc(); } });
 $('kbBtn').addEventListener('click', kbOpen);
 $('kbClose').addEventListener('click', kbHide);
@@ -2375,7 +2384,7 @@ const histParams = () => ({ huelse: state.huelse, kern: state.kern, faktor: stat
 const HIST_SNAP = {
   main: () => Number.isFinite(lastTotal) ? { data: { rows: filled(state.rows), aus: filled(state.aus), kleb: filled(state.kleb) }, res: { s: lastTotal, d: num(state.kern) + 2 * lastTotal } } : null,
   bot: () => abLast ? { data: { ab: filled(state.ab), abSoll: state.abSoll, abG0: state.abG0, abGA: state.abGA, abPmAus: state.abPmAus, abRS: state.abRS,
-      abOver: state.abOver, abUnder: state.abUnder, abWorth: state.abWorth, abMaxK: state.abMaxK },
+      abOver: state.abOver, abUnder: state.abUnder, abWorth: state.abWorth, abMaxK: state.abMaxK, abAlts: state.abAlts },
     res: { soll: abLast.soll, stangen: abLast.stangenGesamt, sp: abLast.gewaehlt.klebestellen, t: abLast.tamboure.length, ketten: abLast.ketten.length } } : null,
   dm: () => dmLast ? { data: clone({ ...state.dm, rows: state.dm.rows.filter(r => !isEmpty(r)) }),
     res: { S: dmLast.S, opts: dmLast.best.map(o => ({ w: o.waste, tot: o.tot, sets: dmLast.T.map((t, i) => o.n[i] ? [o.n[i], o.ds[i], t.D] : null).filter(Boolean) })) } } : null,
@@ -2608,12 +2617,14 @@ const I18N = {
 "Laufmeter-Rechner öffnen": "Open running metres calculator",
 "Durchmesser-Mix öffnen": "Open diameter mix",
 "Kombibreite-Rechner": "Combination width calculator",
-"Rollenbreiten am Rollenschneider kombinieren: Die 3 Kombis zwischen schmalster und breitester erlaubter Kombibreite, bei denen am wenigsten Ausschuss bleibt.": "Combine roll widths on the winder: the 3 combinations between the narrowest and widest allowed width that leave the least waste.",
+"Rollenbreiten am Rollenschneider kombinieren: Die Kombis zwischen schmalster und breitester erlaubter Kombibreite, bei denen am wenigsten Ausschuss bleibt.": "Combine roll widths on the winder: the combinations between the narrowest and widest allowed width that leave the least waste.",
 "Kombibreite-Rechner öffnen": "Open combination width calculator",
-"Die 3 Kombis mit dem geringsten Ausschuss": "The 3 combinations with the least waste",
+"Die Kombis mit dem geringsten Ausschuss": "The combinations with the least waste",
 "Schmalste Kombi (cm)": "Narrowest combination (cm)",
 "Maximale Kombibreite (cm)": "Maximum combination width (cm)",
 "Max. Rollen pro Kombi": "Max. rolls per combination",
+"Angezeigte Kombis": "Combinations shown",
+"Angezeigte Aufteilungen": "Groupings shown",
 "Rollenbreiten": "Roll widths",
 "Jede Breite mind. 1×": "Each width at least 1×",
 "Breite darf wegfallen": "Width may be dropped",

@@ -231,7 +231,7 @@ Für **jede** der `2^m − 1` Teilmengen von Tambouren (bei 12 Tambouren 4095) b
 Gesucht ist die beste **Zerlegung** aller Tamboure in Ketten. Die Zielfunktion ist
 
 ```
-f[Menge][Klebestellen] = die 3 besten Zerlegungen (kleinster Gesamt-Ausschuss zuerst)
+f[Menge][Klebestellen] = die K besten Zerlegungen (kleinster Gesamt-Ausschuss zuerst)
 ```
 
 Bei Gleichstand gewinnt die kleinere Abweichung vom Soll, danach der kleinere Kleberest.
@@ -254,11 +254,11 @@ Der Ausschuss wird als Restschwarte auf dem jeweiligen Tambour angezeigt. Die Ap
 
 ### 5.7 Nächstbeste Aufteilungen
 
-Der rechnerisch beste Plan ist in der Praxis nicht immer der klügste. Muss ein Stumpen dafür z. B. erst einige Minuten von einer Rollenschneidmaschine zur anderen gefahren werden, ist eine etwas schlechtere Aufteilung oft die bessere Wahl. Deshalb zeigt der Bot zur gewählten Anzahl Klebestellen neben dem Optimum die **zwei nächstbesten Aufteilungen**.
+Der rechnerisch beste Plan ist in der Praxis nicht immer der klügste. Muss ein Stumpen dafür z. B. erst einige Minuten von einer Rollenschneidmaschine zur anderen gefahren werden, ist eine etwas schlechtere Aufteilung oft die bessere Wahl. Deshalb zeigt der Bot zur gewählten Anzahl Klebestellen neben dem Optimum die **nächstbesten Aufteilungen**. Wie viele, legt das Feld „Angezeigte Aufteilungen“ unter „Erweiterte Regeln“ fest: `K` = Optimum plus Alternativen, Standard 3, höchstens 10.
 
-Dafür speichert die dynamische Programmierung je Zustand `(Menge, Klebestellen)` nicht nur die beste Lösung, sondern die **3 besten** („k-best-DP“). Diese Liste ist sortiert nach derselben Reihenfolge wie beim Optimum: Ausschuss, dann Abweichung vom Soll, dann Kleberest. Beim Kombinieren `Kette(S) + f[M \ S][b]` wird jede der 3 Lösungen des Rests berücksichtigt. Weil die Listen sortiert sind, bricht die Schleife ab, sobald eine Kombination schlechter ist als der bisher drittbeste Eintrag. Jede Lösung merkt sich, welche der 3 Lösungen des Rests sie benutzt. So lässt sich jeder der 3 Pläne vollständig zurückverfolgen.
+Dafür speichert die dynamische Programmierung je Zustand `(Menge, Klebestellen)` nicht nur die beste Lösung, sondern die **`K` besten** („k-best-DP“). Diese Liste ist sortiert nach derselben Reihenfolge wie beim Optimum: Ausschuss, dann Abweichung vom Soll, dann Kleberest. Beim Kombinieren `Kette(S) + f[M \ S][b]` wird jede der `K` Lösungen des Rests berücksichtigt. Weil die Listen sortiert sind, bricht die Schleife ab, sobald eine Kombination schlechter ist als der bisher `K`-beste Eintrag. Jede Lösung merkt sich, welche der `K` Lösungen des Rests sie benutzt. So lässt sich jeder Plan vollständig zurückverfolgen.
 
-Weil jede Zerlegung nur über genau einen Weg entsteht (niedrigstes Element in S, siehe 5.5), sind die 3 Pläne immer **verschiedene Aufteilungen**. Es sind auch wirklich die drei besten, nicht nur drei beliebige gute.
+Weil jede Zerlegung nur über genau einen Weg entsteht (niedrigstes Element in S, siehe 5.5), sind die Pläne immer **verschiedene Aufteilungen**. Es sind auch wirklich die `K` besten, nicht nur beliebige gute. Gibt es mit der gewählten Anzahl Klebestellen weniger Aufteilungen, zeigt der Bot entsprechend weniger.
 
 Auf jedem Knopf stehen:
 
@@ -397,6 +397,7 @@ Alles zwischen der Kombi und der maximalen Kombibreite ist Ausschuss. Der Rechne
 | Schmalste Kombi (cm) | `Wmin`, untere Grenze der Kombibreite (leer = keine) |
 | Maximale Kombibreite (cm) | `Wmax`, obere Grenze, Pflichtfeld |
 | Max. Rollen pro Kombi | `R`, so viele Rollen kann der Rollenschneider mit seinen Messern höchstens schneiden, Pflichtfeld |
+| Angezeigte Kombis | wie viele Kombis angezeigt werden (leer = 3, höchstens 20) |
 | Rollenbreite (cm) | Breite `bᵢ` einer Rolle, bis zu 8 Zeilen, „+ Zeile hinzufügen“ |
 | Anzahl | `rᵢ` Rollen dieser Breite, die auf jeden Fall in die Kombi sollen (leer = beliebig) |
 | Jede Breite mind. 1× / Breite darf wegfallen | ob jede eingegebene Breite mindestens einmal vorkommen muss |
@@ -415,15 +416,15 @@ Ausschuss in % = (Wmax − W) / Wmax · 100
 fehlende Rollen = Σ max(0, rᵢ − nᵢ)
 ```
 
-Gerechnet wird in 1/100 cm als ganze Zahlen, damit sich z. B. 3 × 70,5 cm genau zu 211,5 cm addieren und keine Rundungsfehler an den Grenzen entstehen. Die App sortiert die Breiten absteigend und probiert per Tiefensuche alle Anzahlen durch. Jede Breite bekommt höchstens so viele Rollen, wie bis `Wmax` noch Platz ist und wie bis `R` noch Messer frei sind. Bei der letzten Breite werden nur die 3 größten möglichen Anzahlen geprüft: Mehr Rollen machen die Kombi dort breiter, ohne eine Anzahl schlechter zu erfüllen, kleinere Anzahlen können also nie besser sein. Nach mehr als 2 Mio. Schritten wird die Suche begrenzt und ein Hinweis angezeigt.
+Gerechnet wird in 1/100 cm als ganze Zahlen, damit sich z. B. 3 × 70,5 cm genau zu 211,5 cm addieren und keine Rundungsfehler an den Grenzen entstehen. Die App sortiert die Breiten absteigend und probiert per Tiefensuche alle Anzahlen durch. Jede Breite bekommt höchstens so viele Rollen, wie bis `Wmax` noch Platz ist und wie bis `R` noch Messer frei sind. Bei der letzten Breite werden nur so viele der größten möglichen Anzahlen geprüft, wie Kombis angezeigt werden: Mehr Rollen machen die Kombi dort breiter, ohne eine Anzahl schlechter zu erfüllen, kleinere Anzahlen können also nie besser sein. Nach mehr als 2 Mio. Schritten wird die Suche begrenzt und ein Hinweis angezeigt.
 
-### Rangfolge der 3 Kombis
+### Rangfolge der Kombis
 
 1. **Wenigste fehlende Rollen**: Kombis, in denen alle angegebenen Rollen vorkommen, stehen immer vorne, auch wenn eine andere Kombi weniger Ausschuss hätte.
 2. **Wenigster Ausschuss**, also die breiteste Kombi.
 3. **Weniger Rollen** bei gleicher Breite.
 
-Gibt es weniger als 3 Kombis mit allen Rollen, füllen Kombis mit fehlenden Rollen die Liste auf. Sie tragen den Hinweis „1 Rolle fehlt“ bzw. „x Rollen fehlen“. Erfüllt keine Kombi alle Anzahlen, steht darüber ein Hinweis.
+Gibt es weniger Kombis mit allen Rollen als angezeigt werden sollen, füllen Kombis mit fehlenden Rollen die Liste auf. Sie tragen den Hinweis „1 Rolle fehlt“ bzw. „x Rollen fehlen“. Erfüllt keine Kombi alle Anzahlen, steht darüber ein Hinweis.
 
 ### Anzeige
 

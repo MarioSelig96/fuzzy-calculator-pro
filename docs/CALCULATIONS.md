@@ -233,7 +233,7 @@ For **every** one of the `2^m − 1` subsets of reels (4,095 with 12 reels), the
 We look for the best **partition** of all reels into chains. The objective is
 
 ```
-f[set of reels][splices] = the 3 best partitions (least total waste first)
+f[set of reels][splices] = the K best partitions (least total waste first)
 ```
 
 Ties are broken by the smaller deviation from target, then by the smaller splice remainder.
@@ -256,11 +256,11 @@ Waste is shown as the remaining build-up on the reel in question. The app rounds
 
 ### 5.7 Next-best groupings
 
-The mathematically best plan is not always the smartest one in practice. If, for example, a stub first has to be moved for a few minutes from one winder to the other, a slightly worse grouping is often the better choice. That is why, for the selected number of splices, the bot shows the **two next-best groupings** next to the optimum.
+The mathematically best plan is not always the smartest one in practice. If, for example, a stub first has to be moved for a few minutes from one winder to the other, a slightly worse grouping is often the better choice. That is why, for the selected number of splices, the bot shows the **next-best groupings** next to the optimum. How many is set by the “Groupings shown” field under “Advanced rules”: `K` = optimum plus alternatives, default 3, at most 10.
 
-For this, the dynamic programming stores not just the best solution per state `(set of reels, splices)`, but the **3 best** ("k-best DP"). This list is sorted in the same order as for the optimum: waste, then deviation from target, then splice remainder. When combining `chain(S) + f[M \ S][b]`, each of the 3 solutions of the rest is considered. Because the lists are sorted, the loop stops as soon as a combination is worse than the current third-best entry. Each solution remembers which of the 3 solutions of the rest it uses, so each of the 3 plans can be traced back completely.
+For this, the dynamic programming stores not just the best solution per state `(set of reels, splices)`, but the **`K` best** ("k-best DP"). This list is sorted in the same order as for the optimum: waste, then deviation from target, then splice remainder. When combining `chain(S) + f[M \ S][b]`, each of the `K` solutions of the rest is considered. Because the lists are sorted, the loop stops as soon as a combination is worse than the current `K`-th best entry. Each solution remembers which of the `K` solutions of the rest it uses, so each plan can be traced back completely.
 
-Because every partition is produced by exactly one path (lowest element in S, see 5.5), the 3 plans are always **different groupings**. They are also truly the three best, not just any three good ones.
+Because every partition is produced by exactly one path (lowest element in S, see 5.5), the plans are always **different groupings**. They are also truly the `K` best, not just any good ones. If fewer groupings exist for the selected number of splices, the bot shows fewer.
 
 Each button shows:
 
@@ -399,6 +399,7 @@ Everything between the combination and the maximum width is waste. The calculato
 | Narrowest combination (cm) | `Wmin`, lower limit of the combination width (empty = none) |
 | Maximum combination width (cm) | `Wmax`, upper limit, required |
 | Max. rolls per combination | `R`, the most rolls the winder can cut with its knives, required |
+| Combinations shown | how many combinations are listed (empty = 3, at most 20) |
 | Roll width (cm) | width `bᵢ` of a roll, up to 8 rows, “+ Add row” |
 | Count | `rᵢ` rolls of this width that must be in the combination (empty = any) |
 | Each width at least 1× / Width may be dropped | whether every width entered has to appear at least once |
@@ -417,15 +418,15 @@ waste in % = (Wmax − W) / Wmax · 100
 missing rolls = Σ max(0, rᵢ − nᵢ)
 ```
 
-The app works in 1/100 cm as integers, so that e.g. 3 × 70.5 cm adds up to exactly 211.5 cm and no rounding errors occur at the limits. It sorts the widths in descending order and tries all counts with a depth-first search. Each width gets at most as many rolls as there is room for up to `Wmax` and as there are knives left up to `R`. For the last width only the 3 largest possible counts are checked: more rolls there make the combination wider without meeting any count worse, so smaller counts can never be better. After more than 2 million steps the search is limited and a note is shown.
+The app works in 1/100 cm as integers, so that e.g. 3 × 70.5 cm adds up to exactly 211.5 cm and no rounding errors occur at the limits. It sorts the widths in descending order and tries all counts with a depth-first search. Each width gets at most as many rolls as there is room for up to `Wmax` and as there are knives left up to `R`. For the last width only as many of the largest possible counts are checked as combinations are shown: more rolls there make the combination wider without meeting any count worse, so smaller counts can never be better. After more than 2 million steps the search is limited and a note is shown.
 
-### Ranking of the 3 combinations
+### Ranking of the combinations
 
 1. **Fewest missing rolls**: combinations that contain all given rolls always come first, even if another combination would have less waste.
 2. **Least waste**, i.e. the widest combination.
 3. **Fewer rolls** for the same width.
 
-If there are fewer than 3 combinations with all rolls, combinations with missing rolls fill up the list. They are marked “1 roll missing” or “x rolls missing”. If no combination meets all counts, a note is shown above.
+If there are fewer combinations with all rolls than are to be shown, combinations with missing rolls fill up the list. They are marked “1 roll missing” or “x rolls missing”. If no combination meets all counts, a note is shown above.
 
 ### Display
 
