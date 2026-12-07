@@ -386,6 +386,8 @@ Am Rollenschneider wird die Papierbahn des Tambours in mehrere Rollen nebeneinan
 - **Maximale Kombibreite** `Wmax`: Ist die Kombi breiter, bleibt am Rollenschneider kein Randbeschnitt mehr. Die Ränder der Bahn sind dann nicht sauber geschnitten.
 - **Schmalste Kombi** `Wmin`: Ist die Kombi schmaler, wird der Randbändel (der abgeschnittene Rand) zu breit und verstopft den Trichter zum Pulper.
 
+Dazu kommt die Zahl der Messer: Jeder Rollenschneider kann nur eine bestimmte Anzahl Rollen nebeneinander schneiden. Diese **max. Rollen pro Kombi** `R` gelten immer, sonst würde der Rechner Kombis vorschlagen, die sich gar nicht fahren lassen.
+
 Alles zwischen der Kombi und der maximalen Kombibreite ist Ausschuss. Der Rechner ist vor allem für den **Sorten- oder Flächengewichtswechsel** an der Papiermaschine gedacht: Ausschussrollen, die nachgefahren werden müssen, sollen in eine Kombi passen, bei der möglichst wenig Papier verloren geht.
 
 ### Eingaben
@@ -394,6 +396,7 @@ Alles zwischen der Kombi und der maximalen Kombibreite ist Ausschuss. Der Rechne
 |---|---|
 | Schmalste Kombi (cm) | `Wmin`, untere Grenze der Kombibreite (leer = keine) |
 | Maximale Kombibreite (cm) | `Wmax`, obere Grenze, Pflichtfeld |
+| Max. Rollen pro Kombi | `R`, so viele Rollen kann der Rollenschneider mit seinen Messern höchstens schneiden, Pflichtfeld |
 | Rollenbreite (cm) | Breite `bᵢ` einer Rolle, bis zu 8 Zeilen, „+ Zeile hinzufügen“ |
 | Anzahl | `rᵢ` Rollen dieser Breite, die auf jeden Fall in die Kombi sollen (leer = beliebig) |
 | Jede Breite mind. 1× / Breite darf wegfallen | ob jede eingegebene Breite mindestens einmal vorkommen muss |
@@ -407,12 +410,12 @@ Eine Kombi ist ein Satz Anzahlen `n₁ … nₘ`. Ihre Breite und der Ausschuss 
 ```
 W = Σ nᵢ · bᵢ
 Ausschuss = Wmax − W
-erlaubt, wenn Wmin ≤ W ≤ Wmax
+erlaubt, wenn Wmin ≤ W ≤ Wmax und Σ nᵢ ≤ R
 Ausschuss in % = (Wmax − W) / Wmax · 100
 fehlende Rollen = Σ max(0, rᵢ − nᵢ)
 ```
 
-Gerechnet wird in 1/100 cm als ganze Zahlen, damit sich z. B. 3 × 70,5 cm genau zu 211,5 cm addieren und keine Rundungsfehler an den Grenzen entstehen. Die App sortiert die Breiten absteigend und probiert per Tiefensuche alle Anzahlen durch. Jede Breite bekommt höchstens so viele Rollen, wie bis `Wmax` noch Platz ist. Bei der letzten Breite werden nur die 3 größten möglichen Anzahlen geprüft: Mehr Rollen machen die Kombi dort breiter, ohne eine Anzahl schlechter zu erfüllen, kleinere Anzahlen können also nie besser sein. Nach mehr als 2 Mio. Schritten wird die Suche begrenzt und ein Hinweis angezeigt.
+Gerechnet wird in 1/100 cm als ganze Zahlen, damit sich z. B. 3 × 70,5 cm genau zu 211,5 cm addieren und keine Rundungsfehler an den Grenzen entstehen. Die App sortiert die Breiten absteigend und probiert per Tiefensuche alle Anzahlen durch. Jede Breite bekommt höchstens so viele Rollen, wie bis `Wmax` noch Platz ist und wie bis `R` noch Messer frei sind. Bei der letzten Breite werden nur die 3 größten möglichen Anzahlen geprüft: Mehr Rollen machen die Kombi dort breiter, ohne eine Anzahl schlechter zu erfüllen, kleinere Anzahlen können also nie besser sein. Nach mehr als 2 Mio. Schritten wird die Suche begrenzt und ein Hinweis angezeigt.
 
 ### Rangfolge der 3 Kombis
 
@@ -424,30 +427,30 @@ Gibt es weniger als 3 Kombis mit allen Rollen, füllen Kombis mit fehlenden Roll
 
 ### Anzeige
 
-Jede Kombi zeigt die Kombibreite, den Ausschuss in cm und Prozent, einen Balken mit der Aufteilung (schraffiert = Ausschuss), die Rollen je Breite und den Abstand zur schmalsten Kombi. Hinter jeder Breite mit Anzahl steht „Anzahl 2 ✓“, „Anzahl 1 + 2 zusätzlich“ oder „Anzahl 2 – fehlt 1“.
+Jede Kombi zeigt die Kombibreite, den Ausschuss in cm und Prozent, einen Balken mit der Aufteilung (schraffiert = Ausschuss), die Rollen je Breite, die Rollenzahl („5 von max. 5“) und den Abstand zur schmalsten Kombi. Hinter jeder Breite mit Anzahl steht „Anzahl 2 ✓“, „Anzahl 1 + 2 zusätzlich“ oder „Anzahl 2 – fehlt 1“.
 
 ### Beispiel
 
-Rollen 120 cm (Anzahl 2), 85 cm (Anzahl 1) und 70,5 cm (beliebig), Kombi 480 bis 510 cm, „Breite darf wegfallen“:
+Rollen 120 cm (Anzahl 2), 85 cm (Anzahl 1) und 70,5 cm (beliebig), Kombi 480 bis 510 cm, max. 5 Rollen pro Kombi, „Breite darf wegfallen“:
 
 | Platz | Kombi | Breite | Ausschuss | Anzahl |
 |---|---|---|---|---|
 | 1 | 2 × 120 + 3 × 85 | 495 cm | 15 cm (2,9 %) | erfüllt, 85 cm 2× zusätzlich |
 | 2 | 2 × 120 + 2 × 85 + 1 × 70,5 | 480,5 cm | 29,5 cm (5,8 %) | erfüllt |
-| 3 | 1 × 120 + 2 × 85 + 3 × 70,5 | 501,5 cm | 8,5 cm (1,7 %) | 1 Rolle fehlt |
+| 3 | 3 × 120 + 2 × 70,5 | 501 cm | 9 cm (1,8 %) | 1 Rolle fehlt (85 cm) |
 
-Platz 3 hat zwar den wenigsten Ausschuss, ihm fehlt aber eine 120er-Rolle. Nur die ersten beiden Kombis enthalten alle angegebenen Rollen.
+Platz 3 hat zwar den wenigsten Ausschuss, ihm fehlt aber die 85er-Rolle. Nur die ersten beiden Kombis enthalten alle angegebenen Rollen. Die Kombi 1 × 120 + 2 × 85 + 3 × 70,5 = 501,5 cm hätte noch weniger Ausschuss, braucht aber 6 Rollen und fällt deshalb weg. Bei max. 4 Rollen bleibt nur 4 × 120 = 480 cm (1 Rolle fehlt).
 
 Lassen sich die Anzahlen gar nicht unterbringen, z. B. 150 cm (Anzahl 2) und 100 cm (Anzahl 2) bei 380 bis 400 cm (zusammen 500 cm), zeigt der Rechner die Kombis mit den wenigsten fehlenden Rollen: 2 × 150 + 1 × 100 = 400 cm ohne Ausschuss, 1 Rolle fehlt.
 
 ### Wenn keine Kombi passt
 
-Liegt überhaupt keine Kombi zwischen `Wmin` und `Wmax`, sucht die App bis `Wmax + größte Breite` die nächstliegenden Kombis, die alle angegebenen Rollen enthalten:
+Liegt überhaupt keine Kombi zwischen `Wmin` und `Wmax`, sucht die App bis `Wmax + größte Breite` die nächstliegenden Kombis, die alle angegebenen Rollen enthalten und höchstens `R` Rollen haben:
 
 - **Zu schmal**: die breiteste Kombi unter `Wmin`, angezeigt als „x cm unter der schmalsten Kombi“,
 - **Zu breit**: die schmalste Kombi über `Wmax`, angezeigt als „x cm über der maximalen Kombibreite“.
 
-Beispiel: 200 cm (Anzahl 3) bei 300 bis 320 cm ergibt „Zu breit · 600 cm, 280 cm über der maximalen Kombibreite“ und den Hinweis, dass die angegebenen Rollen zusammen schon 600 cm breit sind. Dann hilft nur, die Anzahl zu verringern, die Rollen auf mehrere Kombis zu verteilen oder andere Breiten dazuzunehmen.
+Beispiel: 200 cm (Anzahl 3) bei 300 bis 320 cm ergibt „Zu breit · 600 cm, 280 cm über der maximalen Kombibreite“ und den Hinweis, dass die angegebenen Rollen zusammen schon 600 cm breit sind. Dann hilft nur, die Anzahl zu verringern, die Rollen auf mehrere Kombis zu verteilen oder andere Breiten dazuzunehmen. Sind schon mehr Rollen angegeben als `R` (z. B. Anzahl 3 bei max. 2 Rollen), sagt der Rechner das direkt.
 
 ### Grenzen
 
