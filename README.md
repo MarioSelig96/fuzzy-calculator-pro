@@ -109,7 +109,7 @@ python3 -m http.server 8000
 
 The ready-made APK is attached to every [release](https://github.com/MarioSelig96/fuzzy-calculator-pro/releases/latest) (`FuzzyCalculatorPro.apk`). Copy it to the phone, open it and allow "Install unknown apps" for the file manager or browser when asked. Android 7.0 or newer is required.
 
-The APK contains the same `index.html` as the web version and runs completely offline. Only the optional Claude buttons need an internet connection.
+The APK contains the same `index.html` as the web version and runs completely offline. It needs no internet permission.
 
 ### Build it yourself
 
@@ -177,13 +177,9 @@ The most important functions in `index.html`:
 | `schwForPaper(c, P, L)` | Paper area → build-up on a reel with loss ring L |
 | `L(de, en)`, `I18N` | Language: texts with numbers via `L()`, fixed texts via the `I18N` table |
 
-## What is not in this repository
+## Privacy
 
-The live version has an optional **Claude assistant** (AI) in the Splice Bot. It adjusts the rules from a description in your own words or explains a plan. It runs through a separate server that holds the API key. That server is **not** part of this repository.
-
-If you host the app yourself, you get the complete calculator including the Splice Bot. Only the Claude buttons do nothing without a matching server. The app calls `/api/...` on the same domain for this (or `https://fuzzypro.app/api` when opened as a file).
-
-The app contains no tracking and no analytics. All calculations run on the device, and the history stays on the device too. Only when the Splice Bot is opened does the app ask the server whether Claude is currently available. It sends a random device ID along, which is used only for the daily limit of free Claude requests.
+The app contains no tracking, no analytics and no cookies. All calculations run on the device; inputs and history stay in the browser's or app's storage (localStorage). The app sends no data to a server. The former optional Claude assistant (AI) in the Splice Bot was removed in version 3.43; constraints are entered by hand since then.
 
 ## License
 

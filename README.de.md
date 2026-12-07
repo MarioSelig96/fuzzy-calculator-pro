@@ -108,7 +108,7 @@ python3 -m http.server 8000
 
 Die fertige APK hängt an jedem [Release](https://github.com/MarioSelig96/fuzzy-calculator-pro/releases/latest) (`FuzzyCalculatorPro.apk`). Aufs Handy kopieren, öffnen und, falls gefragt, „Unbekannte Apps installieren“ für den Dateimanager oder Browser erlauben. Nötig ist Android 7.0 oder neuer.
 
-Die APK enthält dieselbe `index.html` wie die Web-Version und läuft komplett offline. Nur die optionalen Claude-Knöpfe brauchen Internet.
+Die APK enthält dieselbe `index.html` wie die Web-Version und läuft komplett offline. Sie braucht keine Internet-Berechtigung.
 
 ### Selbst kompilieren
 
@@ -176,13 +176,9 @@ Die wichtigsten Funktionen in `index.html`:
 | `schwForPaper(c, P, L)` | Papierfläche → Schwarte auf einem Tambour mit Verlustring L |
 | `L(de, en)`, `I18N` | Sprache: Texte mit Zahlen über `L()`, feste Texte über die Tabelle `I18N` |
 
-## Was nicht in diesem Repository ist
+## Datenschutz
 
-Die Live-Version hat im Klebestellen-Bot eine optionale **Claude-Hilfe** (KI). Sie passt die Regeln nach einer Beschreibung in eigenen Worten an oder erklärt einen Plan. Sie läuft über einen eigenen Server, auf dem der API-Schlüssel liegt. Dieser Server gehört **nicht** zu diesem Repository.
-
-Wer die App selbst hostet, bekommt den kompletten Rechner inklusive Klebestellen-Bot. Nur die Claude-Knöpfe bleiben ohne passenden Server ohne Funktion. Die App ruft dafür `/api/...` auf derselben Domain auf (bzw. `https://fuzzypro.app/api`, wenn sie als Datei geöffnet wird).
-
-Die App enthält kein Tracking und keine Analyse. Gerechnet wird ausschließlich auf dem Gerät, und auch die History bleibt auf dem Gerät. Nur beim Öffnen des Klebestellen-Bots fragt die App beim Server nach, ob Claude gerade verfügbar ist. Dabei schickt sie eine zufällige Geräte-ID mit, die nur für das Tageslimit der freien Claude-Anfragen dient.
+Die App enthält kein Tracking, keine Analyse und keine Cookies. Gerechnet wird ausschließlich auf dem Gerät, Eingaben und History bleiben im Speicher des Browsers bzw. der App (localStorage). Die App sendet keine Daten an einen Server. Die frühere optionale Claude-Hilfe (KI) im Klebestellen-Bot wurde mit Version 3.43 entfernt; Einschränkungen werden seitdem von Hand eingetragen.
 
 ## Lizenz
 

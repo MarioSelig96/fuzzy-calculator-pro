@@ -275,7 +275,7 @@ Antippen zeigt den kompletten Plan der Alternative, inklusive der PM-Wechselgrö
 
 ### 5.7a Einschränkungen („Was wäre wenn“)
 
-Die Lage an der Maschine lässt sich als Einschränkungen eingeben, in der Live-Version per Claude aus einer Beschreibung in eigenen Worten. Claude rechnet dabei nichts selbst, sondern liefert nur die Regeln. Der Bot rechnet damit wieder exakt:
+Die Lage an der Maschine lässt sich als Einschränkungen eingeben (Bereich „Einschränkungen“ im Bot: Regel wählen, Tambour(e) bzw. Rollenschneider auswählen, hinzufügen). Der Bot rechnet damit exakt:
 
 | Einschränkung | Wirkung in der Berechnung |
 |---|---|

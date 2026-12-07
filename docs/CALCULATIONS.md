@@ -277,7 +277,7 @@ A tap shows the complete plan of the alternative, including the PM change sizes.
 
 ### 5.7a Constraints ("What if")
 
-The situation at the machine can be entered as constraints; in the live version Claude derives them from a description in your own words. Claude does not calculate anything itself, it only supplies the rules. The bot then calculates exactly again:
+The situation at the machine can be entered as constraints (“Constraints” section in the bot: choose a rule, pick the reel(s) or winder, add). The bot then calculates exactly:
 
 | Constraint | Effect on the calculation |
 |---|---|

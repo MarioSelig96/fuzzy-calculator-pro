@@ -24,7 +24,7 @@ try {
     // nur übernehmen, solange hier noch nichts eingerichtet ist (sonst würden eigene Werte überschrieben)
     let cur = {}; try { cur = JSON.parse(localStorage.getItem('tambourcalc-v1')) || {}; } catch {}
     if (!cur.setupDone) {
-      for (const k of ['tambourcalc-v1', 'fuzzypro-dev']) if (typeof d[k] === 'string') localStorage.setItem(k, d[k]);
+      for (const k of ['tambourcalc-v1']) if (typeof d[k] === 'string') localStorage.setItem(k, d[k]);
       const h = localStorage.getItem('fuzzypro-history');
       if (typeof d['fuzzypro-history'] === 'string' && (h === null || h === '[]')) localStorage.setItem('fuzzypro-history', d['fuzzypro-history']);
     }
@@ -357,7 +357,6 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   .conbar .con { padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(245,184,74,.45); background: rgba(245,184,74,.08); color: var(--text); font: inherit; font-size: .82rem; }
   .conbar .con span { color: var(--muted); margin-left: 4px; }
   .conbar .con.all { border-color: var(--input-b); background: transparent; color: var(--muted); }
-  .aispeak { width: 100%; margin-top: 8px; }
   .abopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-top: 12px; }
   .abopts button { padding: 9px 8px; border-radius: 10px; border: 1px solid var(--input-b); background: transparent;
     color: var(--muted); font: inherit; font-size: .82rem; line-height: 1.3; text-align: left; }
@@ -377,21 +376,8 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   details.adv summary { padding: 10px 0; color: var(--muted); font-size: .88rem; cursor: pointer; }
   details.adv[open] { padding-bottom: 12px; }
   .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-  .aibox { margin-top: 18px; border: 1px solid rgba(74,163,232,.30); border-radius: 12px; padding: 12px; background: rgba(74,163,232,.04); }
-  .aibox .aih { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
-  .aibox .aih b { color: var(--accent); letter-spacing: .04em; }
-  .aibox .aiquota { margin: 8px 0 0; font-size: .82rem; color: var(--ok); line-height: 1.4; }
-  .aibox .aiquota.off { color: var(--muted); }
-  .aibox .aiquota b { font-variant-numeric: tabular-nums; }
-  .aibox .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-size: .82rem; padding: 4px; text-decoration: underline; }
-  .aibtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .aibtns .btn, .aibox .btn { padding: 10px 8px; font-size: .88rem; }
-  .aibox textarea { width: 100%; min-height: 92px; margin-top: 10px; font: inherit; font-size: .95rem; padding: 10px; border-radius: 10px;
-    border: 1px solid var(--input-b); background: var(--input); color: var(--text); resize: vertical; }
-  .aibox textarea:focus { outline: none; border-color: transparent; box-shadow: var(--glow); }
-  .airesult { margin-top: 10px; font-size: .92rem; line-height: 1.5; white-space: pre-wrap; color: var(--text); }
-  .airesult.err { color: var(--warn); }
-  .airesult.busy { color: var(--muted); }
+  .conform select { width: 100%; }
+  .conform [hidden] { display: none; }
   td .sm { display: block; font-size: .8rem; color: var(--dim); font-weight: 400; }
 </style>
 </head>
@@ -685,32 +671,26 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <div class="abh">Abriss-Tamboure</div>
     <div id="abRows"></div>
     <div id="abOut"></div>
-    <div class="aibox" id="aiBox">
-      <div class="aih"><b id="aiTitle">✨ Claude · Admin</b><span id="aiWho"></span></div>
-      <p class="aiquota" id="aiQuota" hidden></p>
-      <div id="aiOut">
-        <button class="btn" id="aiLoginBtn" type="button" style="width:100%;margin-top:10px">Admin-Login</button>
+    <details class="adv conform" id="abConBox">
+      <summary>Einschränkungen</summary>
+      <div class="grid2">
+        <div style="grid-column:1/3"><label for="abConType">Regel</label><select id="abConType">
+          <option value="forbid">Nicht zusammen kleben</option>
+          <option value="together">Zusammen kleben</option>
+          <option value="alone">Allein (mit keinem Abriss-Tambour kleben)</option>
+          <option value="first">Läuft in seiner Kette zuerst</option>
+          <option value="loc">Liegt auf Rollenschneider</option>
+          <option value="noMove">Nicht zwischen Rollenschneidern umsetzen</option>
+          <option value="maxSp">Max. Klebestellen im ganzen Plan</option>
+        </select></div>
+        <div id="abConAW"><label for="abConA">Tambour</label><select id="abConA"></select></div>
+        <div id="abConBW"><label for="abConB">Mit Tambour</label><select id="abConB"></select></div>
+        <div id="abConRW"><label for="abConR">Rollenschneider</label><select id="abConR"></select></div>
+        <div id="abConNW"><label for="abConN">Klebestellen</label><input id="abConN" type="number" inputmode="numeric" step="1" min="0" value="1"></div>
       </div>
-      <div id="aiIn" hidden>
-        <div class="aibtns">
-          <button class="btn" id="aiWhatBtn" type="button" style="grid-column:1/3">Was wäre wenn</button>
-          <button class="btn" id="aiRulesBtn" type="button">Regeln anpassen</button>
-          <button class="btn" id="aiExplainBtn" type="button">Plan in Worten</button>
-          <button class="btn" id="aiLocalBtn" type="button" style="grid-column:1/3" hidden>🖥️ Plan in Worten – lokale KI (Test)</button>
-        </div>
-        <div id="aiWhatPane" hidden>
-          <textarea id="aiWhatText" placeholder="Beschreib die Lage an der Maschine – z. B. „T3 liegt auf Rollenschneider 1, T2 und T5 auf 2, nicht umsetzen. T4 ist schon eingespannt.“"></textarea>
-          <button class="btn primary" id="aiWhatSend" type="button" style="width:100%;margin-top:8px">An Claude senden</button>
-        </div>
-        <div id="aiRulesPane" hidden>
-          <textarea id="aiRulesText" placeholder="Beschreib in eigenen Worten, wie es bei euch läuft oder was am Plan nicht passt – z. B. „Untermaß wollen wir nur im Notfall, höchstens 1 cm“."></textarea>
-          <button class="btn primary" id="aiRulesSend" type="button" style="width:100%;margin-top:8px">An Claude senden</button>
-        </div>
-        <div class="airesult" id="aiResult"></div>
-        <button class="btn aispeak" id="aiSpeak" type="button" hidden>🔊 Anhören</button>
-        <div id="aiActions" class="aibtns" hidden></div>
-      </div>
-    </div>
+      <button class="btn" id="abConAdd" type="button" style="width:100%;margin-top:10px">Einschränkung hinzufügen</button>
+      <p class="hint" id="abConMsg" style="margin-bottom:0">Eingetragene Einschränkungen stehen über dem Plan und lassen sich dort einzeln wieder entfernen.</p>
+    </details>
     <div class="dlg-actions">
       <button class="btn" id="abClear" type="button">Liste leeren</button>
       <button class="btn primary" id="abClose" type="button">Schließen</button>
@@ -809,19 +789,6 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   </div>
 </div>
 
-<div class="dlg" id="loginDlg">
-  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" style="max-width:380px">
-    <div class="par-head" style="margin-bottom:10px"><div><div class="h2" role="heading" aria-level="2" id="loginTitle">Admin-Login</div><p>Zugang für die Claude-Funktionen</p></div></div>
-    <label for="lgUser">Name</label><input id="lgUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
-    <label for="lgPass" style="margin-top:10px">Passwort</label><input id="lgPass" type="password" autocomplete="current-password">
-    <p class="hint warn" id="lgErr"></p>
-    <div class="dlg-actions">
-      <button class="btn" id="lgCancel" type="button">Abbrechen</button>
-      <button class="btn primary" id="lgGo" type="button">Anmelden</button>
-    </div>
-  </div>
-</div>
-
 <script>
 // Logo-Link nur für Suchmaschinen (Startseite verlinkt) – Antippen lädt nichts neu
 document.querySelector('header .home').addEventListener('click', e => e.preventDefault());
@@ -859,15 +826,8 @@ state.ab = tidy(state.ab, emptyAb);
 const $ = id => document.getElementById(id);
 const fields = ['huelse', 'kern', 'faktor', 'tambMax', 'einheit', 'hbreite', 'promille'];
 const num = v => { const x = parseFloat(String(v).replace(',', '.')); return Number.isFinite(x) ? x : NaN; };
-// Zufällige Geräte-ID – nur für das Tageslimit der freigegebenen Claude-Anfragen (keine Statistik)
-function logDev() {
-  let id = localStorage.getItem('fuzzypro-dev');
-  if (!id) {
-    id = (self.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
-    localStorage.setItem('fuzzypro-dev', id);
-  }
-  return id;
-}
+// Reste der früheren Claude-Anbindung (Admin-Token, Geräte-ID) vom Gerät entfernen
+['fuzzypro-admin', 'fuzzypro-dev'].forEach(k => localStorage.removeItem(k));
 // Sprache (Parameter → Sprache): Texte mit Zahlen über L(de, en), feste Texte über die Tabelle I18N unten
 const EN = () => state.lang === 'en';
 const L = (de, en) => EN() ? en : de;
@@ -1192,6 +1152,14 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.43', d: '2026-12-07', de: [
+      '<b>Claude entfernt</b>: Die KI-Hilfe im Klebestellen-Bot und das Vorlesen gibt es nicht mehr. Die App sendet keine Daten mehr an einen Server.',
+      'Klebestellen-Bot: <b>Einschränkungen von Hand eintragen</b> („nicht zusammen“, „zusammen kleben“, „allein“, „zuerst“, Rollenschneider, „nicht umsetzen“, max. Klebestellen) im neuen Bereich „Einschränkungen“.',
+      'Android-App braucht keine Internet-Berechtigung mehr.'],
+    en: [
+      '<b>Claude removed</b>: the AI assistant in the Splice Bot and the read-aloud voice are gone. The app no longer sends any data to a server.',
+      'Splice Bot: <b>enter constraints by hand</b> (“not together”, “splice together”, “alone”, “first”, winder, “do not move”, max. splices) in the new “Constraints” section.',
+      'The Android app no longer needs the internet permission.'] },
   { v: '3.42', d: '2026-12-07', de: [
       '<b>Neuigkeiten</b> reichen jetzt bis zum Projektstart am 25.11. zurück – mit allen Funktionen seit der ersten Version.'],
     en: [
@@ -1598,7 +1566,7 @@ function schwForPaper(c, P, L) {
   const dN = c.K + c.F * (Math.sqrt(P + c.K * c.K) - c.K);
   return (Math.sqrt(dN * dN + L) - c.K) / 2;
 }
-// Einschränkungen aus „Was wäre wenn“ (Claude übersetzt Worte → Regeln; der Bot rechnet damit exakt)
+// Einschränkungen (von Hand eingetragen; der Bot rechnet damit exakt)
 const AB_CON0 = { forbid: [], together: [], alone: [], first: [], loc: {}, noMove: false, maxSp: -1 };
 function abCon() { const c = state.abCon || {}; return { ...AB_CON0, ...c, loc: { ...(c.loc || {}) } }; }
 function abConAny(c = abCon()) { return c.forbid.length || c.together.length || c.alone.length || c.first.length || Object.keys(c.loc).length || c.noMove || c.maxSp >= 0; }
@@ -2006,13 +1974,12 @@ $('abBtn').addEventListener('click', () => {
   for (const key in AB_IN) $(AB_IN[key]).value = state[AB_ST[key]] ?? String(AB_DEF[key]);
   abRS.value = state.abRS ?? '2';
   abPmAus.value = state.abPmAus ?? '';
-  aiRender(); aiStatus();
   document.querySelectorAll('.u').forEach(s => s.textContent = state.einheit ? `(${state.einheit})` : '');
   abDlg.classList.add('on');
   abCalc();
   if (!abSoll.value) abSoll.focus();
 });
-const abHide = () => { if (typeof tts !== 'undefined') tts.stop(); abDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
+const abHide = () => { abDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
 $('abClose').addEventListener('click', abHide);
 abDlg.addEventListener('click', e => { if (e.target === abDlg) abHide(); });
 $('abClear').addEventListener('click', () => { state.ab = [emptyAb()]; renderList('ab'); update(); abCalc(); });
@@ -2520,234 +2487,68 @@ $('histClear').addEventListener('click', () => {
 });
 histReady = true;
 
-// ---------- Claude (nur Admins, über den Server – der API-Schlüssel liegt nie in der App) ----------
-const API = location.protocol.startsWith('http') ? '/api' : 'https://fuzzypro.app/api';
-const AUTH_KEY = 'fuzzypro-admin';
-let auth = null;
-try { auth = JSON.parse(localStorage.getItem(AUTH_KEY)); } catch { auth = null; }
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]);
-async function api(path, body) {
-  const res = await fetch(API + path, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'Content-Type': 'application/json', 'X-Lang': EN() ? 'en' : 'de', ...(auth ? { Authorization: 'Bearer ' + auth.token } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  let data = {}; try { data = await res.json(); } catch { /* leer */ }
-  if (res.status === 401 && path !== '/login') { auth = null; localStorage.removeItem(AUTH_KEY); aiRender(); }
-  if (!res.ok) throw new Error(data.error || `${L('Fehler', 'Error')} ${res.status}`);
-  return data;
+
+// ---------- Einschränkungen im Klebestellen-Bot von Hand eintragen ----------
+function abConForm() {
+  const type = $('abConType').value, names = state.ab.map((t, i) => num(t.s) > 0 ? 'T' + (i + 1) : null).filter(Boolean);
+  const nRS = Math.max(1, Math.min(9, Math.round(num(abRS.value)) || 2));
+  const fill = (sel, opts) => { const v = sel.value; sel.innerHTML = opts.map(o => `<option>${o}</option>`).join(''); if (opts.includes(v)) sel.value = v; };
+  fill($('abConA'), names); fill($('abConB'), names); fill($('abConR'), Array.from({ length: nRS }, (_, k) => String(k + 1)));
+  if ($('abConB').value === $('abConA').value && names.length > 1) $('abConB').value = names.find(n => n !== $('abConA').value);
+  $('abConAW').hidden = type === 'noMove' || type === 'maxSp';
+  $('abConBW').hidden = type !== 'forbid' && type !== 'together';
+  $('abConRW').hidden = type !== 'loc';
+  $('abConNW').hidden = type !== 'maxSp';
+  $('abConAdd').disabled = !$('abConAW').hidden && !names.length;
 }
-const aiResult = $('aiResult'), aiActions = $('aiActions');
-$('aiSpeak').addEventListener('click', () => tts.on ? tts.stop() : tts.speak(aiResult.textContent));
-if (window.speechSynthesis) window.speechSynthesis.getVoices();   // Stimmen vorladen
-function aiShow(text, cls = '') {
-  aiResult.className = 'airesult ' + cls; aiResult.textContent = text;
-  tts.stop(); $('aiSpeak').hidden = !(text && !cls && tts.ok());
-}
-// Claude-Antworten vorlesen: Stimme vom eigenen Server (Piper, kostenlos und lokal), Satz für Satz.
-// Ohne Verbindung: Sprachausgabe des Geräts (Android-App) bzw. des Browsers.
-const SILENT_MP3 = 'data:audio/mpeg;base64,SUQzBAAAAAAAIlRTU0UAAAAOAAADTGF2ZjYyLjMuMTAwAAAAAAAAAAAAAAD/83DAAAAAAAAAAAAASW5mbwAAAA8AAAAEAAACWAB6enp6enp6enp6enp6enp6enp6enp6enqmpqampqampqampqampqampqampqampqam09PT09PT09PT09PT09PT09PT09PT09PT0/////////////////////////////////8AAAAATGF2YzYyLjExAAAAAAAAAAAAAAAAJAJxAAAAAAAAAlhwBncEAAAAAAAAAAAAAAAAAP/zQMQAAAADSAAAAABMQU1FMy4xMDEgKGJldGEgMylVTEFNRTMuMTAxIChiZXRhIDMpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NCxFsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuMTAxIChiZXRhIDMpVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NAxKQAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/80LEowAAA0gAAAAAVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVU=';
-const tts = {
-  on: false, run: 0, audio: null, done: null,
-  ok: () => true,
-  set(on) { this.on = on; const b = $('aiSpeak'); if (b) b.textContent = on ? L('⏹ Stopp', '⏹ Stop') : L('🔊 Anhören', '🔊 Listen'); },
-  parts(text) {                                    // Sätze, kurze Stücke zusammenfassen (weniger Pausen, schneller Start)
-    const raw = text.split(/\n+|(?<=[^\d][.!?])\s+/).map(x => x.trim()).filter(Boolean), out = [];
-    for (const x of raw) { if (out.length && out[out.length - 1].length < 40 && out[out.length - 1].length + x.length < 300) out[out.length - 1] += ' ' + x; else out.push(x); }
-    return out.flatMap(x => x.length <= 700 ? [x] : x.match(/.{1,700}(\s|$)/g));
-  },
-  async fetchPart(t) {
-    const r = await fetch(API + '/tts', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Lang': EN() ? 'en' : 'de' }, body: JSON.stringify({ text: t, lang: EN() ? 'en' : 'de' }) });
-    if (!r.ok) throw new Error('tts ' + r.status);
-    return URL.createObjectURL(await r.blob());
-  },
-  playUrl(url) {
-    return new Promise(res => {
-      const a = this.audio; this.done = res;
-      a.onended = a.onerror = () => res(true);
-      a.src = url; a.play().catch(() => res(false));
-    });
-  },
-  async speak(text) {
-    const run = ++this.run, parts = this.parts(text);
-    if (!this.audio) this.audio = new Audio();
-    this.audio.src = SILENT_MP3; this.audio.play().catch(() => {});   // im Klick „entsperren“, sonst blockieren Browser das spätere Abspielen
-    this.set(true);
-    let next = this.fetchPart(parts[0]), i = 0;
-    try {
-      for (; i < parts.length; i++) {
-        const url = await next;
-        if (run !== this.run) { URL.revokeObjectURL(url); return; }
-        if (i + 1 < parts.length) { next = this.fetchPart(parts[i + 1]); next.catch(() => {}); }
-        const ok = await this.playUrl(url); URL.revokeObjectURL(url);
-        if (run !== this.run) return;
-        if (!ok) throw new Error('play');
-      }
-      this.set(false);
-    } catch { if (run === this.run) this.local(parts.slice(i).join(' ')); }   // Server nicht erreichbar → Gerätestimme
-  },
-  local(text) {
-    const lang = EN() ? 'en-US' : 'de-DE';
-    text = text.replace(/[•→]/g, ' ').replace(/\bStg\./g, L('Stangen', 'sets')).replace(/\bmax\./g, L('maximal', 'maximum'));
-    if (window.AndroidTTS) { window.AndroidTTS.speak(text, lang); this.set(true); return; }
-    const ss = window.speechSynthesis; if (!ss) return this.set(false);
-    ss.cancel();
-    const vs = ss.getVoices(), voice = vs.find(v => v.lang.replace('_', '-') === lang) || vs.find(v => v.lang.slice(0, 2) === lang.slice(0, 2));
-    const ps = text.split(/\n+|(?<=[^\d][.!?])\s+/).map(x => x.trim()).filter(Boolean);
-    ps.forEach((x, i) => {
-      const u = new SpeechSynthesisUtterance(x); u.lang = lang; if (voice) u.voice = voice;
-      if (i === ps.length - 1) u.onend = u.onerror = () => tts.set(false);
-      ss.speak(u);
-    });
-    this.set(true);
-  },
-  stop() {
-    if (!this.on) return;
-    this.run++;
-    if (this.audio) { this.audio.pause(); this.audio.removeAttribute('src'); }
-    if (this.done) { this.done(true); this.done = null; }
-    if (window.AndroidTTS) window.AndroidTTS.stop(); else if (window.speechSynthesis) window.speechSynthesis.cancel();
-    this.set(false);
-  },
-};
-window.ttsDone = () => tts.set(false);
-// Freigabe „Claude für alle“ aus dem Control Panel: { public, left, total, deviceLeft }
-let aiPub = null, aiSpent = false;
-async function aiStatus() {
-  try { aiPub = await api('/ai/status?dev=' + encodeURIComponent(logDev())); } catch { /* offline: nur Admin */ }
-  aiRender();
-}
-function aiQuota(q) {
-  if (!q) return;
-  aiPub = { ...aiPub, ...q, public: !!q.unlimited || q.left > 0 && (q.deviceLeft == null || q.deviceLeft > 0) };
-  if (!aiPub.public) aiSpent = true;
-  aiRender();
-}
-function aiRender() {
-  const admin = !!auth, pub = !admin && !!aiPub?.public, keep = !admin && aiSpent && !!aiResult.textContent;
-  $('aiOut').hidden = admin || pub; $('aiIn').hidden = !(admin || pub || keep);
-  ['aiWhatBtn', 'aiWhatSend', 'aiRulesBtn', 'aiExplainBtn', 'aiRulesSend'].forEach(id => $(id).disabled = !(admin || pub));
-  $('aiLocalBtn').hidden = !admin;   // Test lokales Modell: nur Admins
-  $('aiTitle').textContent = pub ? '✨ Claude · für alle frei' : '✨ Claude · Admin';
-  $('aiWho').innerHTML = admin ? `${esc(auth.user)} · <button class="linkbtn" id="aiLogout" type="button">Abmelden</button>`
-    : pub ? '<button class="linkbtn" id="aiLoginLink" type="button">Admin-Login</button>' : '';
-  if (admin) $('aiLogout').addEventListener('click', () => { auth = null; localStorage.removeItem(AUTH_KEY); aiShow(''); aiActions.hidden = true; aiStatus(); });
-  if (pub) $('aiLoginLink').addEventListener('click', () => $('aiLoginBtn').click());
-  const q = $('aiQuota');
-  if (pub) {
-    q.className = 'aiquota';
-    q.innerHTML = aiPub.unlimited ? L('Freigeschaltet: Claude ist für alle frei nutzbar.', 'Unlocked: Claude is free to use for everyone.') : L(`Freigeschaltet: noch <b>${aiPub.left}</b> von ${aiPub.total} Anfragen für alle – danach wieder nur für Admins.`, `Unlocked: <b>${aiPub.left}</b> of ${aiPub.total} requests left for everyone – then admins only again.`) +
-      (aiPub.deviceLeft != null ? L(` Auf diesem Gerät heute noch <b>${aiPub.deviceLeft}</b>.`, ` <b>${aiPub.deviceLeft}</b> left on this device today.`) : '');
-  } else if (!admin && aiPub && (aiSpent || aiPub.total > 0) && aiPub.aiEnabled !== false) {
-    q.className = 'aiquota off';
-    q.textContent = aiPub.left > 0 && aiPub.deviceLeft === 0 ? 'Auf diesem Gerät sind die freien Claude-Anfragen für heute verbraucht – nur noch für Admins.'
-      : 'Freie Claude-Anfragen sind aufgebraucht – Claude ist wieder nur für Admins verfügbar.';
+function abConAdd() {
+  const type = $('abConType').value, a = $('abConA').value, b = $('abConB').value, c = abCon(), msg = $('abConMsg');
+  const say = t => { msg.textContent = t; };
+  if (type === 'forbid' || type === 'together') {
+    if (!a || !b || a === b) return say(L('Zwei verschiedene Tamboure wählen.', 'Choose two different reels.'));
+    const has = l => l.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+    const other = type === 'forbid' ? 'together' : 'forbid';
+    if (has(c[type])) return say(L('Diese Einschränkung gibt es schon.', 'This constraint already exists.'));
+    c[other] = c[other].filter(([x, y]) => !((x === a && y === b) || (x === b && y === a)));   // Widerspruch ersetzen
+    c[type].push([a, b]);
+  } else if (type === 'alone' || type === 'first') {
+    if (!a) return say(L('Erst Abriss-Tamboure eingeben.', 'Enter partial reels first.'));
+    if (c[type].includes(a)) return say(L('Diese Einschränkung gibt es schon.', 'This constraint already exists.'));
+    c[type].push(a);
+  } else if (type === 'loc') {
+    if (!a) return say(L('Erst Abriss-Tamboure eingeben.', 'Enter partial reels first.'));
+    c.loc[a] = +$('abConR').value;
+  } else if (type === 'noMove') c.noMove = true;
+  else if (type === 'maxSp') {
+    const n = Math.floor(num($('abConN').value));
+    if (!(n >= 0)) return say(L('Anzahl Klebestellen eingeben (0 oder mehr).', 'Enter the number of splices (0 or more).'));
+    c.maxSp = Math.min(30, n);
   }
-  q.hidden = admin || !(pub || q.className.includes('off') && aiPub && (aiSpent || aiPub.total > 0));
+  state.abCon = c; localStorage.setItem(KEY, JSON.stringify(state));
+  say(L('Hinzugefügt – der Plan ist neu berechnet.', 'Added – the plan has been recalculated.'));
+  abSel = -1; abCalc();
 }
-// Login
-const loginDlg = $('loginDlg');
-$('aiLoginBtn').addEventListener('click', () => { $('lgErr').textContent = ''; loginDlg.classList.add('on'); $('lgUser').focus(); });
-$('lgCancel').addEventListener('click', () => loginDlg.classList.remove('on'));
-async function doLogin() {
-  $('lgErr').textContent = ''; $('lgGo').disabled = true;
-  try {
-    const d = await api('/login', { user: $('lgUser').value, pass: $('lgPass').value });
-    auth = { token: d.token, user: d.user }; localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
-    $('lgPass').value = ''; loginDlg.classList.remove('on'); aiShow(''); aiRender();
-  } catch (e) { $('lgErr').textContent = e.message === 'Failed to fetch' ? 'Keine Verbindung zum Server.' : e.message; }
-  $('lgGo').disabled = false;
-}
-$('lgGo').addEventListener('click', doLogin);
-$('lgPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-const netErr = e => e.message === 'Failed to fetch' ? 'Keine Verbindung zum Server.' : e.message;
-// Regeln anpassen
-$('aiRulesBtn').addEventListener('click', () => { $('aiWhatPane').hidden = true; const p = $('aiRulesPane'); p.hidden = !p.hidden; aiActions.hidden = true; aiShow(''); if (!p.hidden) $('aiRulesText').focus(); });
-$('aiRulesSend').addEventListener('click', async () => {
-  const text = $('aiRulesText').value.trim();
-  if (!text) return aiShow('Bitte zuerst beschreiben, was angepasst werden soll.', 'err');
-  const k = unitScale(), cur = { g0: num(abG0.value) / k, gA: num(abGA.value) / k, ...abRules() };
-  aiShow('Claude denkt nach …', 'busy'); aiActions.hidden = true; $('aiRulesSend').disabled = true;
-  try {
-    const d = await api('/ai/rules', { text, settings: cur, dev: logDev(), lang: EN() ? 'en' : 'de' });
-    aiQuota(d.quota);
-    const n = d.settings, lbl = EN() ? { g0: 'Splice limit without waste (cm)', gA: 'Splice limit with waste (cm)', overMax: 'Max. oversize (mm)', underMax: 'Max. undersize (cm)', spliceWorth: 'Splice worth it from (%)', maxSplice: 'Max. splices per set' }
-      : { g0: 'Klebegrenze ohne Ausschuss (cm)', gA: 'Klebegrenze mit Ausschuss (cm)', overMax: 'Übermaß max. (mm)', underMax: 'Untermaß max. (cm)', spliceWorth: 'Klebestelle lohnt ab (%)', maxSplice: 'Max. Klebestellen je Stange' };
-    const changes = Object.keys(lbl).filter(key => Math.abs(n[key] - cur[key]) > 1e-9).map(key => `• ${lbl[key]}: ${fmt(cur[key], key === 'maxSplice' ? 0 : 1)} → ${fmt(n[key], key === 'maxSplice' ? 0 : 1)}`);
-    aiShow(d.explanation + (changes.length ? '\n\n' + changes.join('\n') : '\n\n' + L('Keine Änderung nötig.', 'No change needed.')));
-    if (changes.length) {
-      aiActions.innerHTML = '<button class="btn" type="button" data-ai="no">Verwerfen</button><button class="btn primary" type="button" data-ai="yes">Übernehmen</button>';
-      aiActions.hidden = false;
-      aiActions.querySelector('[data-ai="no"]').onclick = () => { aiActions.hidden = true; aiShow(''); };
-      aiActions.querySelector('[data-ai="yes"]').onclick = () => {
-        abG0.value = String(r1(n.g0 * k)); abGA.value = String(r1(n.gA * k));
-        state.abG0 = abG0.value; state.abGA = abGA.value;
-        for (const key in AB_IN) { $(AB_IN[key]).value = String(n[key]); state[AB_ST[key]] = String(n[key]); }
-        update(); abCalc(); aiActions.hidden = true; $('aiRulesPane').hidden = true;
-        aiShow('Übernommen. Der Plan oben ist neu berechnet.');
-        $('abAdv').open = true;
-      };
-    }
-  } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
-  $('aiRulesSend').disabled = !(auth || aiPub?.public);
-});
-// Was wäre wenn: Lage an der Maschine → Einschränkungen, der Bot rechnet exakt neu
-$('aiWhatBtn').addEventListener('click', () => { $('aiRulesPane').hidden = true; const p = $('aiWhatPane'); p.hidden = !p.hidden; aiActions.hidden = true; aiShow(''); if (!p.hidden) $('aiWhatText').focus(); });
-$('aiWhatSend').addEventListener('click', async () => {
-  const text = $('aiWhatText').value.trim();
-  if (!text) return aiShow(L('Bitte zuerst die Lage beschreiben.', 'Please describe the situation first.'), 'err');
-  const reels = state.ab.map((t, i) => ({ name: 'T' + (i + 1), s: num(t.s), a: num(t.a) || 0 })).filter(r => r.s > 0);
-  if (!reels.length) return aiShow(L('Erst Abriss-Tamboure eingeben.', 'Enter partial reels first.'), 'err');
-  aiShow(L('Claude denkt nach …', 'Claude is thinking …'), 'busy'); aiActions.hidden = true; $('aiWhatSend').disabled = true;
-  try {
-    const d = await api('/ai/constraints', { text, reels, current: abCon(), winders: Math.max(1, Math.round(num(abRS.value)) || 2), dev: logDev(), lang: EN() ? 'en' : 'de' });
-    aiQuota(d.quota);
-    const nc = { ...AB_CON0, ...d.constraints }, items = abConItems(nc);
-    aiShow(d.explanation + '\n\n' + (items.length ? items.map(x => '• ' + x[2]).join('\n') : L('Keine Einschränkungen.', 'No constraints.')));
-    aiActions.innerHTML = `<button class="btn" type="button" data-ai="no">${L('Verwerfen', 'Discard')}</button><button class="btn primary" type="button" data-ai="yes">${L('Übernehmen', 'Apply')}</button>`;
-    aiActions.hidden = false;
-    aiActions.querySelector('[data-ai="no"]').onclick = () => { aiActions.hidden = true; aiShow(''); };
-    aiActions.querySelector('[data-ai="yes"]').onclick = () => {
-      state.abCon = nc; localStorage.setItem(KEY, JSON.stringify(state));
-      abSel = -1; abCalc(); aiActions.hidden = true; $('aiWhatPane').hidden = true; $('aiWhatText').value = '';
-      aiShow(L('Übernommen. Der Plan oben ist mit den Einschränkungen neu berechnet – du kannst sie dort einzeln wieder entfernen.', 'Applied. The plan above has been recalculated with the constraints – you can remove them there one by one.'));
-      abOut.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    };
-  } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
-  $('aiWhatSend').disabled = !(auth || aiPub?.public);
-});
-// Test: dieselbe Anweisung vom lokalen Modell auf dem eigenen Server (ohne Claude, langsamer)
-$('aiLocalBtn').addEventListener('click', async () => {
-  $('aiRulesPane').hidden = true; $('aiWhatPane').hidden = true; aiActions.hidden = true;
-  if (!abLast) return aiShow(L('Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).', 'Calculate a plan first (enter target Ø and partial reels).'), 'err');
-  aiShow(L('Lokale KI schreibt die Anweisung … (dauert etwa 20–60 Sekunden)', 'Local AI is writing the instruction … (takes about 20–60 seconds)'), 'busy'); $('aiLocalBtn').disabled = true;
-  try {
-    const d = await api('/ai/explain-local', { plan: abLast, lang: EN() ? 'en' : 'de' });
-    aiShow(d.text + '\n\n' + L(`(Lokale KI, ${fmt(d.ms / 1000, 0)} s)`, `(Local AI, ${fmt(d.ms / 1000, 0)} s)`));
-  } catch (e) { aiShow(netErr(e), 'err'); }
-  $('aiLocalBtn').disabled = false;
-});
-// Plan in Worten
-$('aiExplainBtn').addEventListener('click', async () => {
-  $('aiRulesPane').hidden = true; $('aiWhatPane').hidden = true; aiActions.hidden = true;
-  if (!abLast) return aiShow('Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).', 'err');
-  aiShow('Claude schreibt die Anweisung …', 'busy'); $('aiExplainBtn').disabled = true;
-  try {
-    const d = await api('/ai/explain', { plan: abLast, dev: logDev(), lang: EN() ? 'en' : 'de' });
-    aiShow(d.text); aiQuota(d.quota);
-    aiActions.innerHTML = '<button class="btn" type="button" data-ai="copy" style="grid-column:1/3">Text kopieren</button>';
-    aiActions.hidden = false;
-    aiActions.querySelector('[data-ai="copy"]').onclick = async e => {
-      try { await navigator.clipboard.writeText(d.text); e.target.textContent = 'Kopiert ✓'; }
-      catch { e.target.textContent = 'Kopieren nicht möglich – Text gedrückt halten'; }
-    };
-  } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
-  $('aiExplainBtn').disabled = !(auth || aiPub?.public);
-});
-aiRender();
+$('abConType').addEventListener('change', abConForm);
+$('abConA').addEventListener('change', abConForm);
+$('abConAdd').addEventListener('click', abConAdd);
+$('abConBox').addEventListener('toggle', abConForm);
 
 // ---------- Englisch: feste Texte per Tabelle übersetzen (auch alles, was später ins DOM kommt) ----------
 const I18N = {
+"Einschränkungen": "Constraints",
+"Regel": "Rule",
+"Nicht zusammen kleben": "Do not splice together",
+"Zusammen kleben": "Splice together",
+"Allein (mit keinem Abriss-Tambour kleben)": "Alone (do not splice with any partial reel)",
+"Läuft in seiner Kette zuerst": "Runs first in its chain",
+"Liegt auf Rollenschneider": "Is on winder",
+"Nicht zwischen Rollenschneidern umsetzen": "Do not move between winders",
+"Max. Klebestellen im ganzen Plan": "Max. splices in the whole plan",
+"Tambour": "Reel",
+"Mit Tambour": "With reel",
+"Einschränkung hinzufügen": "Add constraint",
+"Eingetragene Einschränkungen stehen über dem Plan und lassen sich dort einzeln wieder entfernen.": "Added constraints appear above the plan and can be removed there one by one.",
 "Schwarte-Rechner": "Build-up calculator",
 "Schwarte erhöhen / verringern": "Increase / decrease build-up",
 "App-Symbol": "App icon",
@@ -2761,7 +2562,6 @@ const I18N = {
 "Anordnung": "Layout",
 "Jeden Bereich am Griff ⠿ oben rechts nach oben oder unten ziehen – die Reihenfolge wird gespeichert.": "Drag any section up or down by the ⠿ handle at the top right – the order is saved.",
 "Standard-Reihenfolge wiederherstellen": "Restore default order",
-"🖥️ Plan in Worten – lokale KI (Test)": "🖥️ Plan in words – local AI (test)",
 "Schon auf fuzzypro.app benutzt? Gespeicherte Werte übernehmen": "Used fuzzypro.app before? Bring over your saved values",
 "Über den Tambour Rechner": "About the tambour calculator",
 "Fuzzy Calculator Pro ist ein kostenloser Tambour Rechner und Schwarte Rechner für Papiermaschine und Rollenschneider.": "Fuzzy Calculator Pro is a free tambour calculator and reel build-up calculator for paper machines and winders.",
@@ -2925,14 +2725,7 @@ const I18N = {
 "Ausschuss unten am PM-Tambour": "Waste at bottom of PM reel",
 "Übermaß (absolutes Limit 5 mm), wenn der Rest dadurch unter die Klebegrenze fällt oder sonst Ausschuss wäre – nicht, wenn ohnehin an die PM geklebt wird. Mehrere Stumpen für die PM bekommt standardmäßig jeder seinen eigenen PM-Tambour, verteilt auf die Rollenschneider. Untermaß, wenn das Papier knapp nicht für eine weitere Stange auf Soll reicht (0 = nie). Eine Klebestelle mehr wird vorgeschlagen, wenn sie mindestens so viel Prozent einer Stange an Ausschuss spart. In keiner Stange liegen mehr Klebestellen als erlaubt – die Reihenfolge der Tamboure wird passend gewählt.": "Oversize (absolute limit 5 mm) when it brings the remainder below the splice limit or it would otherwise be waste – not when it is spliced to the PM anyway. If several stubs go to the PM, by default each gets its own PM reel, distributed across the winders. Undersize when the paper is just short of one more set on target (0 = never). One more splice is suggested if it saves at least this percentage of a set in waste. No set contains more splices than allowed – the order of the reels is chosen accordingly.",
 "Abriss-Tamboure": "Partial reels",
-"Regeln anpassen": "Adjust rules",
-"Was wäre wenn": "What if",
-"🔊 Anhören": "🔊 Listen",
-"Beschreib die Lage an der Maschine – z. B. „T3 liegt auf Rollenschneider 1, T2 und T5 auf 2, nicht umsetzen. T4 ist schon eingespannt.“": "Describe the situation at the machine – e.g. “T3 is on winder 1, T2 and T5 on 2, don't move them. T4 is already loaded.”",
-"Plan in Worten": "Explain plan",
-"An Claude senden": "Send to Claude",
 "Liste leeren": "Clear list",
-"Beschreib in eigenen Worten, wie es bei euch läuft oder was am Plan nicht passt – z. B. „Untermaß wollen wir nur im Notfall, höchstens 1 cm“.": "Describe in your own words how things work at your mill or what is wrong with the plan – e.g. “We only want undersize in an emergency, at most 1 cm”.",
 "Bitte zuerst unter „Parameter“ Hülsen- und Eisendurchmesser eingeben.": "Please enter core and spool diameter under “Parameters” first.",
 "Soll-Ø der Stangen eingeben.": "Enter the target set Ø.",
 "Soll-Ø ist zu klein für die Hülse.": "Target Ø is too small for the core.",
@@ -2954,20 +2747,11 @@ const I18N = {
 "Je Stumpen ein PM-Tambour": "One PM reel per stub",
 "Alle an einen PM-Tambour": "All on one PM reel",
 "Kein Rest über der Klebegrenze – nichts an den nächsten Tambour zu kleben.": "No remainder above the splice limit – nothing to splice to the next reel.",
-"✨ Claude · für alle frei": "✨ Claude · free for everyone",
-"Abmelden": "Log out",
-"Zugang für die Claude-Funktionen": "Access to the Claude features",
 "Passwort": "Password",
-"Anmelden": "Log in",
-"Auf diesem Gerät sind die freien Claude-Anfragen für heute verbraucht – nur noch für Admins.": "The free Claude requests on this device are used up for today – admins only now.",
-"Freie Claude-Anfragen sind aufgebraucht – Claude ist wieder nur für Admins verfügbar.": "The free Claude requests are used up – Claude is available to admins only again.",
 "Bitte zuerst beschreiben, was angepasst werden soll.": "Please describe first what should be adjusted.",
-"Claude denkt nach …": "Claude is thinking …",
 "Verwerfen": "Discard",
 "Übernommen. Der Plan oben ist neu berechnet.": "Applied. The plan above has been recalculated.",
 "Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).": "Calculate a plan first (enter target Ø and partial reels).",
-"Claude schreibt die Anweisung …": "Claude is writing the instructions …",
-"Text kopieren": "Copy text",
 "Kopiert ✓": "Copied ✓",
 "Kopieren nicht möglich – Text gedrückt halten": "Copying not possible – long-press the text",
 "Keine Verbindung zum Server.": "No connection to the server."
