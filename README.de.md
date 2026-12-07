@@ -21,6 +21,7 @@ Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt un
 - [Kurzfassung der Rechnung](#kurzfassung-der-rechnung)
 - [Ausführliche Rechenwege und Strategie](docs/RECHENWEGE.md) ([English](docs/CALCULATIONS.md))
 - [Selbst betreiben](#selbst-betreiben)
+- [Android-App (APK)](#android-app-apk)
 - [Projektaufbau](#projektaufbau)
 - [Was nicht in diesem Repository ist](#was-nicht-in-diesem-repository-ist)
 - [Lizenz](#lizenz)
@@ -40,7 +41,8 @@ Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt un
 | **Verschiedene Durchmesser** | Mehrere Soll-Ø aus einem Tambour (bis zu 6, je mit automatischem Min/Max wie beim Klebestellen-Bot, optional feste Anzahl). Probiert alle Anzahl-Kombinationen durch und zeigt die 3 Möglichkeiten mit dem geringsten Ausschuss samt genauen Durchmessern. Eine Möglichkeit lässt sich mit einem Tipp in den Hauptrechner übernehmen. |
 | **Laufmeter-Rechner** | Aus bekannten Stangen (Anzahl, Ø, Laufmeter) die Laufmeter für andere Stangen und Durchmesser. Für eine Fehlerstelle (z. B. Loch) bei bekanntem Laufmeter schlägt er die Wechselgröße des Tambours vor, bei der der Fehler im Toleranzbereich einer Stange landet – möglichst in der Mitte –, sodass die Stange dort beendet wird statt zu kleben. |
 | **Zugabe Hülsenbreite** | Breite × Promille / 1000. |
-| **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit, Sprache. Untermenü **Design**: Schriftgröße (4 Stufen), 3 Farbdesigns (Slate Steel, Deep Ocean, Midnight) und „Zum Startbildschirm hinzufügen“. |
+| **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit, Sprache. Untermenü **Design**: Schriftgröße (4 Stufen), 3 Farbdesigns (Slate Steel, Deep Ocean, Midnight), Anordnung und „Zum Startbildschirm hinzufügen“. |
+| **Anordnung** | Jeden Bereich am Griff ⠿ oben rechts nach oben oder unten ziehen (oder mit den Pfeiltasten). Die Reihenfolge bleibt auf dem Gerät gespeichert; *Design → Standard-Reihenfolge wiederherstellen* setzt sie zurück. |
 | **History** | Jedes errechnete Ergebnis (Schwarte, Klebestellen-Bot, Laufmeter, verschiedene Durchmesser) wird automatisch gespeichert – nur lokal auf dem Gerät, die letzten 300. Filter je Rechner, antippen lädt die Eingaben wieder. |
 
 ## Begriffe
@@ -98,6 +100,52 @@ python3 -m http.server 8000
 - Die **Einheit** ist nur eine Anzeige. Rechnen kann man in jeder Einheit, solange alle Eingaben dieselbe benutzen. Die festen Toleranzen (z. B. „Soll −5 cm / +5 mm“) skaliert die App nach der eingetragenen Einheit `mm`, `cm` oder `m`. Ohne Einheit nimmt sie cm an.
 - Nach einer Änderung an den Dateien den Cache-Namen in `sw.js` hochzählen (`fuzzycalc-vNN`), damit installierte Apps das Update holen.
 
+## Android-App (APK)
+
+### Herunterladen
+
+Die fertige APK hängt an jedem [Release](https://github.com/MarioSelig96/fuzzy-calculator-pro/releases/latest) (`FuzzyCalculatorPro.apk`). Aufs Handy kopieren, öffnen und, falls gefragt, „Unbekannte Apps installieren“ für den Dateimanager oder Browser erlauben. Nötig ist Android 7.0 oder neuer.
+
+Die APK enthält dieselbe `index.html` wie die Web-Version und läuft komplett offline. Nur die optionalen Claude-Knöpfe brauchen Internet.
+
+### Selbst kompilieren
+
+Die APK wird **ohne Gradle und ohne Android Studio** gebaut, nur mit den Kommandozeilen-Werkzeugen des Android-SDK. Das Skript ist [`android/build.sh`](android/build.sh).
+
+**Voraussetzungen** (Linux oder macOS; unter Windows WSL benutzen):
+
+| Was | Version |
+|---|---|
+| JDK | 17 oder neuer (`javac`, `jar`, `keytool` im `PATH`) |
+| Android-SDK build-tools | 35.0.1 |
+| Android-SDK platform | android-35 |
+
+Die SDK-Teile mit den [Command-line tools](https://developer.android.com/studio#command-line-tools-only) installieren:
+
+```bash
+# Beispiel für Ubuntu/Debian
+sudo apt install openjdk-17-jdk-headless unzip
+mkdir -p ~/Android/Sdk/cmdline-tools && cd ~/Android/Sdk/cmdline-tools
+# "Command line tools only" von developer.android.com herunterladen, dann:
+unzip ~/Downloads/commandlinetools-linux-*.zip && mv cmdline-tools latest
+yes | ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "build-tools;35.0.1" "platforms;android-35"
+```
+
+**Bauen:**
+
+```bash
+git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
+cd fuzzy-calculator-pro
+export ANDROID_HOME=~/Android/Sdk          # nur nötig, wenn das SDK nicht unter ~/Android/Sdk liegt
+VERSION_CODE=1 VERSION_NAME=1.0 android/build.sh
+# → FuzzyCalculatorPro.apk im Repository-Ordner
+```
+
+Was das Skript macht: Es kopiert `index.html` und die Bilder in die APK-Assets, kompiliert die Ressourcen (`aapt2`), kompiliert die kleine WebView-Hülle (`android/src/…/MainActivity.java`, mit `javac` + `d8`), richtet die APK aus (`zipalign`) und signiert sie (`apksigner`).
+
+**Signatur:** Beim ersten Lauf legt das Skript einen eigenen Keystore `android/tambourcalc.keystore` an (Passwort `selfbuild`, oder ein eigenes mit `KS_PASS=…`). Diese Datei aufheben: Jedes spätere Update muss mit demselben Schlüssel signiert sein. Weil sich dein Schlüssel von dem des offiziellen Releases unterscheidet, installiert Android deine Version nicht *über* die offizielle App (und umgekehrt). Vorher die andere Version deinstallieren – dabei gehen die gespeicherten Eingaben auf dem Handy verloren. `KS`, `KS_ALIAS` und `KS_PASS` können auch in `android/keystore.env` stehen; diese Datei und alle `*.keystore` ignoriert git.
+
 ## Projektaufbau
 
 ```
@@ -107,6 +155,7 @@ manifest.json     PWA-Manifest (Name, Icons, Farben)
 *.png / *.jpg     Icons und Button-Grafiken
 docs/RECHENWEGE.md    Ausführliche Herleitung aller Rechnungen (Deutsch)
 docs/CALCULATIONS.md  Dasselbe auf Englisch
+android/          Android-Hülle (WebView): Manifest, MainActivity.java, Icons, build.sh
 ```
 
 Die wichtigsten Funktionen in `index.html`:

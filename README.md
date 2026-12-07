@@ -21,6 +21,7 @@ The app is a single HTML file with no dependencies, no build step and no framewo
 - [The calculation in brief](#the-calculation-in-brief)
 - [Detailed calculations and strategy](docs/CALCULATIONS.md) ([Deutsch](docs/RECHENWEGE.md))
 - [Self-hosting](#self-hosting)
+- [Android app (APK)](#android-app-apk)
 - [Project layout](#project-layout)
 - [What is not in this repository](#what-is-not-in-this-repository)
 - [License](#license)
@@ -40,7 +41,8 @@ The app is a single HTML file with no dependencies, no build step and no framewo
 | **Different diameters** | Several target diameters from one reel (up to 6, each with automatic min/max like the Splice Bot, optional fixed count). Tries all count combinations and shows the 3 options with the least waste, with exact diameters; one tap puts an option into the main calculator. |
 | **Running metres calculator** | From known sets (number, Ø, running metres), the running metres for other sets and diameters. For a defect (e.g. a hole) at a known running metre, it suggests the reel change size at which the defect lands within the tolerance range of a set – ideally in the middle – so the set is ended there instead of splicing. |
 | **Core width allowance** | Width × per mille / 1000. |
-| **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. Submenu **Design**: font size (4 steps), 3 colour designs (Slate Steel, Deep Ocean, Midnight) and "Add to home screen". |
+| **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. Submenu **Design**: font size (4 steps), 3 colour designs (Slate Steel, Deep Ocean, Midnight), layout and "Add to home screen". |
+| **Layout** | Every section can be moved up or down by the ⠿ handle at its top right (or with the arrow keys). The order is saved on the device; *Design → Restore default order* resets it. |
 | **History** | Every calculated result (build-up, Splice Bot, running metres, different diameters) is saved automatically – only locally on the device, the last 300. Filter by calculator, tap to load the inputs again. |
 
 ## Terms
@@ -99,6 +101,52 @@ python3 -m http.server 8000
 - The **unit** is display only. You can calculate in any unit as long as all inputs use the same one. The app scales the fixed tolerances (e.g. "target −5 cm / +5 mm") according to the entered unit `mm`, `cm` or `m`. Without a unit it assumes cm.
 - After changing the files, bump the cache name in `sw.js` (`fuzzycalc-vNN`) so installed apps fetch the update.
 
+## Android app (APK)
+
+### Download
+
+The ready-made APK is attached to every [release](https://github.com/MarioSelig96/fuzzy-calculator-pro/releases/latest) (`FuzzyCalculatorPro.apk`). Copy it to the phone, open it and allow "Install unknown apps" for the file manager or browser when asked. Android 7.0 or newer is required.
+
+The APK contains the same `index.html` as the web version and runs completely offline. Only the optional Claude buttons need an internet connection.
+
+### Build it yourself
+
+The APK is built **without Gradle and without Android Studio**, only with the command-line tools of the Android SDK. The script is [`android/build.sh`](android/build.sh).
+
+**Requirements** (Linux or macOS; on Windows use WSL):
+
+| What | Version |
+|---|---|
+| JDK | 17 or newer (`javac`, `jar`, `keytool` in the `PATH`) |
+| Android SDK build-tools | 35.0.1 |
+| Android SDK platform | android-35 |
+
+Install the SDK parts with the [command-line tools](https://developer.android.com/studio#command-line-tools-only):
+
+```bash
+# example for Ubuntu/Debian
+sudo apt install openjdk-17-jdk-headless unzip
+mkdir -p ~/Android/Sdk/cmdline-tools && cd ~/Android/Sdk/cmdline-tools
+# download "Command line tools only" from developer.android.com, then:
+unzip ~/Downloads/commandlinetools-linux-*.zip && mv cmdline-tools latest
+yes | ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "build-tools;35.0.1" "platforms;android-35"
+```
+
+**Build:**
+
+```bash
+git clone https://github.com/MarioSelig96/fuzzy-calculator-pro.git
+cd fuzzy-calculator-pro
+export ANDROID_HOME=~/Android/Sdk          # only if the SDK is somewhere else than ~/Android/Sdk
+VERSION_CODE=1 VERSION_NAME=1.0 android/build.sh
+# → FuzzyCalculatorPro.apk in the repository folder
+```
+
+What the script does: it copies `index.html` and the images into the APK assets, compiles the resources (`aapt2`), compiles the small WebView wrapper (`android/src/…/MainActivity.java`, with `javac` + `d8`), aligns the APK (`zipalign`) and signs it (`apksigner`).
+
+**Signing:** On the first run the script creates its own keystore `android/tambourcalc.keystore` (password `selfbuild`, or set your own with `KS_PASS=…`). Keep this file: every later update must be signed with the same key. Because your key differs from the one of the official release, Android will not install your build *over* the official app (and the other way round). Uninstall the other version first, which deletes the saved inputs on the phone. You can also put `KS`, `KS_ALIAS` and `KS_PASS` into `android/keystore.env`; that file and every `*.keystore` are ignored by git.
+
 ## Project layout
 
 ```
@@ -108,6 +156,7 @@ manifest.json         PWA manifest (name, icons, colours)
 *.png / *.jpg         Icons and button graphics
 docs/CALCULATIONS.md  Detailed derivation of all calculations (English)
 docs/RECHENWEGE.md    The same in German
+android/              Android wrapper (WebView): manifest, MainActivity.java, icons, build.sh
 ```
 
 The most important functions in `index.html`:

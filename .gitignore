@@ -1,2 +1,9 @@
 .DS_Store
 *.log
+# Android-Build
+android/build/
+android/*.keystore
+android/*.jks
+android/keystore.env
+*.apk
+*.idsig

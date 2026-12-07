@@ -6,8 +6,32 @@
 <meta name="theme-color" content="#161e27">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Fuzzy Calculator Pro">
-<title>Fuzzy Calculator Pro – Schwarte-Rechner</title>
+<title>Tambour &amp; Schwarte Rechner – Reel &amp; Splice Calculator</title>
+<meta name="description" content="Tambour Rechner und Schwarte Rechner: Schwarte, Stangen, Klebestellen (Splice) und Ausschuss für Papiermaschine und Rollenschneider berechnen.">
+<link rel="canonical" href="https://reelcalc.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://reelcalc.app/">
+<meta property="og:site_name" content="Fuzzy Calculator Pro">
+<meta property="og:title" content="Tambour Rechner &amp; Schwarte Rechner – Fuzzy Calculator Pro">
+<meta property="og:description" content="Tambour, Schwarte, Stangen und Klebestellen (Splice) berechnen – Tambour calculator for reel, build-up and splice planning.">
+<meta property="og:image" content="https://reelcalc.app/icon-512.png">
 <link rel="manifest" href="manifest.json">
+<script>
+// Übernahme der gespeicherten Werte von fuzzypro.app (siehe fuzzypro-move/index.html): nur Schlüssel, die hier noch fehlen
+try {
+  if (location.hash.startsWith('#import=')) {
+    const d = JSON.parse(decodeURIComponent(location.hash.slice(8)));
+    // nur übernehmen, solange hier noch nichts eingerichtet ist (sonst würden eigene Werte überschrieben)
+    let cur = {}; try { cur = JSON.parse(localStorage.getItem('tambourcalc-v1')) || {}; } catch {}
+    if (!cur.setupDone) {
+      for (const k of ['tambourcalc-v1', 'fuzzypro-dev']) if (typeof d[k] === 'string') localStorage.setItem(k, d[k]);
+      const h = localStorage.getItem('fuzzypro-history');
+      if (typeof d['fuzzypro-history'] === 'string' && (h === null || h === '[]')) localStorage.setItem('fuzzypro-history', d['fuzzypro-history']);
+    }
+  }
+} catch {}
+if (location.hash.startsWith('#import=')) history.replaceState(null, '', location.pathname + location.search);
+</script>
 <script>try { const s = JSON.parse(localStorage.getItem('tambourcalc-v1')) || {}; if (s.theme && s.theme !== 'slate') document.documentElement.dataset.theme = s.theme; if (s.fontScale) document.documentElement.style.fontSize = s.fontScale + '%'; } catch {}</script>
 <link rel="icon" href="icon-192.png?v=4" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png?v=4">
@@ -60,6 +84,8 @@
     transform: translateZ(0);
   }
   header img { width: 36px; height: 36px; border-radius: 10px; }
+  header .home { display: flex; flex: none; }
+  .about .docs a { color: var(--accent); }
   header .t { flex: 1; line-height: 1.15; }
   header h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: .02em; }
   header .t span { font-size: 11.5px; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
@@ -129,12 +155,22 @@
     border-radius: var(--radius); padding: 16px 14px; margin-bottom: 12px;
     box-shadow: var(--sec-shadow);
   }
-  h2 {
+  /* Bereiche verschieben: Griff oben rechts */
+  section[data-sec] > h2:first-of-type { padding-right: 34px; }
+  .mv { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; padding: 5px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--muted); cursor: grab; touch-action: none; z-index: 2; opacity: .75; }
+  .mv svg { width: 100%; height: 100%; fill: currentColor; display: block; }
+  .mv:hover, .mv:focus-visible { opacity: 1; color: var(--accent); background: rgba(255,255,255,.06); outline: none; }
+  section.dragging { z-index: 20; cursor: grabbing; box-shadow: 0 14px 40px rgba(0,0,0,.55), 0 0 0 2px var(--accent2); transition: none; }
+  section.dragging .mv { cursor: grabbing; color: var(--accent); opacity: 1; }
+  section.sliding { transition: transform .18s ease; }
+  body.secdrag { user-select: none; -webkit-user-select: none; }
+  h2, .h2 {
     font-size: .74rem; margin: 0 0 12px; color: var(--accent); font-weight: 600;
     text-transform: uppercase; letter-spacing: .16em; display: flex; align-items: center; gap: 8px;
   }
-  h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); }
-  h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.10), transparent); }
+  h2::before, .h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); }
+  h2::after, .h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,.10), transparent); }
   label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 4px; }
   input {
     width: 100%; font-family: inherit; font-size: 1.08rem; font-weight: 500; padding: 11px 12px; border-radius: 10px;
@@ -232,8 +268,8 @@
   .dlg.setup #parClose { display: none; }
   .par-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
   .par-head img { width: 56px; height: 56px; border-radius: 14px; box-shadow: none; }
-  .par-head h2 { margin: 0 0 2px; }
-  .par-head h2::after { display: none; }
+  .par-head h2, .par-head .h2 { margin: 0 0 2px; }
+  .par-head h2::after, .par-head .h2::after { display: none; }
   .par-head p { margin: 0; font-size: .85rem; color: var(--muted); }
   .dlg-card { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: var(--dlg);
     border: 1px solid rgba(74,163,232,.22); border-radius: 18px; padding: 18px 16px; box-shadow: 0 12px 40px rgba(0,0,0,.45); }
@@ -291,21 +327,23 @@
 </head>
 <body>
 <header>
-  <img src="logo.png?v=4" alt="">
+  <a class="home" href="https://reelcalc.app/"><img src="logo.png?v=4" alt="Fuzzy Calculator Pro – Tambour und Schwarte Rechner"></a>
   <div class="t"><h1>Fuzzy Calculator Pro</h1><span>Schwarte-Rechner</span></div>
-  <button id="paramBtn" class="pbtn" type="button" aria-label="Parameter"><img src="params.png" alt=""><span class="pl">Parameter</span></button>
+  <button id="paramBtn" class="pbtn" type="button" aria-label="Parameter"><img src="params.png" alt="Parameter" aria-hidden="true"><span class="pl">Parameter</span></button>
   <button id="clearRows" type="button">Zeilen leeren</button>
   <button id="histBtn" class="hbtn" type="button" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg><span class="hl">History</span></button>
 </header>
 
 <main>
 
-  <section>
+  <section data-sec="rows">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Stangen</h2>
     <div id="rows"></div>
   </section>
 
-  <section>
+  <section data-sec="aus">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Ausschuss im Tambour</h2>
     <div id="ausRows"></div>
     <p class="hint">Schwarte gemessen vom Eisen nach außen. Das Papier in diesen Bereichen fällt weg, der Tambour muss um diese Papiermenge größer gewickelt werden.</p>
@@ -313,14 +351,15 @@
     <div id="klebRows"></div>
   </section>
 
-  <section class="total">
+  <section class="total" data-sec="total">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Benötigte Tambourschwarte</h2>
     <div class="bigwrap">
       <div class="big fixed" id="totalBig">–</div>
     </div>
     <div class="actbtns">
-      <button id="scaleBtn" class="actbtn" type="button" aria-label="Increase / Decrease – Schwarte erhöhen / verringern"><img src="btn-incdec.jpg?v=4" alt=""></button>
-      <button id="optBtn" class="actbtn" type="button" aria-label="Optimize – Optimal-Einstellung"><img src="btn-optimize.jpg?v=4" alt=""></button>
+      <button id="scaleBtn" class="actbtn" type="button" aria-label="Increase / Decrease – Schwarte erhöhen / verringern"><img src="btn-incdec.jpg?v=4" alt="Schwarte erhöhen / verringern" aria-hidden="true"></button>
+      <button id="optBtn" class="actbtn" type="button" aria-label="Optimize – Optimal-Einstellung"><img src="btn-optimize.jpg?v=4" alt="Optimal-Einstellung" aria-hidden="true"></button>
     </div>
     <div class="sub" id="totalSub"></div>
     <div class="gauge" id="gauge">
@@ -329,32 +368,37 @@
     </div>
   </section>
 
-  <section>
+  <section data-sec="bot">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Klebestellen-Bot</h2>
     <p class="hint" style="margin:0 0 10px">Mehrere Abriss-Tamboure eingeben: Der Bot rechnet aus, was zusammengeklebt wird, damit möglichst wenige Klebestellen und wenig Rest übrig bleiben.</p>
     <button class="btn primary" id="abBtn" type="button" style="width:100%">Klebestellen-Bot öffnen</button>
   </section>
 
-  <section>
+  <section data-sec="dm">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Verschiedene Durchmesser</h2>
     <p class="hint" style="margin:0 0 10px">Mehrere Soll-Durchmesser aus einem Tambour: Die 3 Kombinationen, bei denen am wenigsten Ausschuss übrig bleibt.</p>
     <button class="btn primary" id="dmBtn" type="button" style="width:100%">Durchmesser-Mix öffnen</button>
   </section>
 
-  <section>
+  <section data-sec="lm">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Laufmeter-Rechner</h2>
     <p class="hint" style="margin:0 0 10px">Aus bekannten Stangen (Anzahl, Ø und Laufmeter) die Laufmeter für andere Stangen und Durchmesser berechnen.</p>
     <button class="btn primary" id="lmBtn" type="button" style="width:100%">Laufmeter-Rechner öffnen</button>
   </section>
 
 
-  <section>
+  <section data-sec="formel">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Formel</h2>
     <div class="formula">Schwarte = (√(Σ Stangen·(RoDu² − Hülse²) + Kern²) − Kern) / 2 · Faktor</div>
     <p class="hint">Ausschuss / Klebestelle: Die Papierfläche jedes Rings zwischen „Von“ und „Bis“ ((Kern+2·Bis)² − (Kern+2·Von)²) wird zur benötigten Tambourfläche addiert.</p>
   </section>
 
-  <section>
+  <section data-sec="zugabe">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Zugabe Hülsenbreite</h2>
     <div class="grid2">
       <div><label for="hbreite">Hülsenbreite (cm)</label><input id="hbreite" type="number" inputmode="decimal" step="any" min="0"></div>
@@ -363,14 +407,22 @@
     <table id="zugabe" style="margin-top:10px"></table>
     <p class="hint">Zugabe = Hülsenbreite × Promille / 1000 (z. B. 140 cm × 2,0 ‰ = 2,8 mm → 140,28 cm).</p>
   </section>
+  <section class="about" data-sec="about">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
+    <h2>Über den Tambour Rechner</h2>
+    <p class="hint">Fuzzy Calculator Pro ist ein kostenloser Tambour Rechner und Schwarte Rechner für Papiermaschine und Rollenschneider.</p>
+    <p class="hint">Er berechnet die benötigte Tambourschwarte aus Stangen, Rollendurchmesser und Hülse, plant Klebestellen (Splice) und Ausschuss im Tambour und findet die optimale Einstellung für die letzte Stange.</p>
+    <p class="hint">Auf Englisch heißt er Tambour Calculator bzw. Reel Calculator – für Reel, Build-up und Splice.</p>
+  </section>
 </main>
 
 <div class="dlg" id="parDlg">
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="parTitle">
     <div class="par-head">
-      <img src="params.png" alt="">
-      <div><h2 id="parTitle">Parameter</h2><p id="parSub">Maschinen- und Rechenwerte</p></div>
+      <img src="params.png" alt="Parameter" aria-hidden="true">
+      <div><div class="h2" role="heading" aria-level="2" id="parTitle">Parameter</div><p id="parSub">Maschinen- und Rechenwerte</p></div>
     </div>
+    <p class="hint" id="moveHint" hidden style="margin:0 0 14px"><a href="https://fuzzypro.app/umzug" style="color:var(--accent)">Schon auf fuzzypro.app benutzt? Gespeicherte Werte übernehmen</a></p>
     <div class="grid2">
       <div><label for="huelse">Hülsendurchmesser <span class="unit u"></span></label><input id="huelse" type="number" inputmode="decimal" step="any"></div>
       <div><label for="kern">Eisendurchmesser <span class="unit u"></span></label><input id="kern" type="number" inputmode="decimal" step="any"></div>
@@ -379,7 +431,7 @@
       <div><label for="einheit">Einheit (nur Anzeige)</label><input id="einheit" type="text" maxlength="5"></div>
       <div><label for="lang">Sprache / Language</label><select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></div>
     </div>
-    <button class="subbtn" id="setBtn" type="button"><img src="settings.png?v=1" alt=""><span>Design<small>Schriftgröße, Farbdesign, Startbildschirm</small></span><b>›</b></button>
+    <button class="subbtn" id="setBtn" type="button"><img src="settings.png?v=1" alt="Design" aria-hidden="true"><span>Design<small>Schriftgröße, Farbdesign, Anordnung, Startbildschirm</small></span><b>›</b></button>
     <p class="hint" id="parHint">Alle Werte bleiben auf dem Handy gespeichert.</p>
     <div class="dlg-actions">
       <button class="btn" id="parClose" type="button">Schließen</button>
@@ -391,8 +443,8 @@
 <div class="dlg" id="setDlg">
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <div class="par-head">
-      <img src="settings.png?v=1" alt="">
-      <div><h2 id="setTitle">Design</h2><p>Schriftgröße, Farbdesign, Startbildschirm</p></div>
+      <img src="settings.png?v=1" alt="Design" aria-hidden="true">
+      <div><div class="h2" role="heading" aria-level="2" id="setTitle">Design</div><p>Schriftgröße, Farbdesign, Anordnung, Startbildschirm</p></div>
     </div>
     <label>Schriftgröße</label>
     <div class="fsz" id="fsz">
@@ -404,14 +456,17 @@
     <div class="fsz-prev"><span>Benötigte Tambourschwarte</span><br><b>48,3</b> <span class="unit">cm</span></div>
     <label style="margin-top:16px">Design</label>
     <div class="themes" id="themes">
-      <button type="button" data-theme="slate"><img src="theme-1.jpg?v=1" alt=""><b>Slate Steel</b>Schiefergrau, klar</button>
-      <button type="button" data-theme="ocean"><img src="theme-2.jpg?v=1" alt=""><b>Deep Ocean</b>Navy mit Leuchten</button>
-      <button type="button" data-theme="midnight"><img src="theme-3.jpg?v=1" alt=""><b>Midnight</b>Verlauf, Milchglas</button>
+      <button type="button" data-theme="slate"><img src="theme-1.jpg?v=1" alt="Slate Steel" aria-hidden="true"><b>Slate Steel</b>Schiefergrau, klar</button>
+      <button type="button" data-theme="ocean"><img src="theme-2.jpg?v=1" alt="Deep Ocean" aria-hidden="true"><b>Deep Ocean</b>Navy mit Leuchten</button>
+      <button type="button" data-theme="midnight"><img src="theme-3.jpg?v=1" alt="Midnight" aria-hidden="true"><b>Midnight</b>Verlauf, Milchglas</button>
     </div>
     <p class="hint">Wird sofort übernommen und auf dem Handy gespeichert.</p>
+    <label style="margin-top:16px">Anordnung</label>
+    <p class="hint" style="margin-top:0">Jeden Bereich am Griff ⠿ oben rechts nach oben oder unten ziehen – die Reihenfolge wird gespeichert.</p>
+    <button class="btn" id="secReset" type="button" style="width:100%">Standard-Reihenfolge wiederherstellen</button>
     <div id="a2hsBox" hidden>
       <label style="margin-top:16px">App</label>
-      <button class="btn" id="a2hsBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px"><img src="icon-192.png?v=4" alt="" style="width:24px;height:24px;border-radius:6px">Zum Startbildschirm hinzufügen</button>
+      <button class="btn" id="a2hsBtn" type="button" style="width:100%;display:flex;align-items:center;justify-content:center;gap:10px"><img src="icon-192.png?v=4" alt="App-Symbol" aria-hidden="true" style="width:24px;height:24px;border-radius:6px">Zum Startbildschirm hinzufügen</button>
       <p class="hint" id="a2hsHint" hidden></p>
     </div>
     <div class="dlg-actions">
@@ -423,7 +478,7 @@
 <div class="dlg" id="histDlg">
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="histTitle">
     <div class="par-head" style="margin-bottom:12px">
-      <div><h2 id="histTitle">History</h2><p>Bisher errechnete Ergebnisse – antippen zum Laden</p></div>
+      <div><div class="h2" role="heading" aria-level="2" id="histTitle">History</div><p>Bisher errechnete Ergebnisse – antippen zum Laden</p></div>
     </div>
     <div class="hfil" id="histFil">
       <button type="button" data-f="" class="on">Alle</button>
@@ -444,8 +499,8 @@
 <div class="dlg" id="scDlg">
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="scTitle">
     <div class="par-head">
-      <img src="scale.png" alt="">
-      <div><h2 id="scTitle">Schwarte ändern</h2><p>Durchmesser im gleichen Verhältnis, innerhalb der Soll-Grenzen</p></div>
+      <img src="scale.png" alt="Schwarte ändern" aria-hidden="true">
+      <div><div class="h2" role="heading" aria-level="2" id="scTitle">Schwarte ändern</div><p>Durchmesser im gleichen Verhältnis, innerhalb der Soll-Grenzen</p></div>
     </div>
     <label for="sT">Neue Tambourschwarte <span class="unit u"></span> <span class="unit" id="sCur"></span></label>
     <div class="stepper">
@@ -481,8 +536,8 @@
 <div class="dlg" id="optDlg">
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="optTitle">
     <div class="par-head">
-      <img src="optimal.png" alt="">
-      <div><h2 id="optTitle">Optimal-Einstellung</h2><p>Letzte Stange möglichst nah am Soll</p></div>
+      <img src="optimal.png" alt="Optimal-Einstellung" aria-hidden="true">
+      <div><div class="h2" role="heading" aria-level="2" id="optTitle">Optimal-Einstellung</div><p>Letzte Stange möglichst nah am Soll</p></div>
     </div>
     <div class="grid2">
       <div><label for="oT">Tambourschwarte <span class="unit u"></span></label><input id="oT" type="number" inputmode="decimal" step="any" min="0"></div>
@@ -503,7 +558,7 @@
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="abTitle">
     <div class="par-head">
       <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><circle cx="11" cy="18" r="8"/><circle cx="11" cy="18" r="2.5"/><circle cx="26" cy="18" r="6"/><circle cx="26" cy="18" r="2"/><path d="M11 10h15" stroke-dasharray="2 2.5"/><path d="M11 26h15"/></svg></div>
-      <div><h2 id="abTitle">Klebestellen-Bot</h2><p>Wenigste Klebestellen · geringster Rest</p></div>
+      <div><div class="h2" role="heading" aria-level="2" id="abTitle">Klebestellen-Bot</div><p>Wenigste Klebestellen · geringster Rest</p></div>
     </div>
     <div class="grid2">
       <div><label for="abSoll">Soll-Ø Stangen <span class="unit u"></span></label><input id="abSoll" type="number" inputmode="decimal" step="any" min="0"></div>
@@ -542,6 +597,7 @@
           <button class="btn" id="aiWhatBtn" type="button" style="grid-column:1/3">Was wäre wenn</button>
           <button class="btn" id="aiRulesBtn" type="button">Regeln anpassen</button>
           <button class="btn" id="aiExplainBtn" type="button">Plan in Worten</button>
+          <button class="btn" id="aiLocalBtn" type="button" style="grid-column:1/3" hidden>🖥️ Plan in Worten – lokale KI (Test)</button>
         </div>
         <div id="aiWhatPane" hidden>
           <textarea id="aiWhatText" placeholder="Beschreib die Lage an der Maschine – z. B. „T3 liegt auf Rollenschneider 1, T2 und T5 auf 2, nicht umsetzen. T4 ist schon eingespannt.“"></textarea>
@@ -567,7 +623,7 @@
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="lmTitle">
     <div class="par-head">
       <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><circle cx="12" cy="16" r="8"/><circle cx="12" cy="16" r="2.5"/><path d="M12 24h18"/><path d="M26 20l4 4-4 4"/></svg></div>
-      <div><h2 id="lmTitle">Laufmeter-Rechner</h2><p>Laufmeter ↔ Stangen-Ø</p></div>
+      <div><div class="h2" role="heading" aria-level="2" id="lmTitle">Laufmeter-Rechner</div><p>Laufmeter ↔ Stangen-Ø</p></div>
     </div>
     <div class="abh">Bekannt</div>
     <div class="grid2">
@@ -601,7 +657,7 @@
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="dmTitle">
     <div class="par-head">
       <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><circle cx="10" cy="20" r="7"/><circle cx="10" cy="20" r="2"/><circle cx="24" cy="22" r="5"/><circle cx="24" cy="22" r="1.6"/><circle cx="29" cy="10" r="3.5"/><circle cx="29" cy="10" r="1.2"/></svg></div>
-      <div><h2 id="dmTitle">Verschiedene Durchmesser</h2><p>Die 3 Möglichkeiten mit dem geringsten Ausschuss</p></div>
+      <div><div class="h2" role="heading" aria-level="2" id="dmTitle">Verschiedene Durchmesser</div><p>Die 3 Möglichkeiten mit dem geringsten Ausschuss</p></div>
     </div>
     <div class="grid2">
       <div><label for="dmS">Tambourschwarte verfügbar <span class="unit u"></span></label><input id="dmS" type="number" inputmode="decimal" step="any" min="0"></div>
@@ -631,7 +687,7 @@
 
 <div class="dlg" id="loginDlg">
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="loginTitle" style="max-width:380px">
-    <div class="par-head" style="margin-bottom:10px"><div><h2 id="loginTitle">Admin-Login</h2><p>Zugang für die Claude-Funktionen</p></div></div>
+    <div class="par-head" style="margin-bottom:10px"><div><div class="h2" role="heading" aria-level="2" id="loginTitle">Admin-Login</div><p>Zugang für die Claude-Funktionen</p></div></div>
     <label for="lgUser">Name</label><input id="lgUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
     <label for="lgPass" style="margin-top:10px">Passwort</label><input id="lgPass" type="password" autocomplete="current-password">
     <p class="hint warn" id="lgErr"></p>
@@ -643,6 +699,10 @@
 </div>
 
 <script>
+// Logo-Link nur für Suchmaschinen (Startseite verlinkt) – Antippen lädt nichts neu
+document.querySelector('header .home').addEventListener('click', e => e.preventDefault());
+// Unterseiten gibt es nur online (nicht in Android-App / Offline-Datei)
+if (!location.protocol.startsWith('http')) document.querySelectorAll('.about .docs').forEach(p => p.remove());
 const KEY = 'tambourcalc-v1';
 const emptyRow = () => ({ n: '', d: '' });
 const emptyRange = () => ({ von: '', bis: '' });
@@ -880,6 +940,7 @@ function openParams(setup) {
   parSave.textContent = setup ? 'Weiter zum Rechner' : 'Fertig';
   parSave.disabled = false;
   $('parHint').textContent = 'Alle Werte bleiben auf dem Handy gespeichert.';
+  $('moveHint').hidden = !(setup && location.hostname === 'reelcalc.app');   // Umzug von fuzzypro.app
   checkParams();
   if (setup) $('huelse').focus();
 }
@@ -906,6 +967,77 @@ function setLook(k, v) { state[k] = v; localStorage.setItem(KEY, JSON.stringify(
 $('fsz').addEventListener('click', e => { const b = e.target.closest('[data-fs]'); if (b) setLook('fontScale', +b.dataset.fs); });
 $('themes').addEventListener('click', e => { const b = e.target.closest('[data-theme]'); if (b) setLook('theme', b.dataset.theme); });
 $('setBtn').addEventListener('click', () => { applyLook(); $('setDlg').classList.add('on'); });
+
+// ---------- Bereiche verschieben (Griff oben rechts, Reihenfolge in state.secOrder) ----------
+const MAIN = document.querySelector('main');
+const SEC_DEFAULT = [...MAIN.querySelectorAll(':scope > section[data-sec]')].map(x => x.dataset.sec);
+const secs = () => [...MAIN.querySelectorAll(':scope > section[data-sec]')];
+function secApply(order) {
+  const by = Object.fromEntries(secs().map(x => [x.dataset.sec, x]));
+  const ids = [...(Array.isArray(order) ? order : []).filter(id => by[id]), ...SEC_DEFAULT.filter(id => !(order || []).includes(id))];
+  ids.forEach(id => MAIN.appendChild(by[id]));
+}
+function secSave() {
+  const o = secs().map(x => x.dataset.sec);
+  if (o.join() === SEC_DEFAULT.join()) delete state.secOrder; else state.secOrder = o;
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+secApply(state.secOrder);
+$('secReset').addEventListener('click', () => { secApply(SEC_DEFAULT); secSave(); $('secReset').textContent = L('Wiederhergestellt ✓', 'Restored ✓'); setTimeout(() => $('secReset').textContent = L('Standard-Reihenfolge wiederherstellen', 'Restore default order'), 1600); });
+MAIN.addEventListener('keydown', e => {          // Tastatur: Griff fokussieren, Pfeil hoch/runter
+  const h = e.target.closest('.mv'); if (!h || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+  e.preventDefault(); const sec = h.parentElement;
+  const sib = e.key === 'ArrowUp' ? sec.previousElementSibling : sec.nextElementSibling;
+  if (!sib?.matches('section[data-sec]')) return;
+  e.key === 'ArrowUp' ? MAIN.insertBefore(sec, sib) : MAIN.insertBefore(sib, sec);
+  h.focus(); secSave();
+});
+MAIN.addEventListener('pointerdown', e => {
+  const h = e.target.closest('.mv'); if (!h || e.button > 0) return;
+  e.preventDefault();
+  const sec = h.parentElement, pid = e.pointerId;
+  let lastY = e.clientY, shift = 0, raf = 0, moved = false;
+  try { h.setPointerCapture(pid); } catch { /* z. B. synthetische Events */ }
+  sec.classList.add('dragging'); document.body.classList.add('secdrag');
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch { /* egal */ }
+  const place = () => { sec.style.transform = `translateY(${shift}px) scale(1.015)`; };
+  // Nachbarn tauschen, sobald die Mitte des gezogenen Bereichs über die Mitte des Nachbarn kommt
+  const swap = (el, before) => {               // DOM tauschen, ohne dass etwas springt (FLIP)
+    const a = sec.getBoundingClientRect().top, b = el.getBoundingClientRect().top;
+    before ? MAIN.insertBefore(sec, el) : MAIN.insertBefore(el, sec);
+    shift += a - sec.getBoundingClientRect().top; place();
+    el.classList.remove('sliding'); el.style.transform = `translateY(${b - el.getBoundingClientRect().top}px)`;
+    el.getBoundingClientRect(); el.classList.add('sliding'); el.style.transform = '';
+    moved = true;
+  };
+  const check = () => {
+    for (let n = 0; n < 12; n++) {
+      const r = sec.getBoundingClientRect(), mid = r.top + r.height / 2;
+      const prev = sec.previousElementSibling, next = sec.nextElementSibling;
+      if (prev?.matches('section[data-sec]')) { const pr = prev.getBoundingClientRect(); if (mid < pr.top + pr.height / 2) { swap(prev, true); continue; } }
+      if (next?.matches('section[data-sec]')) { const nr = next.getBoundingClientRect(); if (mid > nr.top + nr.height / 2) { swap(next, false); continue; } }
+      break;
+    }
+  };
+  // Automatisch scrollen am Bildschirmrand
+  const tick = () => {
+    const edge = 70, vh = innerHeight;
+    const v = lastY < edge ? -Math.ceil((edge - lastY) / 5) : lastY > vh - edge ? Math.ceil((lastY - (vh - edge)) / 5) : 0;
+    if (v) { const y0 = scrollY; scrollBy(0, v); const d = scrollY - y0; if (d) { shift += d; place(); check(); } }
+  };
+  raf = setInterval(tick, 16);
+  const move = ev => { if (ev.pointerId !== pid) return; shift += ev.clientY - lastY; lastY = ev.clientY; place(); check(); };
+  const end = ev => {
+    if (ev.pointerId !== pid) return;
+    clearInterval(raf);
+    h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', end); h.removeEventListener('pointercancel', end);
+    sec.classList.add('sliding'); sec.style.transform = '';
+    setTimeout(() => { sec.classList.remove('dragging', 'sliding'); secs().forEach(x => x.classList.remove('sliding')); }, 200);
+    document.body.classList.remove('secdrag');
+    if (moved) secSave();
+  };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+});
 // Zum Startbildschirm hinzufügen (nur Web-Version, nicht in der APK und nicht wenn schon installiert)
 let a2hsEvt = null;
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -2065,7 +2197,7 @@ async function aiStatus() {
 }
 function aiQuota(q) {
   if (!q) return;
-  aiPub = { ...aiPub, ...q, public: q.left > 0 && (q.deviceLeft == null || q.deviceLeft > 0) };
+  aiPub = { ...aiPub, ...q, public: !!q.unlimited || q.left > 0 && (q.deviceLeft == null || q.deviceLeft > 0) };
   if (!aiPub.public) aiSpent = true;
   aiRender();
 }
@@ -2073,6 +2205,7 @@ function aiRender() {
   const admin = !!auth, pub = !admin && !!aiPub?.public, keep = !admin && aiSpent && !!aiResult.textContent;
   $('aiOut').hidden = admin || pub; $('aiIn').hidden = !(admin || pub || keep);
   ['aiWhatBtn', 'aiWhatSend', 'aiRulesBtn', 'aiExplainBtn', 'aiRulesSend'].forEach(id => $(id).disabled = !(admin || pub));
+  $('aiLocalBtn').hidden = !admin;   // Test lokales Modell: nur Admins
   $('aiTitle').textContent = pub ? '✨ Claude · für alle frei' : '✨ Claude · Admin';
   $('aiWho').innerHTML = admin ? `${esc(auth.user)} · <button class="linkbtn" id="aiLogout" type="button">Abmelden</button>`
     : pub ? '<button class="linkbtn" id="aiLoginLink" type="button">Admin-Login</button>' : '';
@@ -2081,7 +2214,7 @@ function aiRender() {
   const q = $('aiQuota');
   if (pub) {
     q.className = 'aiquota';
-    q.innerHTML = L(`Freigeschaltet: noch <b>${aiPub.left}</b> von ${aiPub.total} Anfragen für alle – danach wieder nur für Admins.`, `Unlocked: <b>${aiPub.left}</b> of ${aiPub.total} requests left for everyone – then admins only again.`) +
+    q.innerHTML = aiPub.unlimited ? L('Freigeschaltet: Claude ist für alle frei nutzbar.', 'Unlocked: Claude is free to use for everyone.') : L(`Freigeschaltet: noch <b>${aiPub.left}</b> von ${aiPub.total} Anfragen für alle – danach wieder nur für Admins.`, `Unlocked: <b>${aiPub.left}</b> of ${aiPub.total} requests left for everyone – then admins only again.`) +
       (aiPub.deviceLeft != null ? L(` Auf diesem Gerät heute noch <b>${aiPub.deviceLeft}</b>.`, ` <b>${aiPub.deviceLeft}</b> left on this device today.`) : '');
   } else if (!admin && aiPub && (aiSpent || aiPub.total > 0) && aiPub.aiEnabled !== false) {
     q.className = 'aiquota off';
@@ -2161,6 +2294,17 @@ $('aiWhatSend').addEventListener('click', async () => {
   } catch (e) { aiShow(netErr(e), 'err'); if (!auth) { aiSpent = true; aiStatus(); } }
   $('aiWhatSend').disabled = !(auth || aiPub?.public);
 });
+// Test: dieselbe Anweisung vom lokalen Modell auf dem eigenen Server (ohne Claude, langsamer)
+$('aiLocalBtn').addEventListener('click', async () => {
+  $('aiRulesPane').hidden = true; $('aiWhatPane').hidden = true; aiActions.hidden = true;
+  if (!abLast) return aiShow(L('Erst einen Plan berechnen (Soll-Ø und Abriss-Tamboure eingeben).', 'Calculate a plan first (enter target Ø and partial reels).'), 'err');
+  aiShow(L('Lokale KI schreibt die Anweisung … (dauert etwa 20–60 Sekunden)', 'Local AI is writing the instruction … (takes about 20–60 seconds)'), 'busy'); $('aiLocalBtn').disabled = true;
+  try {
+    const d = await api('/ai/explain-local', { plan: abLast, lang: EN() ? 'en' : 'de' });
+    aiShow(d.text + '\n\n' + L(`(Lokale KI, ${fmt(d.ms / 1000, 0)} s)`, `(Local AI, ${fmt(d.ms / 1000, 0)} s)`));
+  } catch (e) { aiShow(netErr(e), 'err'); }
+  $('aiLocalBtn').disabled = false;
+});
 // Plan in Worten
 $('aiExplainBtn').addEventListener('click', async () => {
   $('aiRulesPane').hidden = true; $('aiWhatPane').hidden = true; aiActions.hidden = true;
@@ -2183,6 +2327,20 @@ aiRender();
 // ---------- Englisch: feste Texte per Tabelle übersetzen (auch alles, was später ins DOM kommt) ----------
 const I18N = {
 "Schwarte-Rechner": "Build-up calculator",
+"Schwarte erhöhen / verringern": "Increase / decrease build-up",
+"App-Symbol": "App icon",
+"Bereich verschieben": "Move section",
+"Ziehen zum Verschieben": "Drag to move",
+"Anordnung": "Layout",
+"Jeden Bereich am Griff ⠿ oben rechts nach oben oder unten ziehen – die Reihenfolge wird gespeichert.": "Drag any section up or down by the ⠿ handle at the top right – the order is saved.",
+"Standard-Reihenfolge wiederherstellen": "Restore default order",
+"🖥️ Plan in Worten – lokale KI (Test)": "🖥️ Plan in words – local AI (test)",
+"Schon auf fuzzypro.app benutzt? Gespeicherte Werte übernehmen": "Used fuzzypro.app before? Bring over your saved values",
+"Über den Tambour Rechner": "About the tambour calculator",
+"Fuzzy Calculator Pro ist ein kostenloser Tambour Rechner und Schwarte Rechner für Papiermaschine und Rollenschneider.": "Fuzzy Calculator Pro is a free tambour calculator and reel build-up calculator for paper machines and winders.",
+"Er berechnet die benötigte Tambourschwarte aus Stangen, Rollendurchmesser und Hülse, plant Klebestellen (Splice) und Ausschuss im Tambour und findet die optimale Einstellung für die letzte Stange.": "It calculates the required reel build-up from sets, roll diameter and core, plans splices and waste in the reel and finds the optimal setting for the last set.",
+"Auf Englisch heißt er Tambour Calculator bzw. Reel Calculator – für Reel, Build-up und Splice.": "In German it is called Tambour Rechner or Schwarte Rechner – for Tambour (reel), Schwarte (build-up) and Klebestelle (splice).",
+"Fuzzy Calculator Pro – Tambour und Schwarte Rechner": "Fuzzy Calculator Pro – tambour and build-up calculator",
 "Parameter": "Parameters",
 "Zeilen leeren": "Clear rows",
 "Bisher errechnete Ergebnisse – antippen zum Laden": "Previously calculated results – tap to load",
@@ -2192,7 +2350,7 @@ const I18N = {
 "Wird nur lokal auf diesem Gerät gespeichert (die letzten 300 Ergebnisse) und nirgendwohin gesendet.": "Stored only locally on this device (the last 300 results) and never sent anywhere.",
 "Alles löschen": "Delete all",
 "Einstellungen": "Settings",
-"Schriftgröße, Farbdesign, Startbildschirm": "Font size, color design, home screen",
+"Schriftgröße, Farbdesign, Anordnung, Startbildschirm": "Font size, color design, layout, home screen",
 "Zurück zu Parameter": "Back to parameters",
 "Schriftgröße": "Font size",
 "Design": "Design",
@@ -2377,17 +2535,18 @@ function i18nNode(n) {
     const k = n.nodeValue.trim();
     if (k && I18N[k]) n.nodeValue = n.nodeValue.replace(k, I18N[k]);
   } else if (n.nodeType === 1) {
-    for (const a of ['placeholder', 'aria-label', 'title']) { const v = n.getAttribute(a); if (v && I18N[v.trim()]) n.setAttribute(a, I18N[v.trim()]); }
+    for (const a of ['placeholder', 'aria-label', 'title', 'alt']) { const v = n.getAttribute(a); if (v && I18N[v.trim()]) n.setAttribute(a, I18N[v.trim()]); }
     const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
     for (let x = w.nextNode(); x; x = w.nextNode()) {
       if (x.nodeType === 3) i18nNode(x);
-      else for (const a of ['placeholder', 'aria-label', 'title']) { const v = x.getAttribute(a); if (v && I18N[v.trim()]) x.setAttribute(a, I18N[v.trim()]); }
+      else for (const a of ['placeholder', 'aria-label', 'title', 'alt']) { const v = x.getAttribute(a); if (v && I18N[v.trim()]) x.setAttribute(a, I18N[v.trim()]); }
     }
   }
 }
 if (EN()) {
   document.documentElement.lang = 'en';
-  document.title = 'Fuzzy Calculator Pro – Build-up calculator';
+  { const de = $('docs-de'), en = $('docs-en'); if (de && en) { de.hidden = true; en.hidden = false; } }
+  document.title = 'Tambour Calculator – Reel, Build-up & Splice Calculator';
   i18nNode(document.body);
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(i18nNode))).observe(document.body, { childList: true, subtree: true });
 }
