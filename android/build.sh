@@ -12,7 +12,7 @@ VERSION_NAME="${VERSION_NAME:-1.0}"
 KS="${KS:-tambourcalc.keystore}"; KS_ALIAS="${KS_ALIAS:-tambourcalc}"; KS_PASS="${KS_PASS:-selfbuild}"
 
 rm -rf build && mkdir -p build/classes build/assets build/dex
-cp ../index.html ../logo.png ../optimal.png ../params.png ../scale.png ../btn-incdec.jpg ../btn-optimize.jpg ../settings.png ../theme-1.jpg ../theme-2.jpg ../theme-3.jpg build/assets/
+cp ../index.html ../logo.png ../optimal.png ../params.png ../scale.png ../btn-incdec.jpg ../btn-optimize.jpg ../settings.png ../theme-1.jpg ../theme-2.jpg ../theme-3.jpg ../theme-4.jpg ../theme-5.jpg ../theme-6.jpg build/assets/
 sed -i -E "s/\?v=[0-9]+//g" build/assets/index.html   # Cache-Versionen nur fürs Web
 
 "$BT/aapt2" compile --dir res -o build/res.zip

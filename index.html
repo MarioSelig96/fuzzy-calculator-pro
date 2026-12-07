@@ -64,6 +64,58 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     --bgimg: linear-gradient(165deg, #0b1220 0%, #142139 45%, #1c3354 100%);
     --sec-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 8px 24px rgba(0,0,0,.30); --radius: 20px;
   }
+  /* Design 4 „Aurora“: Polarlicht-Verlauf Petrol → Blau → Violett, Akzent Mint */
+  html[data-theme="aurora"] {
+    --bg: #123f5a; --card: rgba(38,84,122,.58); --card-b: rgba(62,230,193,.26);
+    --text: #f2fbff; --muted: #b9d6e3; --dim: #8db0c0; --accent: #3ee6c1; --accent2: #12a184; --ok: #7cf5c9; --warn: #ff8aa0;
+    --input: rgba(6,28,48,.45); --input-b: rgba(62,230,193,.24);
+    --glow: 0 0 0 1px #3ee6c1, 0 0 0 4px rgba(62,230,193,.22);
+    --head: rgba(14,52,76,.92); --dlg: #1c4664;
+    --bgimg: radial-gradient(90% 45% at 15% 12%, rgba(62,230,193,.22) 0%, transparent 70%), radial-gradient(80% 50% at 90% 60%, rgba(160,110,255,.22) 0%, transparent 70%), linear-gradient(165deg, #0f4c5c 0%, #1d4e89 50%, #5b3d99 100%);
+    --sec-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 8px 24px rgba(5,20,40,.30); --radius: 20px;
+  }
+  html[data-theme="aurora"] .gauge:not(.over):not(.stage2) .fill, html[data-theme="sunset"] .gauge:not(.over):not(.stage2) .fill, html[data-theme="daylight"] .gauge:not(.over):not(.stage2) .fill { background: var(--fillgrad); }
+  html[data-theme="aurora"] { --fillgrad: linear-gradient(90deg, #3ee6c1, #5aa9ff, #b06cff); --btngrad: linear-gradient(90deg, #12a184, #1d8fb8); }
+  /* Design 5 „Sunset“: Abendrot Pflaume → Magenta → Koralle, Akzent Goldorange */
+  html[data-theme="sunset"] {
+    --bg: #3a1d5c; --card: rgba(78,40,100,.60); --card-b: rgba(255,170,190,.24);
+    --text: #fff6f2; --muted: #ecc8d2; --dim: #c99eae; --accent: #ffb547; --accent2: #e8613f; --ok: #86efb9; --warn: #ff8fa3;
+    --input: rgba(32,10,44,.42); --input-b: rgba(255,181,71,.24);
+    --glow: 0 0 0 1px #ffb547, 0 0 0 4px rgba(255,181,71,.22);
+    --head: rgba(54,24,82,.92); --dlg: #4b2863;
+    --bgimg: linear-gradient(170deg, #3a1d5c 0%, #6e2468 40%, #a8356a 70%, #e0644a 100%);
+    --sec-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 8px 24px rgba(40,5,30,.30); --radius: 20px;
+    --fillgrad: linear-gradient(90deg, #ffb547, #ff7a59, #ff5c9a); --btngrad: linear-gradient(90deg, #ff8a3d, #e8455f);
+  }
+  /* Design 6 „Daylight“: hell, weiße Karten, bunter Verlauf */
+  html[data-theme="daylight"] {
+    color-scheme: light;
+    --bg: #e9f2fb; --card: #ffffff; --card-b: rgba(10,116,218,.12);
+    --text: #1b2733; --muted: #4c5d6e; --dim: #6b7a89; --accent: #0a74da; --accent2: #0a74da; --ok: #0d9467; --warn: #d42f4d;
+    --input: #f1f6fc; --input-b: rgba(27,39,51,.16);
+    --glow: 0 0 0 1px #0a74da, 0 0 0 4px rgba(10,116,218,.16);
+    --head: rgba(255,255,255,.94); --dlg: #ffffff;
+    --bgimg: linear-gradient(165deg, #e6f1fb 0%, #edf4fb 50%, #e8f7f1 100%);
+    --sec-shadow: 0 2px 10px rgba(27,39,51,.07), 0 0 0 1px rgba(27,39,51,.03); --radius: 18px;
+    --fillgrad: linear-gradient(90deg, #14b8a6, #0a74da, #7c3aed); --btngrad: linear-gradient(90deg, #0a74da, #14a8b8);
+  }
+  html[data-theme="aurora"] .btn.primary, html[data-theme="sunset"] .btn.primary, html[data-theme="daylight"] .btn.primary { background: var(--btngrad); }
+  html[data-theme="daylight"] .total .big { background: linear-gradient(180deg, #0a74da, #7c3aed); -webkit-background-clip: text; background-clip: text; }
+  html[data-theme="daylight"] .total .big.fixed, html[data-theme="daylight"] .bigu { color: #1b2733; background: none; }
+  html[data-theme="daylight"] h2::after, html[data-theme="daylight"] .h2::after { background: linear-gradient(90deg, rgba(27,39,51,.14), transparent); }
+  html[data-theme="daylight"] .row { border-top-color: rgba(27,39,51,.08); }
+  html[data-theme="daylight"] td { border-bottom-color: rgba(27,39,51,.08); }
+  html[data-theme="daylight"] .gauge .bar { background: rgba(27,39,51,.10); }
+  html[data-theme="daylight"] .dlg { background: rgba(20,32,48,.45); }
+  html[data-theme="daylight"] .dlg.setup { background: var(--bg); }
+  html[data-theme="daylight"] .dlg-card { box-shadow: 0 12px 40px rgba(20,32,48,.22); }
+  html[data-theme="daylight"] .mv:hover, html[data-theme="daylight"] .mv:focus-visible { background: rgba(27,39,51,.06); }
+  html[data-theme="daylight"] .total { border-color: rgba(10,116,218,.30); }
+  html[data-theme="daylight"] .actbtn { box-shadow: 0 2px 8px rgba(20,32,48,.20); }
+  html[data-theme="daylight"] .y2, html[data-theme="daylight"] .lim.l2, html[data-theme="daylight"] .hitem .tag.lm { color: #b06a00; }
+  html[data-theme="daylight"] .hitem .tag.dm { color: #7c3aed; }
+  html[data-theme="daylight"] .gauge .tick { background: #e09a00; }
+  .y2 { color: #ffd27a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
   body {
@@ -478,6 +530,9 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
       <button type="button" data-theme="slate"><img src="theme-1.jpg?v=1" alt="Slate Steel" aria-hidden="true"><b>Slate Steel</b>Schiefergrau, klar</button>
       <button type="button" data-theme="ocean"><img src="theme-2.jpg?v=1" alt="Deep Ocean" aria-hidden="true"><b>Deep Ocean</b>Navy mit Leuchten</button>
       <button type="button" data-theme="midnight"><img src="theme-3.jpg?v=1" alt="Midnight" aria-hidden="true"><b>Midnight</b>Verlauf, Milchglas</button>
+      <button type="button" data-theme="aurora"><img src="theme-4.jpg?v=1" alt="Aurora" aria-hidden="true"><b>Aurora</b>Polarlicht, Mint</button>
+      <button type="button" data-theme="sunset"><img src="theme-5.jpg?v=1" alt="Sunset" aria-hidden="true"><b>Sunset</b>Abendrot, warm</button>
+      <button type="button" data-theme="daylight"><img src="theme-6.jpg?v=1" alt="Daylight" aria-hidden="true"><b>Daylight</b>Hell, frisch</button>
     </div>
     <p class="hint">Wird sofort übernommen und auf dem Handy gespeichert.</p>
     <label style="margin-top:16px">Anordnung</label>
@@ -985,7 +1040,7 @@ fields.forEach(f => $(f).addEventListener('input', checkParams));
 $('paramBtn').addEventListener('click', () => openParams(false));
 
 // ---------- Einstellungen: Schriftgröße + Design ----------
-const THEME_BG = { slate: '#161e27', ocean: '#0b172a', midnight: '#0b1220' };
+const THEME_BG = { slate: '#161e27', ocean: '#0b172a', midnight: '#0b1220', aurora: '#0f4c5c', sunset: '#3a1d5c', daylight: '#e6f1fb' };
 function applyLook() {
   const t = THEME_BG[state.theme] ? state.theme : 'slate', fs = +state.fontScale || 100;
   if (t === 'slate') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
@@ -1099,6 +1154,10 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.38', d: '2026-12-07', de: [
+      '<b>3 neue Designs</b>, heller und bunter: <b>Aurora</b> (Polarlicht mit Mint), <b>Sunset</b> (warmes Abendrot) und <b>Daylight</b> (helles Design mit weißen Karten). Unter Parameter → Design.'],
+    en: [
+      '<b>3 new designs</b>, brighter and more colourful: <b>Aurora</b> (northern lights with mint), <b>Sunset</b> (warm evening glow) and <b>Daylight</b> (light design with white cards). Under Parameters → Design.'] },
   { v: '3.37', d: '2026-12-07', de: [
       '<b>Neuigkeiten</b>: dieser Knopf – zeigt alle neuen Funktionen und Updates.',
       '<b>Ausschuss</b> und <b>Klebestelle</b> sind zwei eigene Bereiche und lassen sich einzeln verschieben.',
@@ -1245,9 +1304,9 @@ function scCalc() {
   const pct = (all.reduce((a, r, j) => a + r.n * dd[j], 0) / all.reduce((a, r) => a + r.n * r.d, 0) - 1) * 100;
   info(`${scMode === 'balance' ? L('Balance: freie Stangen gleich groß', 'Balance: free sets equal size') : 'Proportional'} · ${L('Durchmesser im Mittel', 'Average diameter')} ${pct >= 0 ? '+' : '−'}${fmt(Math.abs(pct), 2)} %` +
     (pinned.length ? ` · ${pinned.length} ${L('fixiert', 'fixed')}` : '') +
-    (stage2 ? `<br><span style="color:#ffd27a">${L(`Alle freien Stangen über +3 mm – Stufe 2 bis absolut ${fmt(hiAbs)} ${u}.`, `All free sets above +3 mm – stage 2 up to an absolute ${fmt(hiAbs)} ${u}.`)}</span>` : '') +
+    (stage2 ? `<br><span class="y2">${L(`Alle freien Stangen über +3 mm – Stufe 2 bis absolut ${fmt(hiAbs)} ${u}.`, `All free sets above +3 mm – stage 2 up to an absolute ${fmt(hiAbs)} ${u}.`)}</span>` : '') +
     (!hasSoll ? `<br><span class="warn">Ohne Soll-Ø keine Grenzen – Soll eintragen, damit keine Zeile über/unter das Soll gerät.</span>` : '') +
-    (scNote ? `<br><span style="color:#ffd27a">${scNote}</span>` : ''));
+    (scNote ? `<br><span class="y2">${scNote}</span>` : ''));
   scNote = '';
   sRes.innerHTML = all.map((r, j) => {
     const v = dd[j];
@@ -2472,6 +2531,9 @@ const I18N = {
 "Groß": "Large",
 "Sehr groß": "Extra large",
 "Schiefergrau, klar": "Slate grey, clean",
+"Polarlicht, Mint": "Northern lights, mint",
+"Abendrot, warm": "Sunset, warm",
+"Hell, frisch": "Light, fresh",
 "Navy mit Leuchten": "Navy with glow",
 "Verlauf, Milchglas": "Gradient, frosted glass",
 "Wird sofort übernommen und auf dem Handy gespeichert.": "Applied instantly and saved on this device.",
