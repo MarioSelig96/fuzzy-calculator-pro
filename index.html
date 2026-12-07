@@ -116,6 +116,179 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   html[data-theme="daylight"] .hitem .tag.dm { color: #7c3aed; }
   html[data-theme="daylight"] .hitem .tag.kb { color: #0e7c86; }
   html[data-theme="daylight"] .gauge .tick { background: #e09a00; }
+  /* ===== Designs 7–12 (Entwürfe mit Mage, 2026-12-07) ===== */
+  /* 7 „Neon HUD“: Leitstand bei Nacht – Raster, Cyan-Leuchten, Orange */
+  html[data-theme="neon"] {
+    --bg: #050b12; --card: rgba(6,20,30,.88); --card-b: rgba(0,229,255,.38);
+    --text: #e4fbff; --muted: #8db5c3; --dim: #5f8592; --accent: #00e5ff; --accent2: #ff7a1a; --ok: #39ff9f; --warn: #ff4d6d;
+    --input: rgba(0,18,28,.75); --input-b: rgba(0,229,255,.30);
+    --glow: 0 0 0 1px #00e5ff, 0 0 14px rgba(0,229,255,.55);
+    --head: rgba(4,10,16,.94); --dlg: #08161f; --radius: 6px;
+    --bgimg: radial-gradient(80% 40% at 50% 0%, rgba(0,229,255,.10), transparent 70%), linear-gradient(rgba(0,229,255,.045) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(0,229,255,.045) 1px, transparent 1px) 0 0 / 24px 24px;
+    --sec-shadow: 0 0 0 1px rgba(0,229,255,.10), 0 0 18px rgba(0,229,255,.16), inset 0 0 24px rgba(0,229,255,.05);
+    --fillgrad: linear-gradient(90deg, #00e5ff, #ff7a1a); --btngrad: linear-gradient(90deg, #00b8d4, #0077ff);
+  }
+  html[data-theme="neon"] section { clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+  html[data-theme="neon"] h2::before { border-radius: 1px; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  html[data-theme="neon"] h2::after { background: linear-gradient(90deg, rgba(0,229,255,.45), transparent); }
+  html[data-theme="neon"] .total { border-color: rgba(255,122,26,.55); background: radial-gradient(70% 90% at 50% 40%, rgba(255,122,26,.10), transparent 70%), var(--card); }
+  html[data-theme="neon"] .total .big, html[data-theme="neon"] .bigu { font-family: ui-monospace, "Cascadia Mono", "Roboto Mono", monospace; letter-spacing: -.02em;
+    background: none; color: #eafdff; text-shadow: 0 0 10px #00e5ff, 0 0 26px rgba(0,229,255,.7); }
+  html[data-theme="neon"] .bigwrap::after { content: ""; position: absolute; left: 15%; right: 15%; bottom: -6px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #ff7a1a 30%, #00e5ff 70%, transparent); box-shadow: 0 0 10px rgba(255,122,26,.8); pointer-events: none; }
+  html[data-theme="neon"] .btn.primary { background: var(--btngrad); box-shadow: 0 0 14px rgba(0,180,255,.5); }
+  html[data-theme="neon"] input { font-family: ui-monospace, "Roboto Mono", monospace; }
+
+  /* 8 „Glass“: Milchglas über leuchtendem Polarlicht */
+  html[data-theme="glass"] {
+    --bg: #1b0f3f; --card: rgba(255,255,255,.11); --card-b: rgba(255,255,255,.30);
+    --text: #ffffff; --muted: #e0d6f5; --dim: #b7a9d6; --accent: #ff9ae0; --accent2: #c06cff; --ok: #8affc8; --warn: #ff7d9c;
+    --input: rgba(255,255,255,.10); --input-b: rgba(255,255,255,.30);
+    --glow: 0 0 0 1px #ffffff, 0 0 0 4px rgba(255,154,224,.30);
+    --head: rgba(40,20,80,.55); --dlg: #2c1b5c; --radius: 24px;
+    --bgimg: radial-gradient(60% 35% at 80% 8%, rgba(255,80,200,.55), transparent 70%), radial-gradient(55% 40% at 10% 40%, rgba(40,220,210,.45), transparent 70%), radial-gradient(70% 40% at 85% 75%, rgba(120,90,255,.55), transparent 70%), linear-gradient(170deg, #1b0f3f 0%, #31196b 45%, #0f2f5e 100%);
+    --sec-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.05), 0 12px 32px rgba(20,5,50,.35);
+    --fillgrad: linear-gradient(90deg, #5ef0e0, #ff9ae0, #c06cff); --btngrad: linear-gradient(90deg, #ff5fc8, #9b5cff);
+  }
+  html[data-theme="glass"] section, html[data-theme="glass"] header { -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%); }
+  html[data-theme="glass"] h2 { color: #ffffff; }
+  html[data-theme="glass"] h2::before { background: #5ef0e0; box-shadow: 0 0 8px #5ef0e0; }
+  html[data-theme="glass"] .total { border-color: rgba(255,255,255,.40); }
+  html[data-theme="glass"] .total .big, html[data-theme="glass"] .total .big.fixed { background: linear-gradient(180deg, #ffffff 20%, #ffb3e8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  html[data-theme="glass"] .btn.primary { background: var(--btngrad); border-radius: 999px; }
+  html[data-theme="glass"] input { border-radius: 14px; }
+
+  /* 9 „Steuerpult“: gebürsteter Stahl, Schrauben, Warngelb, grünes LCD */
+  html[data-theme="panel"] {
+    --bg: #17191b; --card: #2b2e31; --card-b: rgba(0,0,0,.65);
+    --text: #eceff1; --muted: #a9b0b5; --dim: #7c8388; --accent: #ffc400; --accent2: #e0a800; --ok: #5dff7a; --warn: #ff5252;
+    --input: #121416; --input-b: rgba(0,0,0,.8);
+    --glow: 0 0 0 1px #ffc400, 0 0 0 4px rgba(255,196,0,.20);
+    --head: rgba(30,32,34,.97); --dlg: #2b2e31; --radius: 8px;
+    --bgimg: repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, transparent 1px 3px), linear-gradient(180deg, #25282b, #141617);
+    --sec-shadow: inset 0 1px 0 rgba(255,255,255,.10), inset 0 -2px 0 rgba(0,0,0,.35), 0 3px 10px rgba(0,0,0,.55);
+    --fillgrad: linear-gradient(90deg, #5dff7a, #ffc400); --btngrad: linear-gradient(180deg, #4a4f54, #2c3034);
+  }
+  html[data-theme="panel"] section {
+    background: radial-gradient(circle at 9px 9px, #8a9096 0 2px, #1b1d1f 2.6px, transparent 3.2px), radial-gradient(circle at calc(100% - 9px) 9px, #8a9096 0 2px, #1b1d1f 2.6px, transparent 3.2px),
+      radial-gradient(circle at 9px calc(100% - 9px), #8a9096 0 2px, #1b1d1f 2.6px, transparent 3.2px), radial-gradient(circle at calc(100% - 9px) calc(100% - 9px), #8a9096 0 2px, #1b1d1f 2.6px, transparent 3.2px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 2px), linear-gradient(180deg, #34383c, #26292c); }
+  html[data-theme="panel"] h2 { color: #f2f2f2; }
+  html[data-theme="panel"] h2::before { width: 6px; height: 14px; border-radius: 1px; background: repeating-linear-gradient(-45deg, #ffc400 0 3px, #111 3px 6px); }
+  html[data-theme="panel"] h2::after { background: linear-gradient(90deg, rgba(0,0,0,.6), transparent); box-shadow: 0 1px 0 rgba(255,255,255,.06); }
+  html[data-theme="panel"] input { box-shadow: inset 0 2px 4px rgba(0,0,0,.6); }
+  html[data-theme="panel"] .total { border-color: rgba(255,196,0,.45); }
+  html[data-theme="panel"] .total .bigwrap { background: linear-gradient(180deg, #08160b, #0c2010); border: 2px solid #050605; border-radius: 6px; padding: 8px 18px; margin: 0 auto; width: fit-content;
+    box-shadow: inset 0 0 18px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.08); }
+  html[data-theme="panel"] .total .big, html[data-theme="panel"] .bigu { font-family: ui-monospace, "Roboto Mono", monospace; background: none; color: #6bff86; text-shadow: 0 0 8px rgba(93,255,122,.75); }
+  html[data-theme="panel"] .btn, html[data-theme="panel"] .add { box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 2px 0 #0b0c0d; }
+  html[data-theme="panel"] .btn.primary { background: var(--btngrad); color: #ffc400; border: 1px solid #0b0c0d; }
+  html[data-theme="panel"] .actbtn { box-shadow: 0 3px 0 #0b0c0d, 0 4px 10px rgba(0,0,0,.5); }
+
+  /* 10 „Papier“: Creme, Kraftpapier, Ringe wie ein Rollenquerschnitt, Terrakotta + Tinte */
+  html[data-theme="paper"] {
+    color-scheme: light;
+    --bg: #ece2cf; --card: #fbf6ea; --card-b: rgba(110,80,40,.18);
+    --text: #2b231a; --muted: #6b5c48; --dim: #8b7b66; --accent: #b4532a; --accent2: #b4532a; --ok: #2f7d4f; --warn: #b3261e;
+    --input: #f4ecdc; --input-b: rgba(110,80,40,.25);
+    --glow: 0 0 0 1px #b4532a, 0 0 0 4px rgba(180,83,42,.16);
+    --head: rgba(246,238,222,.95); --dlg: #fbf6ea; --radius: 10px;
+    --bgimg: repeating-radial-gradient(circle at 0% 105%, rgba(120,85,40,.07) 0 1.5px, transparent 1.5px 16px), repeating-radial-gradient(circle at 105% 30%, rgba(120,85,40,.05) 0 1.5px, transparent 1.5px 18px), linear-gradient(170deg, #f1e8d6, #e6d9c0);
+    --sec-shadow: 0 3px 0 -1px #f5eddc, 0 4px 0 -1px rgba(110,80,40,.20), 0 7px 0 -3px #efe5d1, 0 8px 0 -3px rgba(110,80,40,.16), 0 10px 22px rgba(80,55,25,.14);
+    --fillgrad: linear-gradient(90deg, #1f3a5f, #b4532a); --btngrad: linear-gradient(180deg, #c4643a, #a4471f);
+  }
+  html[data-theme="paper"] header h1, html[data-theme="paper"] .total .big, html[data-theme="paper"] .bigu { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+  html[data-theme="paper"] h2 { color: #2b231a; }
+  html[data-theme="paper"] h2::before { background: #b4532a; }
+  html[data-theme="paper"] h2::after, html[data-theme="paper"] .h2::after { background: linear-gradient(90deg, rgba(110,80,40,.22), transparent); }
+  html[data-theme="paper"] .total .big, html[data-theme="paper"] .total .big.fixed, html[data-theme="paper"] .bigu { background: none; color: #1f2a3a; font-weight: 600; }
+  html[data-theme="paper"] .btn.primary { background: var(--btngrad); }
+
+  /* 11 „Black & Gold“: mattschwarz, Haarlinien in Gold */
+  html[data-theme="gold"] {
+    --bg: #090807; --card: #141210; --card-b: rgba(217,180,90,.38);
+    --text: #f5efe2; --muted: #b8ab92; --dim: #877a64; --accent: #dcb75c; --accent2: #b8892c; --ok: #9fd8a0; --warn: #ef7a6b;
+    --input: #0e0c0a; --input-b: rgba(217,180,90,.28);
+    --glow: 0 0 0 1px #dcb75c, 0 0 0 4px rgba(220,183,92,.18);
+    --head: rgba(10,9,8,.95); --dlg: #16130f; --radius: 14px;
+    --bgimg: radial-gradient(70% 40% at 50% 0%, rgba(220,183,92,.08), transparent 70%), linear-gradient(160deg, #0d0b09 0%, #070605 100%);
+    --sec-shadow: inset 0 1px 0 rgba(255,230,170,.06), 0 10px 30px rgba(0,0,0,.6);
+    --fillgrad: linear-gradient(90deg, #8a6420, #f3d78a, #b8892c); --btngrad: linear-gradient(180deg, #f0d48a, #c99a3c 55%, #a87a22);
+  }
+  html[data-theme="gold"] h2 { letter-spacing: .24em; }
+  html[data-theme="gold"] h2::before { background: #dcb75c; transform: rotate(45deg); border-radius: 0; }
+  html[data-theme="gold"] h2::after { background: linear-gradient(90deg, rgba(220,183,92,.40), transparent); }
+  html[data-theme="gold"] .total .big, html[data-theme="gold"] .total .big.fixed { background: linear-gradient(180deg, #fff3c9 10%, #e2bd62 55%, #a87a22); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  html[data-theme="gold"] .btn.primary { background: var(--btngrad); color: #1a1408; }
+
+  /* 12 „Brutal“: knallige Flächen, dicke schwarze Rahmen, harte Schatten */
+  html[data-theme="brutal"] {
+    color-scheme: light;
+    --bg: #f3efe6; --card: #ffffff; --card-b: #111111;
+    --text: #111111; --muted: #2b2b2b; --dim: #4a4a4a; --accent: #1d4ed8; --accent2: #111111; --ok: #0a7a3d; --warn: #d1004b;
+    --input: #ffffff; --input-b: #111111;
+    --glow: 0 0 0 2px #111111, 3px 3px 0 2px #111111;
+    --head: #f3efe6; --dlg: #ffffff; --radius: 12px;
+    --bgimg: radial-gradient(#d9d3c4 1px, transparent 1.4px) 0 0 / 18px 18px;
+    --sec-shadow: 5px 5px 0 #111111;
+    --fillgrad: #111111; --btngrad: #3ee08f;
+  }
+  html[data-theme="brutal"] section { border-width: 3px; }
+  html[data-theme="brutal"] section[data-sec="rows"] { background: #ffd60a; }
+  html[data-theme="brutal"] section[data-sec="aus"], html[data-theme="brutal"] section[data-sec="bot"], html[data-theme="brutal"] section[data-sec="lm"] { background: #7df0b4; }
+  html[data-theme="brutal"] section[data-sec="kleb"], html[data-theme="brutal"] section[data-sec="dm"], html[data-theme="brutal"] section[data-sec="kb"] { background: #ff8fcb; }
+  html[data-theme="brutal"] section[data-sec="total"] { background: #3d7bff; }
+  html[data-theme="brutal"] h2 { color: #111111; font-weight: 800; letter-spacing: .1em; }
+  html[data-theme="brutal"] h2::before { background: #111111; border-radius: 0; }
+  html[data-theme="brutal"] h2::after { background: #111111; height: 2px; }
+  html[data-theme="brutal"] header { border-bottom: 3px solid #111111; }
+  html[data-theme="brutal"] header button { border: 2px solid #111111; color: #111111; background: #ffffff; box-shadow: 2px 2px 0 #111111; }
+  html[data-theme="brutal"] header .pbtn { background: #7df0b4; } html[data-theme="brutal"] header .hbtn { background: #ffd60a; }
+  html[data-theme="brutal"] input { border-width: 2px; font-weight: 650; }
+  html[data-theme="brutal"] .row { border-top: 2px dashed rgba(0,0,0,.25); }
+  html[data-theme="brutal"] .add { color: #111111; background: #ffffff; border: 2px solid #111111; box-shadow: 3px 3px 0 #111111; font-weight: 650; }
+  html[data-theme="brutal"] .total .bigwrap { background: #ffd60a; border: 3px solid #111111; border-radius: 10px; box-shadow: 4px 4px 0 #111111; padding: 6px 16px; width: fit-content; margin: 0 auto; }
+  html[data-theme="brutal"] .total .big, html[data-theme="brutal"] .total .big.fixed, html[data-theme="brutal"] .bigu { background: none; color: #111111; font-weight: 900; }
+  html[data-theme="brutal"] .total h2, html[data-theme="brutal"] .total .sub { color: #ffffff; } html[data-theme="brutal"] .total h2::before { background: #ffffff; }
+  html[data-theme="brutal"] .actbtn { border: 2px solid #111111; box-shadow: 3px 3px 0 #111111; }
+  html[data-theme="brutal"] .btn { border: 2px solid #111111; color: #111111; box-shadow: 3px 3px 0 #111111; font-weight: 650; }
+  html[data-theme="brutal"] .btn.primary { background: #3ee08f; color: #111111; border: 2px solid #111111; }
+  html[data-theme="brutal"] .dlg-card { border: 3px solid #111111; box-shadow: 6px 6px 0 #111111; }
+  html[data-theme="brutal"] .mv { color: #111111; opacity: 1; }
+  html[data-theme="brutal"] .hint, html[data-theme="brutal"] label { color: #222222; }
+  /* 13 „Graphite“: Anthrazit, abgesetzte Kopfleiste je Karte, kräftiges Blau */
+  html[data-theme="graphite"] {
+    --bg: #131518; --card: #22262b; --card-b: rgba(255,255,255,.10);
+    --text: #f1f3f6; --muted: #a3aab4; --dim: #79818c; --accent: #5b95f0; --accent2: #2f6fd6; --ok: #4cd39b; --warn: #ff6b81;
+    --input: #171a1e; --input-b: rgba(255,255,255,.09);
+    --glow: 0 0 0 1px #5b95f0, 0 0 0 4px rgba(91,149,240,.22);
+    --head: rgba(24,27,31,.97); --dlg: #23272c; --radius: 14px;
+    --bgimg: linear-gradient(180deg, #1d2025 0%, #121417 100%);
+    --sec-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 0 0 1px #0a0b0d, 0 8px 18px rgba(0,0,0,.45);
+    --fillgrad: linear-gradient(90deg, #2f6fd6, #6aa6ff); --btngrad: linear-gradient(180deg, #3d82ea, #2560c4);
+  }
+  html[data-theme="graphite"] section { background: linear-gradient(180deg, #2b3036 0, #2b3036 50px, #22262b 50px); }
+  html[data-theme="graphite"] section[data-sec] > h2:first-of-type { margin: -2px 0 16px; }
+  html[data-theme="graphite"] section.col > h2:first-of-type { margin: 0; }
+  html[data-theme="graphite"] section.col { background: linear-gradient(180deg, #2b3036, #262a2f); }
+  html[data-theme="graphite"] h2 { text-transform: none; letter-spacing: 0; font-size: 1.02rem; font-weight: 650; color: #ffffff; }
+  html[data-theme="graphite"] h2::before { width: 10px; height: 10px; border-radius: 3px; background: linear-gradient(135deg, #6aa6ff, #2f6fd6); }
+  html[data-theme="graphite"] h2::after { display: none; }
+  html[data-theme="graphite"] input { box-shadow: inset 0 2px 4px rgba(0,0,0,.45); text-align: center; font-weight: 600; }
+  html[data-theme="graphite"] .total .big, html[data-theme="graphite"] .total .big.fixed { background: none; color: #5b95f0; font-size: 3.2rem; }
+  html[data-theme="graphite"] .btn.primary { background: var(--btngrad); box-shadow: 0 4px 14px rgba(47,111,214,.45); }
+  html[data-theme="graphite"] .gauge:not(.over):not(.stage2) .fill { background: var(--fillgrad); }
+  html[data-theme="graphite"] .gauge .bar { height: 10px; background: #15181b; box-shadow: inset 0 1px 2px rgba(0,0,0,.6); }
+  /* gemeinsame Anpassungen der hellen Designs */
+  html[data-theme="paper"] .row, html[data-theme="paper"] td { border-color: rgba(110,80,40,.14); }
+  html[data-theme="paper"] .gauge .bar, html[data-theme="brutal"] .gauge .bar { background: rgba(0,0,0,.12); }
+  html[data-theme="paper"] .dlg, html[data-theme="brutal"] .dlg { background: rgba(30,25,15,.45); }
+  html[data-theme="paper"] .dlg.setup, html[data-theme="brutal"] .dlg.setup { background: var(--bg); }
+  html[data-theme="paper"] .mv:hover, html[data-theme="brutal"] .mv:hover { background: rgba(0,0,0,.06); }
+  html[data-theme="paper"] .dlg-card { box-shadow: 0 12px 40px rgba(60,40,15,.25); border-color: rgba(110,80,40,.25); }
+  html[data-theme="paper"] .y2, html[data-theme="brutal"] .y2 { color: #9a5b00; }
+  html[data-theme="neon"] .gauge:not(.over):not(.stage2) .fill, html[data-theme="glass"] .gauge:not(.over):not(.stage2) .fill, html[data-theme="panel"] .gauge:not(.over):not(.stage2) .fill,
+  html[data-theme="paper"] .gauge:not(.over):not(.stage2) .fill, html[data-theme="gold"] .gauge:not(.over):not(.stage2) .fill, html[data-theme="brutal"] .gauge:not(.over):not(.stage2) .fill { background: var(--fillgrad); }
   .y2 { color: #ffd27a; }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { background: var(--bg); }
@@ -555,6 +728,13 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
       <button type="button" data-theme="aurora"><img src="theme-4.jpg?v=1" alt="Aurora" aria-hidden="true"><b>Aurora</b>Polarlicht, Mint</button>
       <button type="button" data-theme="sunset"><img src="theme-5.jpg?v=1" alt="Sunset" aria-hidden="true"><b>Sunset</b>Abendrot, warm</button>
       <button type="button" data-theme="daylight"><img src="theme-6.jpg?v=1" alt="Daylight" aria-hidden="true"><b>Daylight</b>Hell, frisch</button>
+      <button type="button" data-theme="neon"><img src="theme-7.jpg?v=1" alt="Neon HUD" aria-hidden="true"><b>Neon HUD</b>Leitstand, Leuchten</button>
+      <button type="button" data-theme="glass"><img src="theme-8.jpg?v=1" alt="Glass" aria-hidden="true"><b>Glass</b>Milchglas, Polarlicht</button>
+      <button type="button" data-theme="panel"><img src="theme-9.jpg?v=1" alt="Steuerpult" aria-hidden="true"><b>Steuerpult</b>Stahl, LCD-Anzeige</button>
+      <button type="button" data-theme="paper"><img src="theme-10.jpg?v=1" alt="Papier" aria-hidden="true"><b>Papier</b>Creme, Terrakotta</button>
+      <button type="button" data-theme="gold"><img src="theme-11.jpg?v=1" alt="Black &amp; Gold" aria-hidden="true"><b>Black &amp; Gold</b>Schwarz, edel</button>
+      <button type="button" data-theme="brutal"><img src="theme-12.jpg?v=1" alt="Brutal" aria-hidden="true"><b>Brutal</b>Knallig, dicke Rahmen</button>
+      <button type="button" data-theme="graphite"><img src="theme-13.jpg?v=1" alt="Graphite" aria-hidden="true"><b>Graphite</b>Anthrazit, Blau</button>
     </div>
     <p class="hint">Wird sofort übernommen und auf dem Handy gespeichert.</p>
     <label style="margin-top:16px">Anordnung</label>
@@ -1065,7 +1245,7 @@ fields.forEach(f => $(f).addEventListener('input', checkParams));
 $('paramBtn').addEventListener('click', () => openParams(false));
 
 // ---------- Einstellungen: Schriftgröße + Design ----------
-const THEME_BG = { slate: '#161e27', ocean: '#0b172a', midnight: '#0b1220', aurora: '#0f4c5c', sunset: '#3a1d5c', daylight: '#e6f1fb' };
+const THEME_BG = { slate: '#161e27', ocean: '#0b172a', midnight: '#0b1220', aurora: '#0f4c5c', sunset: '#3a1d5c', daylight: '#e6f1fb', neon: '#050b12', glass: '#1b0f3f', panel: '#1e2022', paper: '#f1e8d6', gold: '#090807', brutal: '#f3efe6', graphite: '#181b1f' };
 function applyLook() {
   const t = THEME_BG[state.theme] ? state.theme : 'slate', fs = +state.fontScale || 100;
   if (t === 'slate') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
@@ -1255,6 +1435,10 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.47', d: '2026-12-07', de: [
+      '<b>7 neue Designs</b> unter Einstellungen → Design: <b>Neon HUD</b>, <b>Glass</b>, <b>Steuerpult</b>, <b>Papier</b>, <b>Black &amp; Gold</b>, <b>Brutal</b> und <b>Graphite</b>.'],
+    en: [
+      '<b>7 new designs</b> under Settings → Design: <b>Neon HUD</b>, <b>Glass</b>, <b>Control panel</b>, <b>Paper</b>, <b>Black &amp; Gold</b>, <b>Brutal</b> and <b>Graphite</b>.'] },
   { v: '3.46', d: '2026-12-07', de: [
       '<b>Bereiche anpassen</b>: Griff ⠿ antippen – Bereich <b>halb breit</b> (zwei nebeneinander), <b>kompakt</b> (ohne Hinweise) oder <b>eingeklappt</b>. So steht z. B. das Ergebnis der Schwarte direkt unter den Stangen, ohne Scrollen.',
       'Bereiche lassen sich jetzt auch <b>seitlich</b> verschieben. „Standard-Reihenfolge wiederherstellen“ setzt auch die Größen zurück.'],
@@ -2712,6 +2896,15 @@ const I18N = {
 "Polarlicht, Mint": "Northern lights, mint",
 "Abendrot, warm": "Sunset, warm",
 "Hell, frisch": "Light, fresh",
+"Leitstand, Leuchten": "Control room, glow",
+"Milchglas, Polarlicht": "Frosted glass, aurora",
+"Steuerpult": "Control panel",
+"Stahl, LCD-Anzeige": "Steel, LCD display",
+"Papier": "Paper",
+"Creme, Terrakotta": "Cream, terracotta",
+"Schwarz, edel": "Black, premium",
+"Knallig, dicke Rahmen": "Loud, thick borders",
+"Anthrazit, Blau": "Charcoal, blue",
 "Navy mit Leuchten": "Navy with glow",
 "Verlauf, Milchglas": "Gradient, frosted glass",
 "Wird sofort übernommen und auf dem Handy gespeichert.": "Applied instantly and saved on this device.",
