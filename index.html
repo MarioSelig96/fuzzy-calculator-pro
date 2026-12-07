@@ -1192,6 +1192,10 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.42', d: '2026-12-07', de: [
+      '<b>Neuigkeiten</b> reichen jetzt bis zum Projektstart am 25.11. zurück – mit allen Funktionen seit der ersten Version.'],
+    en: [
+      '<b>What’s new</b> now goes back to the start of the project on 25 Nov – with every feature since the first version.'] },
   { v: '3.41', d: '2026-12-07', de: [
       '<b>Kombibreite-Rechner</b>: neues Pflichtfeld <b>Max. Rollen pro Kombi</b> – so viele Rollen kann der Rollenschneider mit seinen Messern schneiden. Es werden nur noch Kombis vorgeschlagen, die sich auch fahren lassen.'],
     en: [
@@ -1244,22 +1248,60 @@ const NEWS = [
       '<b>Defect</b>: change size so that a defect (e.g. a hole) ends up at the end of a set.'] },
   { d: '2026-11-27', de: [
       'Klebestellen-Bot: <b>Einschränkungen</b> („nicht zusammen“, „allein“, „zuerst“, Rollenschneider, max. Klebestellen).',
-      'Klebestellen-Bot: <b>Stumpen zusammen an die PM</b> kleben, wenn sie zusammen die Klebegrenze erreichen.'],
+      'Klebestellen-Bot: <b>Stumpen zusammen an die PM</b> kleben, wenn sie zusammen die Klebegrenze erreichen. Stumpen unter der Klebegrenze zählen nur als Ausschuss, wenn sie nirgends als Klebestelle reichen.',
+      'Claude-Antworten <b>anhören</b> (Vorlesestimme).',
+      'Option „PM-Ausschuss“ steht jetzt direkt unter den Klebegrenzen.'],
     en: [
       'Splice Bot: <b>constraints</b> (“not together”, “alone”, “first”, winder, max. splices).',
-      'Splice Bot: <b>splice stubs together to the PM</b> when together they reach the splice limit.'] },
-  { d: '2026-11-26', de: [
-      'Neuer Name <b>Fuzzy Calculator Pro</b> und neues Design.',
-      '<b>Englisch</b> als zweite Sprache (Parameter → Sprache).',
-      'Klebestellen-Bot zeigt die <b>zwei nächstbesten Aufteilungen</b>.',
-      '<b>Claude</b>-Assistent im Klebestellen-Bot: Regeln anpassen und Plan in Worten.',
-      'Die Web-Version ist <b>Open Source</b> (MIT-Lizenz).'],
+      'Splice Bot: <b>splice stubs together to the PM</b> when together they reach the splice limit. Stubs below the splice limit only count as waste if they are not enough for a splice anywhere.',
+      '<b>Listen</b> to Claude’s answers (read-aloud voice).',
+      'The “PM waste” option now sits right below the splice limits.'] },
+  { d: '2026-11-26', t: ['Klebestellen-Bot und Claude', 'Splice Bot and Claude'], de: [
+      '<b>Klebestellen-Bot</b> (zuerst „Abriss-Planer“): mehrere Abriss-Tamboure eingeben – der Bot plant, was zusammengeklebt wird.',
+      'Klebegrenze 10 cm ohne Ausschuss bzw. 12,3 cm mit 2–3 cm Ausschuss. Kommt man durch 5 mm größere Stangen unter die Grenze, rechnet er so.',
+      'Zeigt die Schwarte mit Klebestelle für Stange 1 bis 5 und die reine Klebestellen-Schwarte.',
+      'Höchstens <b>2 Klebestellen pro Stange</b>. Wird das Soll erreicht und bleibt Papier übrig, rechnet er mit 5 mm mehr.',
+      'Zwei Stumpen an einen extra gewechselten PM-Tambour zu kleben gibt es nur noch als Zusatzoption.',
+      'Der Bot rechnet unabhängig von den Werten im Hauptrechner und zeigt die <b>zwei nächstbesten Aufteilungen</b>.',
+      '<b>Claude</b>-Assistent im Klebestellen-Bot: Regeln anpassen und Plan in Worten. Kann im Control Panel mit Kontingent für alle freigegeben werden.'],
     en: [
-      'New name <b>Fuzzy Calculator Pro</b> and new design.',
+      '<b>Splice Bot</b> (first called “partial reel planner”): enter several partial reels – the bot plans what gets spliced together.',
+      'Splice limit 10 cm without waste or 12.3 cm with 2–3 cm waste. If 5 mm larger sets get below the limit, it calculates that way.',
+      'Shows the build-up with splice for set 1 to 5 and the build-up for the splice alone.',
+      'At most <b>2 splices per set</b>. If the target is reached and paper is left, it calculates with 5 mm more.',
+      'Splicing two stubs onto an extra PM reel change is now only an additional option.',
+      'The bot calculates independently of the values in the main calculator and shows the <b>two next-best groupings</b>.',
+      '<b>Claude</b> assistant in the Splice Bot: adjust rules and plan in words. Can be unlocked for everyone with a quota in the control panel.'] },
+  { d: '2026-11-26', t: ['Neuer Name und Web-Version', 'New name and web version'], de: [
+      'Neuer Name <b>Fuzzy Calculator Pro</b>, Logo Papierrolle, neue Buttons und Design „Slate Steel“.',
+      '<b>Web-Version</b> zusätzlich zur App, mit Ersteinrichtung.',
+      'Standardwerte: Einheit cm, Korrekturfaktor 1,025, Hülsenzugabe 105 cm / 2,4 ‰, erste Ausschusszeile ab 0.',
+      '<b>Englisch</b> als zweite Sprache (Parameter → Sprache).',
+      'Die Web-Version ist <b>Open Source</b> auf GitHub (MIT-Lizenz), mit allen Rechenwegen.'],
+    en: [
+      'New name <b>Fuzzy Calculator Pro</b>, paper roll logo, new buttons and the “Slate Steel” design.',
+      '<b>Web version</b> in addition to the app, with first-run setup.',
+      'Defaults: unit cm, correction factor 1.025, core allowance 105 cm / 2.4 ‰, first waste row from 0.',
       '<b>English</b> as a second language (Parameters → Language).',
-      'Splice Bot shows the <b>two next-best groupings</b>.',
-      '<b>Claude</b> assistant in the Splice Bot: adjust rules and plan in words.',
-      'The web version is <b>open source</b> (MIT license).'] },
+      'The web version is <b>open source</b> on GitHub (MIT license), with all calculations explained.'] },
+  { d: '2026-11-25', t: ['Start als „TambourCalc“', 'Start as “TambourCalc”'], de: [
+      '<b>Erste Version als Android-App</b>: benötigte Tambourschwarte aus Stangen (Anzahl × Rollendurchmesser), mit Hülse, Eisen und Korrekturfaktor.',
+      '<b>Ausschuss</b> und <b>Klebestelle</b> (jeweils von–bis Schwarte) kommen als zusätzliche Papierringe dazu. Gleiche Zeilen zählen einzeln, z. B. zwei zusammengeklebte Tamboure mit je 0–3 cm Ausschuss. Eine Klebestelle lässt sich auch ohne Stangen rechnen.',
+      '<b>Zugabe Hülsenbreite</b>: Hülsenbreite × Promille, z. B. 140 cm × 2,0 ‰ = 140,28 cm.',
+      'Modernes Design mit eigenem App-Icon, flüssiges Scrollen.',
+      'Stangen, Ausschuss und Klebestelle: Zeilen beliebig hinzufügen, Entfernen ohne Nachfrage.',
+      '<b>Optimal-Einstellung</b>: Die Anzahl der Stangen bleibt gleich, die letzte Stange kommt so nah wie möglich ans Soll.',
+      '<b>Parameter-Fenster</b> mit Ersteinrichtung beim ersten Start.',
+      '<b>Schwarte ändern</b>: neuer Soll-Ø, Stangen höchstens 3 mm größer (im Notfall 5 mm) und höchstens 5 cm kleiner, mit Prozentbalken. Dazu <b>Balance</b>: alle Stangen gleich groß, Werte in der Vorschau editierbar.'],
+    en: [
+      '<b>First version as an Android app</b>: required reel build-up from sets (number × roll diameter), with core, spool and correction factor.',
+      '<b>Waste</b> and <b>splice</b> (each from–to build-up) are added as extra paper rings. Identical rows count separately, e.g. two spliced reels with 0–3 cm waste each. A splice can also be calculated without sets.',
+      '<b>Core width allowance</b>: core width × per mille, e.g. 140 cm × 2.0 ‰ = 140.28 cm.',
+      'Modern design with its own app icon, smooth scrolling.',
+      'Sets, waste and splice: add as many rows as needed, remove without confirmation.',
+      '<b>Optimal setting</b>: the number of sets stays the same, the last set gets as close to the target as possible.',
+      '<b>Parameters window</b> with setup on first start.',
+      '<b>Change build-up</b>: new target Ø, sets at most 3 mm larger (5 mm in an emergency) and at most 5 cm smaller, with a percentage bar. Plus <b>balance</b>: all sets the same size, values editable in the preview.'] },
 ];
 const newsDate = d => new Date(d + 'T12:00:00').toLocaleDateString(EN() ? 'en-GB' : 'de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 function newsRender() { $('newsDot').hidden = !state.setupDone || state.newsSeen === NEWS[0].v; }
@@ -1267,7 +1309,7 @@ function newsOpen() {
   const seen = state.newsSeen;
   $('newsList').innerHTML = NEWS.map((n, i) => {
     const fresh = state.setupDone && seen !== NEWS[0].v && i === 0;
-    return `<h3>${n.v ? L('Version ', 'Version ') + n.v : newsDate(n.d)}${n.v ? ` <small>${newsDate(n.d)}</small>` : ''}${fresh ? ` <span class="tagnew">${L('neu', 'new')}</span>` : ''}</h3><ul>${(EN() ? n.en : n.de).map(x => `<li>${x}</li>`).join('')}</ul>`;
+    return `<h3>${n.v ? L('Version ', 'Version ') + n.v : newsDate(n.d)}${n.t ? ` · ${EN() ? n.t[1] : n.t[0]}` : ''}${n.v ? ` <small>${newsDate(n.d)}</small>` : ''}${fresh ? ` <span class="tagnew">${L('neu', 'new')}</span>` : ''}</h3><ul>${(EN() ? n.en : n.de).map(x => `<li>${x}</li>`).join('')}</ul>`;
   }).join('');
   $('newsDlg').classList.add('on');
   state.newsSeen = NEWS[0].v; localStorage.setItem(KEY, JSON.stringify(state)); newsRender();
