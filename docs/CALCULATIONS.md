@@ -391,11 +391,17 @@ waste = Wmax − W        (Wmin ≤ W ≤ Wmax)
 
 ### Search
 
-The app works in 1/100 cm (integers, no rounding errors). Equal widths are merged. The count per row is an upper limit (empty = any). With “Each width at least 1×” every width appears at least once. A depth-first search tries all counts, widest widths first, and stops as soon as `W > Wmax`. The 3 widest combinations are kept; for equal width, the one with fewer rolls wins. A branch is skipped if even all rolls still allowed cannot beat the third-best combination. Above 2 million steps the search is limited.
+The app works in 1/100 cm (integers, no rounding errors). Equal widths are merged. The count `rᵢ` per row is the number of rolls that must be in the combination, e.g. reject rolls re-run at a grade or basis weight change. More rolls of the same width are allowed if that leaves less waste (empty = any). With “Each width at least 1×” every width appears at least once. A depth-first search tries all counts, widest widths first, and stops as soon as `W > Wmax`. For the last width only the 3 largest counts are checked, because more rolls there are never worse. Ranking:
+
+1. fewest missing rolls `Σ max(0, rᵢ − nᵢ)` (combinations that meet all counts always come first),
+2. least waste,
+3. fewer rolls.
+
+For each width the app shows whether the count is met, how many extra rolls are included or how many are missing. Above 2 million steps the search is limited.
 
 ### If no combination fits
 
-If no combination lies in the range, the app searches up to `Wmax + largest width` for the closest combinations: the widest below `Wmin` (shown as “x cm below the narrowest combination”) and the narrowest above `Wmax` (“x cm above the maximum width”).
+If no combination lies in the range, the app searches up to `Wmax + largest width` for the closest combinations that contain all given rolls: the widest below `Wmin` (shown as “x cm below the narrowest combination”) and the narrowest above `Wmax` (“x cm above the maximum width”).
 
 ## 6. Rounding and tolerances
 

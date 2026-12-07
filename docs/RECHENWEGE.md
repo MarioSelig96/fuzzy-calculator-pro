@@ -389,11 +389,17 @@ Ausschuss = Wmax − W        (Wmin ≤ W ≤ Wmax)
 
 ### Suche
 
-Gerechnet wird in 1/100 cm (ganze Zahlen, keine Rundungsfehler). Gleiche Breiten werden zusammengefasst. Die Anzahl je Zeile ist eine Obergrenze (leer = beliebig). Mit „Jede Breite mind. 1×“ kommt jede Breite mindestens einmal vor. Die App probiert per Tiefensuche alle Anzahlen durch, die breitesten Breiten zuerst, und bricht ab, sobald `W > Wmax`. Behalten werden die 3 breitesten Kombis, bei gleicher Breite die mit weniger Rollen. Ein Zweig wird übersprungen, wenn er selbst mit allen noch erlaubten Rollen die drittbeste Kombi nicht mehr übertreffen kann. Über 2 Mio. Schritte wird die Suche begrenzt.
+Gerechnet wird in 1/100 cm (ganze Zahlen, keine Rundungsfehler). Gleiche Breiten werden zusammengefasst. Die Anzahl `rᵢ` je Zeile sind Rollen, die auf jeden Fall in die Kombi sollen, z. B. Ausschussrollen, die beim Sorten- oder Flächengewichtswechsel nachgefahren werden. Mehr Rollen derselben Breite sind erlaubt, wenn dadurch weniger Ausschuss bleibt (leer = beliebig). Mit „Jede Breite mind. 1×“ kommt jede Breite mindestens einmal vor. Die App probiert per Tiefensuche alle Anzahlen durch, die breitesten Breiten zuerst, und bricht ab, sobald `W > Wmax`. Bei der letzten Breite werden nur die 3 größten Anzahlen geprüft, weil mehr Rollen dort nie schlechter sind. Sortiert wird nach
+
+1. den wenigsten fehlenden Rollen `Σ max(0, rᵢ − nᵢ)` (Kombis, die alle Anzahlen erfüllen, kommen immer zuerst),
+2. dem wenigsten Ausschuss,
+3. weniger Rollen.
+
+Zu jeder Breite steht, ob die Anzahl erfüllt ist, wie viele Rollen zusätzlich drin sind oder wie viele fehlen. Über 2 Mio. Schritte wird die Suche begrenzt.
 
 ### Wenn keine Kombi passt
 
-Liegt keine Kombi im Bereich, sucht die App bis `Wmax + größte Breite` die nächstliegenden Kombis: die breiteste unter `Wmin` (angezeigt als „x cm unter der schmalsten Kombi“) und die schmalste über `Wmax` („x cm über der maximalen Kombibreite“).
+Liegt keine Kombi im Bereich, sucht die App bis `Wmax + größte Breite` die nächstliegenden Kombis, die alle angegebenen Rollen enthalten: die breiteste unter `Wmin` (angezeigt als „x cm unter der schmalsten Kombi“) und die schmalste über `Wmax` („x cm über der maximalen Kombibreite“).
 
 ## 6. Rundung und Toleranzen
 
