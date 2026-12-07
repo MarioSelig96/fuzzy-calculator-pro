@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](RECHENWEGE.md)
 
-This document explains every calculation in the app: where the formulas come from, how they are inverted, and which strategy the optimisers (change build-up, optimal setting, Splice Bot) use to find their suggestions. Function names refer to `index.html`.
+This document explains every calculation in the app: where the formulas come from, how they are inverted, and which strategy the optimisers (change build-up, optimal setting, Splice Bot, different diameters, combination width calculator) use to find their suggestions. Function names refer to `index.html`.
 
 The source code uses the German terms. The table in the [README](../README.md#terms) maps them to English: *Tambour* = reel, *Schwarte* = build-up, *Stange* = set, *Eisen* = spool, *Hülse* = core, *Ausschuss* = waste, *Klebestelle* = splice.
 
@@ -381,27 +381,79 @@ With very many combinations (over 1 million steps) the search is limited and a n
 
 ## 5d. Combination width calculator (`kbCalc`)
 
-### Task
+### Purpose
 
-On the winder, several roll widths `b₁ … bₘ` (in cm, up to 8 rows) are cut side by side into one combination. The combination width `W = Σ nᵢ · bᵢ` must lie between the narrowest combination `Wmin` and the maximum combination width `Wmax`. If the combination is too wide, no edge trim is left. If it is too narrow, the edge trim strip gets too wide and clogs the chute to the pulper. The calculator looks for the 3 combinations with the least waste:
+On the winder, the paper web of the reel is cut into several rolls side by side. This layout is called a **combination**, its total width the **combination width**. The combination width has two limits:
+
+- **Maximum combination width** `Wmax`: if the combination is wider, no edge trim is left on the winder and the edges of the web are not cut cleanly.
+- **Narrowest combination** `Wmin`: if the combination is narrower, the edge trim strip gets too wide and clogs the chute to the pulper.
+
+Everything between the combination and the maximum width is waste. The calculator is mainly meant for a **grade or basis weight change** on the paper machine: reject rolls that have to be re-run should fit into a combination that loses as little paper as possible.
+
+### Inputs
+
+| Field | Meaning |
+|---|---|
+| Narrowest combination (cm) | `Wmin`, lower limit of the combination width (empty = none) |
+| Maximum combination width (cm) | `Wmax`, upper limit, required |
+| Roll width (cm) | width `bᵢ` of a roll, up to 8 rows, “+ Add row” |
+| Count | `rᵢ` rolls of this width that must be in the combination (empty = any) |
+| Each width at least 1× / Width may be dropped | whether every width entered has to appear at least once |
+
+The **count** is not an upper limit: if more rolls of the same width fit and leave less waste, the calculator adds them. Rows with the same width are merged and their counts added.
+
+### Calculation
+
+A combination is a set of counts `n₁ … nₘ`. Its width and waste are
 
 ```
-waste = Wmax − W        (Wmin ≤ W ≤ Wmax)
+W = Σ nᵢ · bᵢ
+waste = Wmax − W
+allowed if Wmin ≤ W ≤ Wmax
+waste in % = (Wmax − W) / Wmax · 100
+missing rolls = Σ max(0, rᵢ − nᵢ)
 ```
 
-### Search
+The app works in 1/100 cm as integers, so that e.g. 3 × 70.5 cm adds up to exactly 211.5 cm and no rounding errors occur at the limits. It sorts the widths in descending order and tries all counts with a depth-first search. Each width gets at most as many rolls as there is room for up to `Wmax`. For the last width only the 3 largest possible counts are checked: more rolls there make the combination wider without meeting any count worse, so smaller counts can never be better. After more than 2 million steps the search is limited and a note is shown.
 
-The app works in 1/100 cm (integers, no rounding errors). Equal widths are merged. The count `rᵢ` per row is the number of rolls that must be in the combination, e.g. reject rolls re-run at a grade or basis weight change. More rolls of the same width are allowed if that leaves less waste (empty = any). With “Each width at least 1×” every width appears at least once. A depth-first search tries all counts, widest widths first, and stops as soon as `W > Wmax`. For the last width only the 3 largest counts are checked, because more rolls there are never worse. Ranking:
+### Ranking of the 3 combinations
 
-1. fewest missing rolls `Σ max(0, rᵢ − nᵢ)` (combinations that meet all counts always come first),
-2. least waste,
-3. fewer rolls.
+1. **Fewest missing rolls**: combinations that contain all given rolls always come first, even if another combination would have less waste.
+2. **Least waste**, i.e. the widest combination.
+3. **Fewer rolls** for the same width.
 
-For each width the app shows whether the count is met, how many extra rolls are included or how many are missing. Above 2 million steps the search is limited.
+If there are fewer than 3 combinations with all rolls, combinations with missing rolls fill up the list. They are marked “1 roll missing” or “x rolls missing”. If no combination meets all counts, a note is shown above.
+
+### Display
+
+Each combination shows the combination width, the waste in cm and per cent, a bar with the layout (hatched = waste), the rolls per width and the distance to the narrowest combination. Each width with a count is marked “count 2 ✓”, “count 1 + 2 extra” or “count 2 – 1 missing”.
+
+### Example
+
+Rolls 120 cm (count 2), 85 cm (count 1) and 70.5 cm (any), combination 480 to 510 cm, “Width may be dropped”:
+
+| Rank | Combination | Width | Waste | Count |
+|---|---|---|---|---|
+| 1 | 2 × 120 + 3 × 85 | 495 cm | 15 cm (2.9 %) | met, 85 cm 2× extra |
+| 2 | 2 × 120 + 2 × 85 + 1 × 70.5 | 480.5 cm | 29.5 cm (5.8 %) | met |
+| 3 | 1 × 120 + 2 × 85 + 3 × 70.5 | 501.5 cm | 8.5 cm (1.7 %) | 1 roll missing |
+
+Rank 3 has the least waste, but it is missing one 120 cm roll. Only the first two combinations contain all given rolls.
+
+If the counts cannot be fitted at all, e.g. 150 cm (count 2) and 100 cm (count 2) at 380 to 400 cm (500 cm together), the calculator shows the combinations with the fewest missing rolls: 2 × 150 + 1 × 100 = 400 cm with no waste, 1 roll missing.
 
 ### If no combination fits
 
-If no combination lies in the range, the app searches up to `Wmax + largest width` for the closest combinations that contain all given rolls: the widest below `Wmin` (shown as “x cm below the narrowest combination”) and the narrowest above `Wmax` (“x cm above the maximum width”).
+If no combination at all lies between `Wmin` and `Wmax`, the app searches up to `Wmax + largest width` for the closest combinations that contain all given rolls:
+
+- **Too narrow**: the widest combination below `Wmin`, shown as “x cm below the narrowest combination”,
+- **Too wide**: the narrowest combination above `Wmax`, shown as “x cm above the maximum width”.
+
+Example: 200 cm (count 3) at 300 to 320 cm gives “Too wide · 600 cm, 280 cm above the maximum width” and a note that the given rolls are already 600 cm wide together. The only options then are to reduce the count, spread the rolls over several combinations or add other widths.
+
+### Limits
+
+The calculator plans a single combination. It does not spread an order quantity over several combinations. It does not take knife spacing, minimum widths per roll or the core width allowance into account: to include them, enter the roll widths with the allowance. Results are saved in the history (filter “Combination width”).
 
 ## 6. Rounding and tolerances
 
