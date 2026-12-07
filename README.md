@@ -8,7 +8,7 @@ A calculator for the paper industry. At the winder it answers three questions:
 2. **How do I distribute an existing build-up** across the sets so that everything stays within the target tolerances and the last set ends up as close to target as possible?
 3. **How do I best splice several partial reels (stubs) together**, with as few splices and as little waste as possible? That is the job of the *Splice Bot*.
 
-Live version: **https://fuzzypro.app**. The app interface is available in German and English (*Parameters → Language*).
+Live version: **https://reelcalc.app**. The app interface is available in German and English (*Parameters → Language*).
 
 The app is a single HTML file with no dependencies, no build step and no framework. It runs as an installable PWA and works offline after the first visit. All inputs stay in the device's `localStorage`.
 
