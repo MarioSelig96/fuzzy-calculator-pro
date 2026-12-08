@@ -995,6 +995,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
       <div><label for="stTd">Abrampe (s)</label><input id="stTd" type="number" inputmode="decimal" step="any" min="0" placeholder="115"></div>
       <div><label for="stL">Laufmeter (m)</label><input id="stL" type="number" inputmode="decimal" step="any" min="0" placeholder="automatisch"></div>
       <div><label for="stDone">Schon gewickelt (m)</label><input id="stDone" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+      <div><label for="stDn">Läuft schon bei Ø <span class="unit u"></span></label><input id="stDn" type="number" inputmode="decimal" step="any" min="0" placeholder="–"></div>
     </div>
     <p class="hint" id="stSrc"></p>
     <div class="stviz">
@@ -1009,7 +1010,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
       <button class="btn" id="stPause" type="button">Pause</button>
       <button class="btn" id="stStop" type="button">Stopp</button>
     </div>
-    <p class="hint">Start drücken, wenn die Stange anfährt. Der Timer rechnet mit linearen Rampen: Hochrampe = Zeit von 0 auf die Geschwindigkeit, Abrampe = von der Geschwindigkeit auf 0. Ist die Stange zu kurz für die volle Geschwindigkeit, wird früher abgebremst. Laufmeter leer = aus der Referenzstange im Laufmeter-Rechner (Hülse aus den Parametern). Schon gewickelt = wenn du den Timer erst später startest (Meter vom Leitstand). Die kleine Anzeige auf der Startseite lässt sich verschieben und öffnet den Timer beim Antippen.</p>
+    <p class="hint">Start drücken, wenn die Stange anfährt. Der Timer rechnet mit linearen Rampen: Hochrampe = Zeit von 0 auf die Geschwindigkeit, Abrampe = von der Geschwindigkeit auf 0. Ist die Stange zu kurz für die volle Geschwindigkeit, wird früher abgebremst. Laufmeter leer = aus der Referenzstange im Laufmeter-Rechner (Hülse aus den Parametern). Schon gewickelt = wenn du den Timer erst später startest (Meter vom Leitstand). Läuft schon bei Ø = die Stange ist schon auf voller Geschwindigkeit: Ø eingeben, der Timer rechnet die schon gewickelten Laufmeter aus und startet direkt mit voller Geschwindigkeit. Die kleine Anzeige auf der Startseite lässt sich verschieben und öffnet den Timer beim Antippen.</p>
     <div class="dlg-actions">
       <button class="btn primary" id="stClose" type="button">Schließen</button>
     </div>
@@ -1535,6 +1536,10 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.50', d: '2026-12-08', de: [
+      '<b>Stangen-Timer</b>: neues Feld <b>Läuft schon bei Ø</b> – ist die Stange schon auf voller Geschwindigkeit, Ø eingeben: Der Timer rechnet die schon gewickelten Laufmeter aus und startet direkt mit voller Geschwindigkeit (nur noch die Abrampe).'],
+    en: [
+      '<b>Set timer</b>: new field <b>Already running at Ø</b> – if the set is already at full speed, enter the Ø: the timer calculates the metres already wound and starts directly at full speed (only the ramp-down left).'] },
   { v: '3.49', d: '2026-12-08', de: [
       '<b>Stangen-Timer</b> (neuer Bereich): Geschwindigkeit, Hoch-/Abrampe und Soll-Ø eingeben, beim Anfahren Start drücken – die Stange wickelt virtuell mit. Zeigt Prozent, aktuellen Ø, gewickelte Meter, Restzeit und Uhrzeit, wann sie fertig ist. Laufmeter kommen automatisch aus dem Laufmeter-Rechner. Eine kleine verschiebbare Anzeige auf der Startseite zeigt den Stand, auch nach dem Schließen der App.'],
     en: [
@@ -2970,7 +2975,7 @@ function kfHowRender() {
 function kfFill() { const d = kfState(); $('kfW').value = d.w ?? ''; $('kfR').value = d.r ?? ''; $('kfRmax').value = d.rmax ?? ''; $('kfNopt').value = d.nopt ?? ''; kfRenderRows(); kfHowRender(); }
 
 // ---------- Stangen-Timer: Stange virtuell mitwickeln (lineare Hoch-/Abrampe, Start-Zeitpunkt in state.stRun) ----------
-const stDlg = $('stDlg'), stIds = [['stV', 'v'], ['stD', 'd'], ['stTu', 'tu'], ['stTd', 'td'], ['stL', 'l'], ['stDone', 'done']];
+const stDlg = $('stDlg'), stIds = [['stV', 'v'], ['stD', 'd'], ['stTu', 'tu'], ['stTd', 'td'], ['stL', 'l'], ['stDone', 'done'], ['stDn', 'dn']];
 const stIn = () => state.st = state.st || {};
 const stNum = (k, def) => { const x = num(stIn()[k]); return String(stIn()[k] ?? '').trim() === '' ? def : x; };
 // Laufmeter für den Soll-Ø: Eingabe oder Referenzstange aus dem Laufmeter-Rechner
@@ -2995,6 +3000,15 @@ function stProfile(c) {
   const tOf = x => { let lo = 0, hi = T; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (m(mid) < x) lo = mid; else hi = mid; } return hi; };
   return { vp, t1, t2, T, m, sp, tOf, Lr };
 }
+// Profil + Startpunkt. full = läuft schon mit voller Geschwindigkeit: Rest ohne Hochrampe
+function stModel(c) {
+  const P = stProfile(c);
+  if (c.full && c.m0 < P.vp * P.t1 / 2 - 1e-6) {   // Ø liegt laut Profil noch in der Hochrampe: Rest mit voller Geschwindigkeit neu rechnen
+    const Q = stProfile({ ...c, L: c.L - c.m0, tu: 0 });
+    return { P: { ...Q, m: t => c.m0 + Q.m(t), tOf: x => Q.tOf(x - c.m0) }, tOff: 0 };
+  }
+  return { P, tOff: c.m0 ? P.tOf(c.m0) : 0 };
+}
 function stCfg() {
   const v = stNum('v', NaN), D = stNum('d', NaN), tu = stNum('tu', 115), td = stNum('td', 115), H = num(state.huelse) || 0;
   if (!(v > 0)) return { err: L('Geschwindigkeit eingeben.', 'Enter the speed.') };
@@ -3003,6 +3017,12 @@ function stCfg() {
   if (!(tu >= 0) || !(td >= 0)) return { err: L('Rampenzeiten prüfen.', 'Check the ramp times.') };
   const len = stLen(D);
   if (!len) return { err: L('Laufmeter eingeben – oder im Laufmeter-Rechner eine Referenzstange (Stangen, Ø, Laufmeter) und in den Parametern die Hülse eintragen, dann rechnet der Timer die Laufmeter selbst.', 'Enter the running metres – or enter a reference set (sets, Ø, metres) in the running metres calculator and the core in the parameters, then the timer calculates the metres itself.') };
+  const dn = stNum('dn', 0) || 0;
+  if (dn) {   // Stange läuft schon mit voller Geschwindigkeit: Meter bis zu diesem Ø
+    if (dn >= D) return { err: L('„Läuft schon bei Ø“ muss kleiner als der Soll-Ø sein.', '“Already running at Ø” must be smaller than the target Ø.') };
+    if (H && dn <= H) return { err: L('„Läuft schon bei Ø“ muss größer als die Hülse sein.', '“Already running at Ø” must be larger than the core.') };
+    return { v, D, tu, td, H, L: len.L, m0: len.L * (dn * dn - H * H) / (D * D - H * H), full: true, dn, len };
+  }
   const m0 = Math.max(0, Math.min(len.L, stNum('done', 0) || 0));
   return { v, D, tu, td, H, L: len.L, m0, len };
 }
@@ -3010,7 +3030,7 @@ const stClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 
 const stTime = ms => new Date(ms).toLocaleTimeString(EN() ? 'en-GB' : 'de-DE', { hour: '2-digit', minute: '2-digit' });
 // Zustand jetzt: Zeit seit Start (inkl. „schon gewickelt“), Meter, Ø, Geschwindigkeit
 function stNow(run, now = Date.now()) {
-  const c = run.cfg, P = stProfile(c), tOff = c.m0 ? P.tOf(c.m0) : 0;
+  const c = run.cfg, { P, tOff } = stModel(c);
   const el = ((run.pausedAt || now) - run.t0 - (run.paused || 0)) / 1000;
   const t = Math.min(P.T, tOff + Math.max(0, el)), m = P.m(t), done = t >= P.T - 1e-6;
   const d = Math.sqrt(c.H * c.H + (c.D * c.D - c.H * c.H) * Math.min(1, m / c.L));
@@ -3033,7 +3053,7 @@ function stDraw(c, x) {
     <text x="292" y="${ys - Rmax + 4}" text-anchor="end" font-size="10" fill="var(--dim)">${L('Soll', 'target')} Ø ${fmt(c.D)}</text>`;
 }
 function stDrawProf(c, x) {
-  const P = stProfile(c), W = 300, H = 70, sx = t => t / P.T * W, sy = v => H - 4 - v / (c.v / 60) * (H - 14);
+  const P = stModel(c).P, W = 300, H = 70, sx = t => t / P.T * W, sy = v => H - 4 - v / (c.v / 60) * (H - 14);
   const pts = [[0, 0], [P.t1, P.vp], [P.t2, P.vp], [P.T, 0]].map(([t, v]) => `${sx(t)},${sy(v)}`).join(' ');
   let fill = '';
   if (x) { const tt = x.t, seg = [[0, 0]]; for (const [t, v] of [[P.t1, P.vp], [P.t2, P.vp], [P.T, 0]]) { if (t < tt) seg.push([t, v]); } seg.push([tt, P.sp(tt)]); fill = `<polygon points="${seg.map(([t, v]) => `${sx(t)},${sy(v)}`).join(' ')} ${sx(tt)},${sy(0)}" fill="color-mix(in srgb, var(--accent) 30%, transparent)"/><line x1="${sx(tt)}" y1="0" x2="${sx(tt)}" y2="${H}" stroke="var(--accent)" stroke-width="1.5"/>`; }
@@ -3044,13 +3064,13 @@ function stRender() {
   const run = state.stRun, u = state.einheit || '', mf = m => `${fmt(m, 0)} m`;
   const live = run ? run.cfg : stCfg();
   if (!run) {
-    $('stSrc').textContent = live.err || (live.len.src === 'ref' ? L(`Laufmeter aus Referenz im Laufmeter-Rechner: ${live.len.rN} × Ø ${fmt(live.len.rD)} ${u} = ${fmt(live.len.rM, 0)} m → ${fmt(live.L, 0)} m für Ø ${fmt(live.D)} ${u}.`, `Running metres from the reference in the metres calculator: ${live.len.rN} × Ø ${fmt(live.len.rD)} ${u} = ${fmt(live.len.rM, 0)} m → ${fmt(live.L, 0)} m for Ø ${fmt(live.D)} ${u}.`) : '');
+    $('stSrc').textContent = live.err || (live.full ? L(`Läuft schon bei Ø ${fmt(live.dn)} ${u}: bereits ${fmt(live.m0, 0)} m von ${fmt(live.L, 0)} m gewickelt – Start mit voller Geschwindigkeit. `, `Already running at Ø ${fmt(live.dn)} ${u}: ${fmt(live.m0, 0)} m of ${fmt(live.L, 0)} m already wound – start at full speed. `) : '') + (live.len.src === 'ref' ? L(`Laufmeter aus Referenz im Laufmeter-Rechner: ${live.len.rN} × Ø ${fmt(live.len.rD)} ${u} = ${fmt(live.len.rM, 0)} m → ${fmt(live.L, 0)} m für Ø ${fmt(live.D)} ${u}.`, `Running metres from the reference in the metres calculator: ${live.len.rN} × Ø ${fmt(live.len.rD)} ${u} = ${fmt(live.len.rM, 0)} m → ${fmt(live.L, 0)} m for Ø ${fmt(live.D)} ${u}.`) : '');
     $('stL').placeholder = !live.err && live.len.src === 'ref' ? `${L('auto', 'auto')}: ${fmt(live.L, 0)}` : L('automatisch', 'automatic');
   } else $('stSrc').textContent = L('Timer läuft mit den Werten vom Start. Änderungen oben gelten ab dem nächsten Start.', 'The timer runs with the values from the start. Changes above apply from the next start.');
   const c = live, ok = run || !c.err;
   const x = run ? stNow(run) : null;
   if (ok) { stDraw(c, x || { m: c.m0, d: Math.sqrt(c.H * c.H + (c.D * c.D - c.H * c.H) * c.m0 / c.L) }); stDrawProf(c, x); } else { $('stSvg').innerHTML = ''; $('stProf').innerHTML = ''; }
-  const P = ok ? (x ? x.P : stProfile(c)) : null;
+  const M = ok ? stModel(c) : null, P = ok ? (x ? x.P : M.P) : null;
   $('stPct').textContent = x ? `${fmt(x.pct, x.pct < 99.95 ? 1 : 0)} %` : '–';
   $('stPhase').textContent = !x ? (ok ? L('bereit', 'ready') : '') : x.done ? L('fertig – Stange auswerfen', 'done – eject the set') : run.pausedAt ? L('Pause', 'paused') : x.t < P.t1 ? L('Hochrampe', 'ramping up') : x.t < P.t2 ? L('volle Geschwindigkeit', 'full speed') : L('Abrampe', 'ramping down');
   const fl = $('stFill'); fl.style.width = (x ? Math.min(100, x.pct) : 0) + '%'; fl.classList.toggle('done', !!(x && x.done));
@@ -3060,7 +3080,7 @@ function stRender() {
       [L('Ø jetzt', 'Ø now'), `<b>${fmt(x.d)} ${u}</b>`, L(`Soll ${fmt(c.D)} ${u}`, `target ${fmt(c.D)} ${u}`)],
       [L('Geschwindigkeit', 'Speed'), `${fmt(x.v, 0)} m/min`, ''],
       [L('Restzeit', 'Time left'), `<b>${stClock(x.rest)}</b>`, x.done ? '' : run.pausedAt ? L('pausiert', 'paused') : L(`fertig um ${stTime(Date.now() + x.rest * 1000)}`, `done at ${stTime(Date.now() + x.rest * 1000)}`)]);
-    rows.push([L('Laufzeit gesamt', 'Total run time'), stClock(P.T - (x ? x.tOff : (c.m0 ? P.tOf(c.m0) : 0))), L(`Hochrampe ${stClock(P.t1)} · Abrampe ${stClock(P.T - P.t2)}`, `ramp up ${stClock(P.t1)} · ramp down ${stClock(P.T - P.t2)}`)],
+    rows.push([L('Laufzeit gesamt', 'Total run time'), stClock(P.T - (x ? x.tOff : M.tOff)), L(`Hochrampe ${stClock(P.t1)} · Abrampe ${stClock(P.T - P.t2)}`, `ramp up ${stClock(P.t1)} · ramp down ${stClock(P.T - P.t2)}`)],
       [L('Meter in den Rampen', 'Metres in the ramps'), mf(P.vp * P.t1 / 2 + P.vp * (P.T - P.t2) / 2), P.vp < c.v / 60 - 1e-9 ? L(`Stange zu kurz: nur ${fmt(P.vp * 60, 0)} m/min erreicht`, `set too short: only ${fmt(P.vp * 60, 0)} m/min reached`) : L(`volle ${fmt(c.v, 0)} m/min für ${stClock(P.t2 - P.t1)}`, `full ${fmt(c.v, 0)} m/min for ${stClock(P.t2 - P.t1)}`)]);
   }
   $('stRes').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}${r[2] ? `<span class="sm">${r[2]}</span>` : ''}</td></tr>`).join('');
@@ -3403,11 +3423,12 @@ const I18N = {
 "Abrampe (s)": "Ramp-down (s)",
 "Laufmeter (m)": "Running metres (m)",
 "Schon gewickelt (m)": "Already wound (m)",
+"Läuft schon bei Ø": "Already running at Ø",
 "automatisch": "automatic",
 "Start": "Start",
 "Pause": "Pause",
 "Stopp": "Stop",
-"Start drücken, wenn die Stange anfährt. Der Timer rechnet mit linearen Rampen: Hochrampe = Zeit von 0 auf die Geschwindigkeit, Abrampe = von der Geschwindigkeit auf 0. Ist die Stange zu kurz für die volle Geschwindigkeit, wird früher abgebremst. Laufmeter leer = aus der Referenzstange im Laufmeter-Rechner (Hülse aus den Parametern). Schon gewickelt = wenn du den Timer erst später startest (Meter vom Leitstand). Die kleine Anzeige auf der Startseite lässt sich verschieben und öffnet den Timer beim Antippen.": "Press Start when the set starts up. The timer uses linear ramps: ramp-up = time from 0 to the speed, ramp-down = from the speed to 0. If the set is too short for full speed, it brakes earlier. Running metres empty = from the reference set in the running metres calculator (core from the parameters). Already wound = if you start the timer later (metres from the control desk). The small display on the main page can be dragged and opens the timer when tapped.",
+"Start drücken, wenn die Stange anfährt. Der Timer rechnet mit linearen Rampen: Hochrampe = Zeit von 0 auf die Geschwindigkeit, Abrampe = von der Geschwindigkeit auf 0. Ist die Stange zu kurz für die volle Geschwindigkeit, wird früher abgebremst. Laufmeter leer = aus der Referenzstange im Laufmeter-Rechner (Hülse aus den Parametern). Schon gewickelt = wenn du den Timer erst später startest (Meter vom Leitstand). Läuft schon bei Ø = die Stange ist schon auf voller Geschwindigkeit: Ø eingeben, der Timer rechnet die schon gewickelten Laufmeter aus und startet direkt mit voller Geschwindigkeit. Die kleine Anzeige auf der Startseite lässt sich verschieben und öffnet den Timer beim Antippen.": "Press Start when the set starts up. The timer uses linear ramps: ramp-up = time from 0 to the speed, ramp-down = from the speed to 0. If the set is too short for full speed, it brakes earlier. Running metres empty = from the reference set in the running metres calculator (core from the parameters). Already wound = if you start the timer later (metres from the control desk). Already running at Ø = the set is already at full speed: enter the Ø, the timer calculates the metres already wound and starts directly at full speed. The small display on the main page can be dragged and opens the timer when tapped.",
 "Eine Kombi": "One combination",
 "Formatstellungen (t)": "Patterns (t)",
 "beliebig": "any",

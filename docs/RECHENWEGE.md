@@ -489,6 +489,7 @@ Eine Stange am Rollenschneider ohne fliegenden Wechsel virtuell mitwickeln: Fort
 - Reicht `L` dafür nicht, wird die Spitzengeschwindigkeit `v_p = √(2·L·v / (t_u + t_d))` (gleiche Beschleunigung, Dreiecksprofil).
 - Gewickelte Meter `m(t)` aus dem Trapez-/Dreiecksprofil, Ø jetzt `d = √(H² + (D² − H²) · m / L)`.
 - Der Start wird als Zeitstempel gespeichert; der Timer läuft deshalb auch bei geschlossener App weiter. „Schon gewickelt“ setzt den Start an die passende Stelle im Profil.
+- „Läuft schon bei Ø `d₀`“ (Stange schon auf voller Geschwindigkeit): schon gewickelt `m₀ = L · (d₀² − H²) / (D² − H²)`, Start mit voller Geschwindigkeit; liegt `m₀` laut Profil noch in der Hochrampe, wird der Rest ohne Hochrampe gerechnet, liegt er schon in der Abrampe, läuft der Timer dort weiter.
 
 ### Beispiel
 2.500 m/min, Rampen je 115 s, 29.003 m: 4.792 m in den Rampen, 9:41 min volle Geschwindigkeit, gesamt 13:31 min.

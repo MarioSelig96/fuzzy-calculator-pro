@@ -491,6 +491,7 @@ Wind a set virtually alongside a winder without flying change: progress, current
 - If `L` is shorter than that, the peak speed is `v_p = √(2·L·v / (t_u + t_d))` (same acceleration, triangular profile).
 - Wound metres `m(t)` from the trapezoid/triangle profile, Ø now `d = √(H² + (D² − H²) · m / L)`.
 - The start is stored as a timestamp, so the timer keeps running with the app closed. “Already wound” moves the start to the matching point of the profile.
+- “Already running at Ø `d₀`” (set already at full speed): already wound `m₀ = L · (d₀² − H²) / (D² − H²)`, start at full speed; if `m₀` would still be in the ramp-up, the rest is calculated without ramp-up, if it is already in the ramp-down, the timer continues there.
 
 ### Example
 2,500 m/min, ramps 115 s each, 29,003 m: 4,792 m in the ramps, 9:41 min at full speed, 13:31 min in total.
