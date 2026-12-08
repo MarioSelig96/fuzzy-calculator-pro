@@ -9,6 +9,9 @@
 <title>Tambour &amp; Schwarte Rechner – Reel &amp; Splice Calculator</title>
 <meta name="description" content="Tambour Rechner und Schwarte Rechner: Schwarte, Stangen, Klebestellen (Splice) und Ausschuss für Papiermaschine und Rollenschneider berechnen.">
 <link rel="canonical" href="https://reelcalc.app/">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"Tambour & Schwarte Rechner","alternateName":["reelcalc","Fuzzy Calculator Pro","FuzzyPro","Tambour Rechner","Schwarte Rechner","Tambour Calculator","Reel Calculator"],"url":"https://reelcalc.app/","applicationCategory":"BusinessApplication","operatingSystem":"Web, Android","inLanguage":["de","en"],"isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"license":"https://opensource.org/licenses/MIT","sameAs":["https://github.com/MarioSelig96/tambour-calculator"],"keywords":"Tambour, Schwarte, Reel, Splice, Klebestelle, Papiermaschine, Paper Machine, Rollenschneider, Winder, Unwinder, Papierindustrie, Paper Industry, Tambour Rechner, Schwarte Rechner, Tambour Calculator, Reel Calculator","description":"Tambour Rechner und Schwarte Rechner: Schwarte, Stangen, Klebestellen (Splice) und Ausschuss für Papiermaschine und Rollenschneider berechnen."}
+</script>
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://reelcalc.app/">
 <meta property="og:site_name" content="Fuzzy Calculator Pro">
@@ -372,6 +375,39 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   .dmopt .btn { width: 100%; margin-top: 8px; padding: 9px; font-size: .88rem; }
   #dmRows .row { grid-template-columns: 28px 1fr 1fr 30px; }
   #kbRows .row { grid-template-columns: 28px 1fr 1fr 30px; }
+
+  .stviz { position: relative; margin-top: 10px; border-radius: 12px; background: var(--input); border: 1px solid var(--input-b); overflow: hidden; }
+  .stviz svg { display: block; width: 100%; height: auto; }
+  .stbig { position: absolute; left: 12px; top: 8px; display: flex; flex-direction: column; }
+  .stbig b { font-size: 1.9rem; line-height: 1.1; }
+  .stbig span { font-size: .8rem; color: var(--muted); }
+  .stbar { margin-top: 10px; height: 10px; border-radius: 6px; background: var(--input); overflow: hidden; border: 1px solid var(--input-b); }
+  .stbar .fill { height: 100%; width: 0; background: var(--accent); transition: width .4s linear; }
+  .stbar .fill.done { background: var(--ok); }
+  .stprof { display: block; width: 100%; height: 70px; margin-top: 8px; }
+  .stbtns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .stbtns .btn { padding: 11px 0; }
+  .stpill { position: fixed; z-index: 15; left: 12px; top: 120px; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px;
+    border: 1px solid var(--input-b); background: var(--dlg); color: var(--accent); box-shadow: 0 4px 16px rgba(0,0,0,.35); font: inherit; touch-action: none; cursor: grab; user-select: none; }
+  .stpill[hidden] { display: none; }
+  .stpill svg { width: 34px; height: 34px; flex: none; }
+  .stpill span { display: flex; flex-direction: column; text-align: left; line-height: 1.15; }
+  .stpill b { color: var(--text); font-size: .95rem; }
+  .stpill small { color: var(--muted); font-size: .72rem; }
+  .stpill.done { color: var(--ok); }
+  .stpill.paused small { color: var(--warn); }
+  #kfRows .row { grid-template-columns: 28px 1fr 1fr 30px; }
+  .kfstep { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--input-b); }
+  .kfstep:first-of-type { border-top: 0; }
+  .kfstep h4 { margin: 0; font-size: .92rem; }
+  .kfcalc { font-size: .84rem; color: var(--muted); margin: 4px 0 0; line-height: 1.45; }
+  .kfcalc b { color: var(--text, inherit); }
+  .kfsum { margin-top: 10px; }
+  .kfsum td:last-child, .kfstep td:last-child { white-space: nowrap; }
+  .kfhow { margin-top: 12px; font-size: .88rem; }
+  .kfhow summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  .kfhow ol { padding-left: 20px; margin: 8px 0; line-height: 1.5; }
+  .kfalt summary { cursor: pointer; font-size: .88rem; color: var(--accent); margin-top: 12px; }
   .dmopt .kbbar { display: flex; height: 22px; margin-top: 8px; border-radius: 6px; overflow: hidden; background: repeating-linear-gradient(45deg, rgba(255,107,107,.25) 0 4px, transparent 4px 8px); border: 1px solid var(--input-b); }
   .dmopt .kbbar span { background: color-mix(in srgb, var(--accent) 40%, var(--input)); border-right: 1px solid var(--bg, #1c2530); font-size: .68rem; display: grid; place-items: center; overflow: hidden; white-space: nowrap; color: var(--text, inherit); }
   .subbtn { width: 100%; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 12px; border-radius: 12px;
@@ -646,6 +682,13 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <button class="btn primary" id="lmBtn" type="button" style="width:100%">Laufmeter-Rechner öffnen</button>
   </section>
 
+  <section data-sec="st">
+    <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
+    <h2>Stangen-Timer</h2>
+    <p class="hint" style="margin:0 0 10px">Eine Stange virtuell mitwickeln – mit Hoch- und Abrampe: Wie weit die Stange ist, aktueller Ø und wann sie fertig ist. Läuft weiter, auch wenn die App zu ist.</p>
+    <button class="btn primary" id="stBtn" type="button" style="width:100%">Stangen-Timer öffnen</button>
+  </section>
+
   <section data-sec="kb">
     <button class="mv" type="button" aria-label="Bereich verschieben" title="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.7"/><circle cx="15" cy="6" r="1.7"/><circle cx="9" cy="12" r="1.7"/><circle cx="15" cy="12" r="1.7"/><circle cx="9" cy="18" r="1.7"/><circle cx="15" cy="18" r="1.7"/></svg></button>
     <h2>Kombibreite-Rechner</h2>
@@ -677,6 +720,7 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     <p class="hint">Fuzzy Calculator Pro ist ein kostenloser Tambour Rechner und Schwarte Rechner für Papiermaschine und Rollenschneider.</p>
     <p class="hint">Er berechnet die benötigte Tambourschwarte aus Stangen, Rollendurchmesser und Hülse, plant Klebestellen (Splice) und Ausschuss im Tambour und findet die optimale Einstellung für die letzte Stange.</p>
     <p class="hint">Auf Englisch heißt er Tambour Calculator bzw. Reel Calculator – für Reel, Build-up und Splice.</p>
+    <p class="hint">Für die Papierindustrie: Tambour an der Papiermaschine, Abwicklung (Unwinder) und Aufwicklung (Winder) am Rollenschneider. Früher unter fuzzypro.app, jetzt auf reelcalc.app.</p>
     <p class="hint">Open Source (MIT-Lizenz): <a href="https://github.com/MarioSelig96/tambour-calculator" target="_blank" rel="noopener">Quellcode auf GitHub</a></p>
     <p class="hint" id="legalLinks"><a href="https://reelcalc.app/impressum/" target="_blank" rel="noopener">Impressum</a> · <a href="https://reelcalc.app/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></p>
   </section>
@@ -938,12 +982,52 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
   </div>
 </div>
 
+<div class="dlg" id="stDlg">
+  <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="stTitle">
+    <div class="par-head">
+      <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><circle cx="18" cy="13" r="9"/><circle cx="18" cy="13" r="3"/><circle cx="10" cy="29" r="4"/><circle cx="26" cy="29" r="4"/><path d="M18 4v3M27 13h-3"/></svg></div>
+      <div><div class="h2" role="heading" aria-level="2" id="stTitle">Stangen-Timer</div><p>Stange virtuell mitwickeln</p></div>
+    </div>
+    <div class="grid2">
+      <div><label for="stV">Geschwindigkeit (m/min)</label><input id="stV" type="number" inputmode="decimal" step="any" min="0" placeholder="2500"></div>
+      <div><label for="stD">Soll-Ø <span class="unit u"></span></label><input id="stD" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="stTu">Hochrampe (s)</label><input id="stTu" type="number" inputmode="decimal" step="any" min="0" placeholder="115"></div>
+      <div><label for="stTd">Abrampe (s)</label><input id="stTd" type="number" inputmode="decimal" step="any" min="0" placeholder="115"></div>
+      <div><label for="stL">Laufmeter (m)</label><input id="stL" type="number" inputmode="decimal" step="any" min="0" placeholder="automatisch"></div>
+      <div><label for="stDone">Schon gewickelt (m)</label><input id="stDone" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
+    </div>
+    <p class="hint" id="stSrc"></p>
+    <div class="stviz">
+      <svg id="stSvg" viewBox="0 0 300 190" aria-hidden="true"></svg>
+      <div class="stbig"><b id="stPct">–</b><span id="stPhase"></span></div>
+    </div>
+    <div class="bar stbar"><div class="fill" id="stFill"></div></div>
+    <table id="stRes" style="margin-top:8px"></table>
+    <svg id="stProf" class="stprof" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="stbtns">
+      <button class="btn primary" id="stGo" type="button">Start</button>
+      <button class="btn" id="stPause" type="button">Pause</button>
+      <button class="btn" id="stStop" type="button">Stopp</button>
+    </div>
+    <p class="hint">Start drücken, wenn die Stange anfährt. Der Timer rechnet mit linearen Rampen: Hochrampe = Zeit von 0 auf die Geschwindigkeit, Abrampe = von der Geschwindigkeit auf 0. Ist die Stange zu kurz für die volle Geschwindigkeit, wird früher abgebremst. Laufmeter leer = aus der Referenzstange im Laufmeter-Rechner (Hülse aus den Parametern). Schon gewickelt = wenn du den Timer erst später startest (Meter vom Leitstand). Die kleine Anzeige auf der Startseite lässt sich verschieben und öffnet den Timer beim Antippen.</p>
+    <div class="dlg-actions">
+      <button class="btn primary" id="stClose" type="button">Schließen</button>
+    </div>
+  </div>
+</div>
+<button type="button" id="stPill" class="stpill" hidden aria-label="Stangen-Timer"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="4"/><circle id="stPillArc" cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" transform="rotate(-90 18 18)" stroke-dasharray="0 100" pathLength="100"/></svg><span><b id="stPillPct">0 %</b><small id="stPillTxt"></small></span></button>
+
 <div class="dlg" id="kbDlg">
   <div class="dlg-card" role="dialog" aria-modal="true" aria-labelledby="kbTitle">
     <div class="par-head">
       <div class="abicon"><svg viewBox="0 0 36 36" fill="none" stroke="#eaf4ff" stroke-width="2"><rect x="3" y="11" width="11" height="14" rx="1.5"/><rect x="15" y="11" width="8" height="14" rx="1.5"/><rect x="24" y="11" width="9" height="14" rx="1.5"/><path d="M3 6h30M3 4v4M33 4v4"/><path d="M3 30h3M30 30h3" stroke-dasharray="1 1.5"/></svg></div>
       <div><div class="h2" role="heading" aria-level="2" id="kbTitle">Kombibreite-Rechner</div><p>Die Kombis mit dem geringsten Ausschuss</p></div>
     </div>
+    <div class="seg" id="kbTab" role="tablist">
+      <button type="button" data-tab="1" role="tab">Eine Kombi</button>
+      <button type="button" data-tab="2" role="tab">Formatstellungen (t)</button>
+    </div>
+    <div id="kbPane1">
     <div class="grid2">
       <div><label for="kbMin">Schmalste Kombi (cm)</label><input id="kbMin" type="number" inputmode="decimal" step="any" min="0"></div>
       <div><label for="kbMax">Maximale Kombibreite (cm)</label><input id="kbMax" type="number" inputmode="decimal" step="any" min="0"></div>
@@ -958,6 +1042,22 @@ if (location.hash.startsWith('#import=')) history.replaceState(null, '', locatio
     </div>
     <div id="kbOut"></div>
     <p class="hint">Zu breit: Am Rollenschneider bleibt kein Randbeschnitt mehr. Zu schmal: Der Randbändel wird zu breit und verstopft den Trichter zum Pulper. Max. Rollen pro Kombi = so viele Rollen kann der Rollenschneider mit seinen Messern höchstens schneiden. Ausschuss = maximale Kombibreite − Kombi. Anzahl = so viele Rollen dieser Breite sollen auf jeden Fall in die Kombi (z. B. Ausschussrollen nachfahren beim Sorten- oder Flächengewichtswechsel). Mehr sind erlaubt, wenn dadurch weniger Ausschuss bleibt. Leer = beliebig.</p>
+    </div>
+    <div id="kfPane" hidden>
+    <p class="hint" style="margin:12px 0 0">Auftrag in Tonnen auf mehrere Formatstellungen aufteilen (wie in der Prüfung): Die 3 Lösungen mit dem wenigsten Randabfall – mit komplettem Rechenweg.</p>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="kfW">Arbeitsbreite unbeschnitten (cm)</label><input id="kfW" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label for="kfR">Randbändel mind. je Seite (cm)</label><input id="kfR" type="number" inputmode="decimal" step="any" min="0" placeholder="2"></div>
+      <div><label for="kfRmax">Max. Rollen pro Kombi</label><input id="kfRmax" type="number" inputmode="numeric" step="1" min="1" placeholder="beliebig"></div>
+      <div><label for="kfNopt">Angezeigte Lösungen</label><input id="kfNopt" type="number" inputmode="numeric" step="1" min="1" max="10" placeholder="3"></div>
+    </div>
+    <div class="abh">Rollenbreiten &amp; Bedarf</div>
+    <div id="kfRows"></div>
+    <button class="btn" id="kfDemo" type="button" style="width:100%;margin-top:10px">Beispiel laden (605 cm: 126 / 95 / 84 / 31 cm)</button>
+    <div id="kfOut"></div>
+    <details class="kfhow" id="kfHow"></details>
+    <p class="hint">Bedarf leer = „Rest nach Anfall“: Diese Breite füllt nur auf, die Menge ergibt sich. Lehrbuch-Regel: In jeder Formatstellung hat die Breite, die damit fertig wird, die meisten Rollen, und der Randbeschnitt ist so klein wie möglich. Rechnerisch geht es manchmal noch etwas besser – das wird darunter extra gezeigt.</p>
+    </div>
     <div class="dlg-actions">
       <button class="btn primary" id="kbClose" type="button">Schließen</button>
     </div>
@@ -1435,6 +1535,14 @@ a2hsRender();
 $('setClose').addEventListener('click', () => $('setDlg').classList.remove('on'));
 // ---------- Neuigkeiten (neueste zuerst; v = Version der App, bei neuer Version oben einen Eintrag ergänzen) ----------
 const NEWS = [
+  { v: '3.49', d: '2026-12-08', de: [
+      '<b>Stangen-Timer</b> (neuer Bereich): Geschwindigkeit, Hoch-/Abrampe und Soll-Ø eingeben, beim Anfahren Start drücken – die Stange wickelt virtuell mit. Zeigt Prozent, aktuellen Ø, gewickelte Meter, Restzeit und Uhrzeit, wann sie fertig ist. Laufmeter kommen automatisch aus dem Laufmeter-Rechner. Eine kleine verschiebbare Anzeige auf der Startseite zeigt den Stand, auch nach dem Schließen der App.'],
+    en: [
+      '<b>Set timer</b> (new section): enter speed, ramp-up/down and target Ø, press Start when the set starts up – the set winds virtually alongside. Shows percent, current Ø, wound metres, time left and the clock time it will be done. Running metres come automatically from the running metres calculator. A small draggable display on the main page shows the progress, even after closing the app.'] },
+  { v: '3.48', d: '2026-12-08', de: [
+      '<b>Kombibreite-Rechner</b>: neuer Tab <b>Formatstellungen (t)</b> – Auftrag in Tonnen (z. B. 100 t à 126 cm, 120 t à 95 cm …) mit Mindest-Randbändel je Seite auf mehrere Formatstellungen aufteilen. Zeigt die 3 Lösungen mit dem wenigsten Randabfall, die Tonnen und kg je Rollenbreite und den kompletten Rechenweg wie in der Prüfung.'],
+    en: [
+      '<b>Combination width calculator</b>: new tab <b>Patterns (t)</b> – split an order in tonnes (e.g. 100 t of 126 cm, 120 t of 95 cm …) with a minimum edge trim per side over several cutting patterns. Shows the 3 solutions with the least edge waste, the tonnes and kg per roll width and the complete calculation as in the exam.'] },
   { v: '3.47', d: '2026-12-07', de: [
       '<b>7 neue Designs</b> unter Einstellungen → Design: <b>Neon HUD</b>, <b>Glass</b>, <b>Steuerpult</b>, <b>Papier</b>, <b>Black &amp; Gold</b>, <b>Brutal</b> und <b>Graphite</b>.'],
     en: [
@@ -2659,8 +2767,9 @@ function kbCalc() {
 function kbOpen() {
   const d = kbState();
   $('kbMin').value = d.min ?? ''; $('kbMax').value = d.max ?? ''; $('kbRmax').value = d.rmax ?? ''; $('kbNopt').value = d.nopt ?? '';
-  kbRenderRows(); kbDlg.classList.add('on'); kbCalc();
-  if (!$('kbMax').value) $('kbMin').focus(); else if (!$('kbRmax').value) $('kbRmax').focus();
+  kbRenderRows(); kfFill(); kbDlg.classList.add('on'); kbTab(state.kbTab === '2' ? '2' : '1');
+  if (state.kbTab === '2') { if (!$('kfW').value) $('kfW').focus(); }
+  else if (!$('kbMax').value) $('kbMin').focus(); else if (!$('kbRmax').value) $('kbRmax').focus();
 }
 const kbHide = () => { kbDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); };
 [['kbMin', 'min'], ['kbMax', 'max'], ['kbRmax', 'rmax'], ['kbNopt', 'nopt']].forEach(([id, k]) => $(id).addEventListener('input', e => { kbState()[k] = e.target.value; kbSave(); kbSoon(); }));
@@ -2668,6 +2777,365 @@ $('kbEach').addEventListener('click', e => { const b = e.target.closest('[data-e
 $('kbBtn').addEventListener('click', kbOpen);
 $('kbClose').addEventListener('click', kbHide);
 kbDlg.addEventListener('click', e => { if (e.target === kbDlg) kbHide(); });
+
+// ---------- Formatstellungen (Tab 2): Auftrag in Tonnen auf Formatstellungen aufteilen, wenigster Randabfall ----------
+const KF_NODES = 2e5, KF_MAXROWS = 8;
+function kbTab(t) {
+  state.kbTab = t; kbSave();
+  $('kbTab').querySelectorAll('button').forEach(b => { const on = b.dataset.tab === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('kbPane1').hidden = t === '2'; $('kfPane').hidden = t !== '2';
+  if (t === '2') kfCalc(); else kbCalc();
+}
+function kfState() {
+  const d = state.kf = state.kf || {};
+  if (!Array.isArray(d.rows) || !d.rows.length) d.rows = [{ b: '', t: '' }, { b: '', t: '' }, { b: '', t: '' }];
+  return d;
+}
+function kfRenderRows(focusLast) {
+  const d = kfState(), box = $('kfRows');
+  box.innerHTML = '';
+  d.rows.forEach((r, i) => {
+    const el = document.createElement('div');
+    el.className = 'row';
+    el.innerHTML = `<div class="nr">${i + 1}</div>
+      <div><label>${L('Rollenbreite', 'Roll width')} <span class="unit">(cm)</span></label><input data-k="b" type="number" inputmode="decimal" step="any" min="0"></div>
+      <div><label>${L('Bedarf', 'Required')} <span class="unit">(t)</span></label><input data-k="t" type="number" inputmode="decimal" step="any" min="0" placeholder="${L('nach Anfall', 'as it comes')}"></div>
+      ${d.rows.length > 1 ? `<button class="del" type="button" aria-label="${L('Zeile entfernen', 'Remove row')}">×</button>` : '<span></span>'}`;
+    el.querySelectorAll('input').forEach(inp => {
+      inp.value = r[inp.dataset.k] ?? '';
+      inp.addEventListener('input', e => { r[e.target.dataset.k] = e.target.value; kbSave(); kfSoon(); });
+    });
+    const del = el.querySelector('.del');
+    if (del) del.addEventListener('click', () => { d.rows.splice(i, 1); kbSave(); kfRenderRows(); kfCalc(); });
+    box.appendChild(el);
+  });
+  if (d.rows.length < KF_MAXROWS) {
+    const add = document.createElement('button');
+    add.type = 'button'; add.className = 'add'; add.textContent = '+ ' + L('Zeile hinzufügen', 'Add row');
+    add.addEventListener('click', () => { d.rows.push({ b: '', t: '' }); kbSave(); kfRenderRows(true); kfCalc(); });
+    box.appendChild(add);
+  }
+  if (focusLast) { const inps = box.querySelectorAll('.row:last-of-type input'); if (inps[0]) inps[0].focus(); }
+}
+let kfT = 0;
+function kfSoon() { clearTimeout(kfT); kfT = setTimeout(kfCalc, 200); }
+// Suche: Folge von Formatstellungen; jede macht genau eine bestellte Breite (Hauptbreite) fertig.
+// strict = Lehrbuch-Regel (Hauptbreite hat die meisten Rollen, Randbeschnitt so klein wie möglich)
+function kfSolve(T, WW, CAP, RMAX, strict, NOPT) {
+  const N = T.length;
+  const patterns = (allowed, m) => {
+    const out = [], n = new Array(N).fill(0), minW = Math.min(...allowed.map(i => T[i].w));
+    const rec = (k, used, cnt) => {
+      if (k === allowed.length) {
+        if (!n[m]) return;
+        if (CAP - used >= minW && cnt < RMAX) return;                 // es passt noch eine Rolle dazu
+        if (strict && allowed.some(i => i !== m && n[i] >= n[m])) return;
+        out.push({ n: n.slice(), used }); return;
+      }
+      const i = allowed[k], hi = Math.min(Math.floor((CAP - used) / T[i].w), RMAX - cnt);
+      for (let q = hi; q >= 0; q--) { n[i] = q; rec(k + 1, used + q * T[i].w, cnt + q); }
+      n[i] = 0;
+    };
+    rec(0, 0, 0); return out;
+  };
+  const best = []; let nodes = 0, cut = false;
+  const kgR = x => Math.round(x * 1000);                              // auf kg gleich = Gleichstand
+  const rank = (a, b) => kgR(a.trim) - kgR(b.trim) || b.main - a.main || a.steps.length - b.steps.length;
+  const dfs = (rem, steps, trim) => {
+    if (++nodes > KF_NODES) { cut = true; return; }
+    if (best.length >= NOPT && trim > best[NOPT - 1].trim + 6e-4) return;
+    const open = T.map((t, i) => i).filter(i => !T[i].fill && rem[i] > 1e-9);
+    if (!open.length) {
+      const sig = steps.map(s => s.n.join(',')).sort().join('|');
+      if (best.some(b => b.sig === sig)) return;
+      best.push({ steps: steps.slice(), trim, sig, main: steps.reduce((s, x) => s + x.n[x.m], 0) });
+      best.sort(rank); if (best.length > NOPT) best.pop();
+      return;
+    }
+    const allowed = T.map((t, i) => i).filter(i => T[i].fill || rem[i] > 1e-9);
+    for (const m of open) {
+      let cand = [];
+      for (const p of patterns(allowed, m)) {
+        const x = rem[m] / (p.n[m] * T[m].w);                          // t je 1/100 cm
+        const r2 = rem.slice(); let ok = true;
+        for (const i of allowed) {
+          if (T[i].fill || !p.n[i] || i === m) continue;
+          const prod = Math.round(p.n[i] * T[i].w * x * 1000) / 1000;          // wie auf dem Papier: auf kg gerundet abziehen
+          if (prod > r2[i] + 1e-9) { ok = false; break; }             // mehr als bestellt: geht nicht
+          r2[i] = r2[i] - prod < 1e-9 ? 0 : r2[i] - prod;
+        }
+        r2[m] = 0;
+        if (ok) cand.push({ p, x, r2 });
+      }
+      if (strict && cand.length) { const mu = Math.max(...cand.map(q => q.p.used)); cand = cand.filter(q => q.p.used === mu); }
+      for (const q of cand) {
+        steps.push({ m, n: q.p.n, used: q.p.used, x: q.x, rem: rem.slice() });
+        dfs(q.r2, steps, trim + (WW - q.p.used) * q.x);
+        steps.pop(); if (cut) return;
+      }
+    }
+  };
+  dfs(T.map(t => t.t), [], 0);
+  return { best, cut };
+}
+let kfLast = null;
+function kfCalc() {
+  const d = kfState(), out = $('kfOut');
+  kfLast = null;
+  const msg = t => { out.innerHTML = `<p class="hint">${t}</p>`; };
+  const c = x => Math.round(x * 100);
+  const W = num(d.w), R = String(d.r ?? '').trim() === '' ? 2 : num(d.r);
+  if (!(W > 0)) return msg(L('Arbeitsbreite (unbeschnitten) eingeben.', 'Enter the working width (untrimmed).'));
+  if (!(R >= 0)) return msg(L('Randbändel je Seite eingeben.', 'Enter the edge trim per side.'));
+  const WW = c(W), CAP = WW - 2 * c(R);
+  const RMAX = Math.floor(num(d.rmax)) >= 1 ? Math.floor(num(d.rmax)) : 999;
+  const NOPT = Math.max(1, Math.min(10, Math.floor(num(d.nopt)) || 3));
+  const T = [];
+  for (const r of d.rows) {
+    const b = num(r.b); if (!(b > 0)) continue;
+    const tt = num(r.t), fill = !(tt > 0), ex = T.find(t => t.w === c(b));
+    if (ex) { if (!fill) { ex.t += tt; ex.fill = false; } continue; }
+    T.push({ b, w: c(b), t: fill ? 0 : tt, fill });
+  }
+  if (!T.some(t => !t.fill)) return msg(L('Mindestens eine Rollenbreite mit Bedarf in Tonnen eingeben.', 'Enter at least one roll width with a requirement in tonnes.'));
+  if (CAP <= 0) return msg(L('Die Randbändel sind breiter als die Arbeitsbreite.', 'The edge trims are wider than the working width.'));
+  const tooWide = T.filter(t => !t.fill && t.w > CAP);
+  if (tooWide.length) return msg(L(`${tooWide.map(t => kbCm(t.w)).join(', ')} passt nicht in ${kbCm(CAP)} nutzbare Breite.`, `${tooWide.map(t => kbCm(t.w)).join(', ')} does not fit into ${kbCm(CAP)} usable width.`));
+  T.sort((a, b) => b.w - a.w);
+  let { best, cut } = kfSolve(T, WW, CAP, RMAX, true, NOPT);
+  const free = kfSolve(T, WW, CAP, RMAX, false, 1);
+  cut = cut || free.cut;
+  let freeOnly = false;
+  if (!best.length) { best = free.best; freeOnly = true; }
+  if (!best.length) return msg(L('Keine Aufteilung gefunden – Breiten, Randbändel oder max. Rollen prüfen.', 'No split found – check widths, edge trim or max. rolls.'));
+  const cm = kbCm, wN = w => cm(w).replace(' cm', ''), t3 = x => fmt(x, 3) + ' t', kg = x => fmt(x * 1000, 0) + ' kg';
+  const both = x => `<b>${t3(x)}</b> <span class="sm">(${kg(x)})</span>`;
+  const combo = s => T.map((t, i) => s.n[i] ? `${s.n[i]} × ${wN(t.w)}` : '').filter(Boolean).join(' + ');
+  const card = (o, j, cls) => {
+    const tot = new Array(T.length).fill(0);
+    const steps = o.steps.map((s, k) => {
+      const mt = T[s.m], xcm = s.x * 100, trimC = WW - s.used;
+      const bar = T.flatMap((t, i) => Array(s.n[i]).fill(t)).map(t => `<span style="width:${t.w / WW * 100}%">${wN(t.w)}</span>`).join('');
+      const rows = T.map((t, i) => {
+        if (!s.n[i]) return '';
+        const p = s.n[i] * t.w * s.x; tot[i] += p;
+        return `<tr><td>${s.n[i]} × ${cm(t.w)}${i === s.m ? ` <span class="sm">${L('Hauptbreite – fertig', 'main width – done')}</span>` : t.fill ? ` <span class="sm">${L('Rest nach Anfall', 'rest as it comes')}</span>` : ''}<br><span class="sm">${s.n[i]} × ${wN(t.w)} × ${fmt(xcm, 6)}</span></td><td>${both(p)}</td></tr>`;
+      }).join('');
+      const tr = trimC * s.x;
+      const left = T.map((t, i) => !t.fill && i !== s.m && s.n[i] && s.rem[i] > 1e-9 ? `${cm(t.w)}: ${fmt(s.rem[i], 3)} − ${fmt(s.n[i] * t.w * s.x, 3)} = <b>${t3(Math.max(0, s.rem[i] - Math.round(s.n[i] * t.w * s.x * 1000) / 1000))}</b>` : '').filter(Boolean);
+      return `<div class="kfstep"><h4>${k + 1}. ${L('Formatstellung', 'Pattern')}: ${combo(s)}</h4>
+        <div class="kbbar" aria-hidden="true">${bar}</div>
+        <p class="kfcalc">${L('Belegt', 'Used')}: ${combo(s)} = <b>${cm(s.used)}</b> · ${L('Randbeschnitt', 'Edge trim')}: ${wN(WW)} − ${wN(s.used)} = <b>${cm(trimC)}</b> (${cm(trimC / 2)} ${L('je Seite', 'per side')})<br>
+        ${L('Gewicht je cm', 'Weight per cm')}: ${fmt(s.rem[s.m], 3)} t ÷ (${s.n[s.m]} × ${wN(mt.w)} cm) = ${fmt(s.rem[s.m], 3)} ÷ ${wN(s.n[s.m] * mt.w)} = <b>${fmt(xcm, 6)} t/cm</b></p>
+        <table>${rows}<tr><td>${L('Rand', 'Edge trim')} ${cm(trimC)}<br><span class="sm">${wN(trimC)} × ${fmt(xcm, 6)}</span></td><td>${both(tr)}</td></tr></table>
+        ${left.length ? `<p class="kfcalc">${L('Noch offen', 'Still open')}: ${left.join(' · ')}</p>` : ''}</div>`;
+    }).join('');
+    const sum = T.map((t, i) => tot[i] ? `<tr><td>${cm(t.w)}${t.fill ? ` <span class="sm">${L('Rest nach Anfall', 'rest as it comes')}</span>` : ''}</td><td>${both(tot[i])}</td></tr>` : '').join('');
+    const all = tot.reduce((s, x) => s + x, 0) + o.trim;
+    return `<div class="dmopt${cls}"><div class="dmh"><b>${j}</b><span class="dmw warn">${L('Randabfall', 'Edge waste')} ${t3(o.trim)} · ${kg(o.trim)}</span></div>
+      ${steps}
+      <table class="kfsum"><tr><td colspan="2"><b>${L('Gesamt', 'Total')}</b></td></tr>${sum}<tr><td>${L('Randabfall gesamt', 'Total edge waste')}<br><span class="sm">${o.steps.map(s => fmt((WW - s.used) * s.x, 3)).join(' + ')}</span></td><td>${both(o.trim)}</td></tr>
+      <tr><td>${L('Papier gesamt', 'Paper total')}</td><td>${t3(all)} <span class="sm">(${fmt(o.trim / all * 100, 2)} % ${L('Rand', 'trim')})</span></td></tr></table></div>`;
+  };
+  let html = freeOnly ? `<p class="hint warn">${L('Nach der Lehrbuch-Regel geht es nicht – hier die rechnerisch beste Aufteilung.', 'Not possible with the textbook rule – here is the best split by calculation.')}</p>` : '';
+  html += best.map((o, j) => card(o, `${j + 1}. ${L('Lösung', 'Solution')}`, j === 0 ? ' best' : '')).join('');
+  const f = free.best[0];
+  if (!freeOnly && f && f.trim < best[0].trim - 5e-4)
+    html += `<details class="kfalt"><summary>${L(`Rechnerisch noch besser (ohne Lehrbuch-Regel): ${t3(f.trim)} Randabfall`, `Even better by calculation (without textbook rule): ${t3(f.trim)} edge waste`)}</summary>${card(f, L('Ohne Lehrbuch-Regel', 'Without textbook rule'), '')}</details>`;
+  html += `<p class="hint">${L('Gerechnet wird mit auf 3 Nachkommastellen (kg) gerundeten Tonnen. Abweichungen von 0,001 t zum Lösungsbuch sind Rundung.', 'Calculated with tonnes rounded to 3 decimals (kg). Differences of 0.001 t to the answer key are rounding.')}</p>`;
+  if (cut) html += `<p class="hint">${L('Sehr viele Möglichkeiten – Suche wurde begrenzt.', 'Very many possibilities – search was limited.')}</p>`;
+  out.innerHTML = html;
+  kfLast = { T, best };
+}
+[['kfW', 'w'], ['kfR', 'r'], ['kfRmax', 'rmax'], ['kfNopt', 'nopt']].forEach(([id, k]) => $(id).addEventListener('input', e => { kfState()[k] = e.target.value; kbSave(); kfSoon(); }));
+$('kbTab').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) kbTab(b.dataset.tab); });
+$('kfDemo').addEventListener('click', () => {
+  Object.assign(kfState(), { w: '605', r: '2', rmax: '', nopt: '', rows: [{ b: '126', t: '100' }, { b: '95', t: '120' }, { b: '84', t: '80' }, { b: '31', t: '' }] });
+  kbSave(); kfFill(); kfCalc();
+});
+function kfHowRender() {
+  const li = [
+    ['<b>Mindest-Randbeschnitt</b> = 2 × Randbändel (z. B. 2 × 2 cm = 4 cm). Nutzbar ist also Arbeitsbreite − 4 cm.', '<b>Minimum edge trim</b> = 2 × edge strip (e.g. 2 × 2 cm = 4 cm). So the usable width is working width − 4 cm.'],
+    ['Jede bestellte Breite bekommt <b>eine eigene Formatstellung</b>, in der sie die meisten Rollen hat (Hauptbreite).', 'Each ordered width gets <b>its own pattern</b> in which it has the most rolls (main width).'],
+    ['Den restlichen Platz mit anderen noch offenen Breiten auffüllen, sodass der <b>Randbeschnitt so klein wie möglich</b> wird (aber nicht unter dem Mindest-Randbeschnitt).', 'Fill the remaining space with other widths that are still open so that the <b>edge trim is as small as possible</b> (but not below the minimum).'],
+    ['<b>Gewicht je cm</b> = Tonnen der Hauptbreite ÷ (Anzahl × Breite der Hauptbreite).', '<b>Weight per cm</b> = tonnes of the main width ÷ (count × width of the main width).'],
+    ['Jede andere Breite in der Formatstellung bekommt <b>Anzahl × Breite × Gewicht je cm</b>, der Rand bekommt <b>Randbeschnitt × Gewicht je cm</b>.', 'Every other width in the pattern gets <b>count × width × weight per cm</b>, the edge trim gets <b>edge trim × weight per cm</b>.'],
+    ['Diese mitgelaufenen Tonnen von der Bestellung der anderen Breiten <b>abziehen</b>.', '<b>Subtract</b> these tonnes from the order of those other widths.'],
+    ['Die Breite, bei der am Ende noch am meisten fehlt, kommt <b>zuletzt</b> – aufgefüllt mit der Breite „Rest nach Anfall“.', 'The width with the most still missing comes <b>last</b> – filled up with the “rest as it comes” width.'],
+    ['<b>Randabfall gesamt</b> = Summe der Randtonnen aller Formatstellungen (× 1000 = kg).', '<b>Total edge waste</b> = sum of the edge trim tonnes of all patterns (× 1000 = kg).'],
+  ];
+  $('kfHow').innerHTML = `<summary>${L('So rechnest du es am schnellsten (Lehrbuch-Weg)', 'The fastest way to calculate it (textbook method)')}</summary><ol>${li.map(x => `<li>${L(x[0], x[1])}</li>`).join('')}</ol>
+    <p class="hint">${L('Tipp: Die Breite mit dem größten Bedarf, die auch gut als Lückenfüller passt, ans Ende nehmen – sie sammelt in den anderen Formatstellungen Tonnen ein und wird zum Schluss nur noch aufgefüllt.', 'Tip: put the width with the largest requirement that also works well as a gap filler last – it collects tonnes in the other patterns and only needs topping up at the end.')}</p>`;
+}
+function kfFill() { const d = kfState(); $('kfW').value = d.w ?? ''; $('kfR').value = d.r ?? ''; $('kfRmax').value = d.rmax ?? ''; $('kfNopt').value = d.nopt ?? ''; kfRenderRows(); kfHowRender(); }
+
+// ---------- Stangen-Timer: Stange virtuell mitwickeln (lineare Hoch-/Abrampe, Start-Zeitpunkt in state.stRun) ----------
+const stDlg = $('stDlg'), stIds = [['stV', 'v'], ['stD', 'd'], ['stTu', 'tu'], ['stTd', 'td'], ['stL', 'l'], ['stDone', 'done']];
+const stIn = () => state.st = state.st || {};
+const stNum = (k, def) => { const x = num(stIn()[k]); return String(stIn()[k] ?? '').trim() === '' ? def : x; };
+// Laufmeter für den Soll-Ø: Eingabe oder Referenzstange aus dem Laufmeter-Rechner
+function stLen(D) {
+  const own = num(stIn().l), H = num(state.huelse) || 0;
+  if (own > 0) return { L: own, src: 'own' };
+  const r = state.lm || {}, rN = Math.floor(num(r.lmRefN) || 1), rD = num(r.lmRefD), rM = num(r.lmRefM);
+  if (H > 0 && rD > H && rM > 0 && D > H) return { L: rM / (rN * (rD * rD - H * H)) * (D * D - H * H), src: 'ref', rN, rD, rM };
+  return null;
+}
+// Geschwindigkeitsprofil: v in m/s, Rampenzeiten = 0 → Geschwindigkeit bzw. Geschwindigkeit → 0
+function stProfile(c) {
+  const v = c.v / 60, L = c.L, tu = c.tu, td = c.td;
+  const Lr = v * (tu + td) / 2;
+  let vp = v, t1, t2, T;
+  if (L >= Lr) { t1 = tu; t2 = tu + (L - Lr) / v; T = t2 + td; }
+  else { vp = Math.sqrt(2 * L * v / (tu + td)); t1 = tu * vp / v; t2 = t1; T = t1 + td * vp / v; }
+  const au = t1 > 0 ? vp / t1 : Infinity, ad = T - t2 > 0 ? vp / (T - t2) : Infinity;
+  const m1 = vp * t1 / 2, m2 = m1 + vp * (t2 - t1);
+  const m = t => t <= 0 ? 0 : t < t1 ? au * t * t / 2 : t < t2 ? m1 + vp * (t - t1) : t < T ? m2 + vp * (t - t2) - ad * (t - t2) ** 2 / 2 : L;
+  const sp = t => t <= 0 || t >= T ? 0 : t < t1 ? au * t : t < t2 ? vp : vp - ad * (t - t2);
+  const tOf = x => { let lo = 0, hi = T; for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (m(mid) < x) lo = mid; else hi = mid; } return hi; };
+  return { vp, t1, t2, T, m, sp, tOf, Lr };
+}
+function stCfg() {
+  const v = stNum('v', NaN), D = stNum('d', NaN), tu = stNum('tu', 115), td = stNum('td', 115), H = num(state.huelse) || 0;
+  if (!(v > 0)) return { err: L('Geschwindigkeit eingeben.', 'Enter the speed.') };
+  if (!(D > 0)) return { err: L('Soll-Ø eingeben.', 'Enter the target Ø.') };
+  if (H && D <= H) return { err: L('Soll-Ø muss größer als die Hülse sein.', 'Target Ø must be larger than the core.') };
+  if (!(tu >= 0) || !(td >= 0)) return { err: L('Rampenzeiten prüfen.', 'Check the ramp times.') };
+  const len = stLen(D);
+  if (!len) return { err: L('Laufmeter eingeben – oder im Laufmeter-Rechner eine Referenzstange (Stangen, Ø, Laufmeter) und in den Parametern die Hülse eintragen, dann rechnet der Timer die Laufmeter selbst.', 'Enter the running metres – or enter a reference set (sets, Ø, metres) in the running metres calculator and the core in the parameters, then the timer calculates the metres itself.') };
+  const m0 = Math.max(0, Math.min(len.L, stNum('done', 0) || 0));
+  return { v, D, tu, td, H, L: len.L, m0, len };
+}
+const stClock = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), mi = Math.floor(s % 3600 / 60), se = s % 60; return (h ? h + ':' + String(mi).padStart(2, '0') : mi) + ':' + String(se).padStart(2, '0'); };
+const stTime = ms => new Date(ms).toLocaleTimeString(EN() ? 'en-GB' : 'de-DE', { hour: '2-digit', minute: '2-digit' });
+// Zustand jetzt: Zeit seit Start (inkl. „schon gewickelt“), Meter, Ø, Geschwindigkeit
+function stNow(run, now = Date.now()) {
+  const c = run.cfg, P = stProfile(c), tOff = c.m0 ? P.tOf(c.m0) : 0;
+  const el = ((run.pausedAt || now) - run.t0 - (run.paused || 0)) / 1000;
+  const t = Math.min(P.T, tOff + Math.max(0, el)), m = P.m(t), done = t >= P.T - 1e-6;
+  const d = Math.sqrt(c.H * c.H + (c.D * c.D - c.H * c.H) * Math.min(1, m / c.L));
+  return { P, t, m, d, v: run.pausedAt ? 0 : P.sp(t) * 60, done, rest: P.T - t, pct: m / c.L * 100, tOff };
+}
+function stDraw(c, x) {
+  const svg = $('stSvg'), r = 22, Rmax = 70, cyD = 165, k = c.D > 0 ? Rmax / c.D : 0;
+  const R = Math.max(c.H * k, x ? x.d * k : c.H * k), Rc = Math.max(4, c.H * k);
+  const cy = rr => cyD - Math.sqrt((rr + r) ** 2 - 30 * 30);
+  const ang = x ? (x.m * 7.3) % 360 : 0, y = cy(Math.max(R, 9)), ys = cy(Rmax);
+  const spokes = [0, 120, 240].map(a => { const q = (a + ang) * Math.PI / 180; return `<line x1="${150 + Rc * Math.cos(q)}" y1="${y + Rc * Math.sin(q)}" x2="${150 + R * Math.cos(q)}" y2="${y + R * Math.sin(q)}"/>`; }).join('');
+  const drum = (dx, a) => `<g transform="rotate(${a} ${dx} ${cyD})"><circle cx="${dx}" cy="${cyD}" r="${r}" fill="var(--card)" stroke="var(--dim)" stroke-width="2"/><line x1="${dx - r + 4}" y1="${cyD}" x2="${dx + r - 4}" y2="${cyD}" stroke="var(--dim)" stroke-width="2"/></g>`;
+  const da = x ? -(x.m * 25) % 360 : 0;
+  svg.innerHTML = `<path d="M0 132 Q 70 136 ${120 - r * 0.7} ${cyD - r * 0.72}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>
+    <circle cx="150" cy="${ys}" r="${Rmax}" fill="none" stroke="var(--dim)" stroke-dasharray="4 4"/>
+    <circle cx="150" cy="${y}" r="${R}" fill="color-mix(in srgb, var(--accent) 22%, var(--input))" stroke="var(--accent)" stroke-width="2"/>
+    <g stroke="color-mix(in srgb, var(--accent) 55%, transparent)" stroke-width="1.5">${spokes}</g>
+    <circle cx="150" cy="${y}" r="${Rc}" fill="var(--card)" stroke="var(--muted)" stroke-width="1.5"/>
+    ${drum(120, da)}${drum(180, da)}
+    <text x="292" y="${ys - Rmax + 4}" text-anchor="end" font-size="10" fill="var(--dim)">${L('Soll', 'target')} Ø ${fmt(c.D)}</text>`;
+}
+function stDrawProf(c, x) {
+  const P = stProfile(c), W = 300, H = 70, sx = t => t / P.T * W, sy = v => H - 4 - v / (c.v / 60) * (H - 14);
+  const pts = [[0, 0], [P.t1, P.vp], [P.t2, P.vp], [P.T, 0]].map(([t, v]) => `${sx(t)},${sy(v)}`).join(' ');
+  let fill = '';
+  if (x) { const tt = x.t, seg = [[0, 0]]; for (const [t, v] of [[P.t1, P.vp], [P.t2, P.vp], [P.T, 0]]) { if (t < tt) seg.push([t, v]); } seg.push([tt, P.sp(tt)]); fill = `<polygon points="${seg.map(([t, v]) => `${sx(t)},${sy(v)}`).join(' ')} ${sx(tt)},${sy(0)}" fill="color-mix(in srgb, var(--accent) 30%, transparent)"/><line x1="${sx(tt)}" y1="0" x2="${sx(tt)}" y2="${H}" stroke="var(--accent)" stroke-width="1.5"/>`; }
+  $('stProf').innerHTML = `${fill}<polyline points="${pts}" fill="none" stroke="var(--muted)" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+}
+let stStopArm = 0;
+function stRender() {
+  const run = state.stRun, u = state.einheit || '', mf = m => `${fmt(m, 0)} m`;
+  const live = run ? run.cfg : stCfg();
+  if (!run) {
+    $('stSrc').textContent = live.err || (live.len.src === 'ref' ? L(`Laufmeter aus Referenz im Laufmeter-Rechner: ${live.len.rN} × Ø ${fmt(live.len.rD)} ${u} = ${fmt(live.len.rM, 0)} m → ${fmt(live.L, 0)} m für Ø ${fmt(live.D)} ${u}.`, `Running metres from the reference in the metres calculator: ${live.len.rN} × Ø ${fmt(live.len.rD)} ${u} = ${fmt(live.len.rM, 0)} m → ${fmt(live.L, 0)} m for Ø ${fmt(live.D)} ${u}.`) : '');
+    $('stL').placeholder = !live.err && live.len.src === 'ref' ? `${L('auto', 'auto')}: ${fmt(live.L, 0)}` : L('automatisch', 'automatic');
+  } else $('stSrc').textContent = L('Timer läuft mit den Werten vom Start. Änderungen oben gelten ab dem nächsten Start.', 'The timer runs with the values from the start. Changes above apply from the next start.');
+  const c = live, ok = run || !c.err;
+  const x = run ? stNow(run) : null;
+  if (ok) { stDraw(c, x || { m: c.m0, d: Math.sqrt(c.H * c.H + (c.D * c.D - c.H * c.H) * c.m0 / c.L) }); stDrawProf(c, x); } else { $('stSvg').innerHTML = ''; $('stProf').innerHTML = ''; }
+  const P = ok ? (x ? x.P : stProfile(c)) : null;
+  $('stPct').textContent = x ? `${fmt(x.pct, x.pct < 99.95 ? 1 : 0)} %` : '–';
+  $('stPhase').textContent = !x ? (ok ? L('bereit', 'ready') : '') : x.done ? L('fertig – Stange auswerfen', 'done – eject the set') : run.pausedAt ? L('Pause', 'paused') : x.t < P.t1 ? L('Hochrampe', 'ramping up') : x.t < P.t2 ? L('volle Geschwindigkeit', 'full speed') : L('Abrampe', 'ramping down');
+  const fl = $('stFill'); fl.style.width = (x ? Math.min(100, x.pct) : 0) + '%'; fl.classList.toggle('done', !!(x && x.done));
+  let rows = [];
+  if (ok) {
+    if (x) rows.push([L('Gewickelt', 'Wound'), `<b>${mf(x.m)}</b> / ${mf(c.L)}`, L(`noch ${mf(c.L - x.m)}`, `${mf(c.L - x.m)} to go`)],
+      [L('Ø jetzt', 'Ø now'), `<b>${fmt(x.d)} ${u}</b>`, L(`Soll ${fmt(c.D)} ${u}`, `target ${fmt(c.D)} ${u}`)],
+      [L('Geschwindigkeit', 'Speed'), `${fmt(x.v, 0)} m/min`, ''],
+      [L('Restzeit', 'Time left'), `<b>${stClock(x.rest)}</b>`, x.done ? '' : run.pausedAt ? L('pausiert', 'paused') : L(`fertig um ${stTime(Date.now() + x.rest * 1000)}`, `done at ${stTime(Date.now() + x.rest * 1000)}`)]);
+    rows.push([L('Laufzeit gesamt', 'Total run time'), stClock(P.T - (x ? x.tOff : (c.m0 ? P.tOf(c.m0) : 0))), L(`Hochrampe ${stClock(P.t1)} · Abrampe ${stClock(P.T - P.t2)}`, `ramp up ${stClock(P.t1)} · ramp down ${stClock(P.T - P.t2)}`)],
+      [L('Meter in den Rampen', 'Metres in the ramps'), mf(P.vp * P.t1 / 2 + P.vp * (P.T - P.t2) / 2), P.vp < c.v / 60 - 1e-9 ? L(`Stange zu kurz: nur ${fmt(P.vp * 60, 0)} m/min erreicht`, `set too short: only ${fmt(P.vp * 60, 0)} m/min reached`) : L(`volle ${fmt(c.v, 0)} m/min für ${stClock(P.t2 - P.t1)}`, `full ${fmt(c.v, 0)} m/min for ${stClock(P.t2 - P.t1)}`)]);
+  }
+  $('stRes').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}${r[2] ? `<span class="sm">${r[2]}</span>` : ''}</td></tr>`).join('');
+  const go = $('stGo'), pa = $('stPause'), sp = $('stStop');
+  go.textContent = !run ? L('Start', 'Start') : run.pausedAt ? L('Weiter', 'Resume') : x.done ? L('Neue Stange', 'New set') : L('Läuft …', 'Running …');
+  go.disabled = !!(run && !run.pausedAt && !x.done) || (!run && !ok);
+  pa.disabled = !run || !!x.done || !!run.pausedAt; sp.disabled = !run;
+  if (!stStopArm) sp.textContent = L('Stopp', 'Stop');
+}
+function stPillRender() {
+  const run = state.stRun, pill = $('stPill');
+  pill.hidden = !run || stDlg.classList.contains('on');
+  if (pill.hidden) return;
+  const x = stNow(run);
+  $('stPillPct').textContent = `${fmt(Math.min(100, x.pct), 0)} %`;
+  $('stPillTxt').textContent = x.done ? L('fertig', 'done') : run.pausedAt ? L('Pause', 'paused') : L(`noch ${stClock(x.rest)}`, `${stClock(x.rest)} left`);
+  $('stPillArc').setAttribute('stroke-dasharray', `${Math.min(100, x.pct)} 100`);
+  pill.classList.toggle('done', x.done); pill.classList.toggle('paused', !!run.pausedAt);
+}
+function stTick() {
+  const run = state.stRun;
+  if (run && !run.buzzed && stNow(run).done) { run.buzzed = 1; kbSave(); try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {} }
+  if (stDlg.classList.contains('on')) stRender();
+  stPillRender();
+}
+setInterval(stTick, 250);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) stTick(); });
+$('stGo').addEventListener('click', () => {
+  const run = state.stRun;
+  if (run && run.pausedAt) { run.paused = (run.paused || 0) + Date.now() - run.pausedAt; run.pausedAt = 0; }
+  else { const c = stCfg(); if (c.err) return stRender(); state.stRun = { t0: Date.now(), paused: 0, pausedAt: 0, cfg: c }; }
+  kbSave(); stRender();
+});
+$('stPause').addEventListener('click', () => { const run = state.stRun; if (run && !run.pausedAt) { run.pausedAt = Date.now(); kbSave(); stRender(); } });
+$('stStop').addEventListener('click', () => {
+  const b = $('stStop');
+  if (!stStopArm && state.stRun && !stNow(state.stRun).done) { b.textContent = L('Wirklich?', 'Sure?'); stStopArm = setTimeout(() => { stStopArm = 0; stRender(); }, 2500); return; }
+  clearTimeout(stStopArm); stStopArm = 0; delete state.stRun; kbSave(); stRender(); stPillRender();
+});
+function stOpen() {
+  const d = stIn();
+  for (const [id, k] of stIds) $(id).value = d[k] ?? '';
+  if (!$('stD').value && (state.abSoll || state.oSoll || state.sSoll)) { $('stD').value = state.abSoll || state.oSoll || state.sSoll; d.d = $('stD').value; }
+  document.querySelectorAll('.u').forEach(s => s.textContent = state.einheit ? `(${state.einheit})` : '');
+  stDlg.classList.add('on'); stRender(); stPillRender();
+  if (!state.stRun && !$('stV').value) $('stV').focus();
+}
+const stHide = () => { stDlg.classList.remove('on'); if (document.activeElement) document.activeElement.blur(); stPillRender(); };
+for (const [id, k] of stIds) $(id).addEventListener('input', e => { stIn()[k] = e.target.value; kbSave(); stRender(); });
+$('stBtn').addEventListener('click', stOpen);
+$('stClose').addEventListener('click', stHide);
+stDlg.addEventListener('click', e => { if (e.target === stDlg) stHide(); });
+// Mini-Anzeige: verschiebbar, Antippen öffnet den Timer. Position als Anteil der Fenstergröße
+(() => {
+  const pill = $('stPill');
+  const place = () => { const p = state.stPill || { x: 0.03, y: 0.16 }; pill.style.left = Math.max(4, Math.min(innerWidth - pill.offsetWidth - 4, p.x * innerWidth)) + 'px'; pill.style.top = Math.max(4, Math.min(innerHeight - pill.offsetHeight - 4, p.y * innerHeight)) + 'px'; };
+  let drag = null;
+  pill.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, l: pill.offsetLeft, t: pill.offsetTop, moved: false }; pill.setPointerCapture(e.pointerId); });
+  pill.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true; pill.style.left = drag.l + dx + 'px'; pill.style.top = drag.t + dy + 'px';
+  });
+  pill.addEventListener('pointerup', () => {
+    if (!drag) return;
+    if (drag.moved) { state.stPill = { x: pill.offsetLeft / innerWidth, y: pill.offsetTop / innerHeight }; kbSave(); place(); } else stOpen();
+    drag = null;
+  });
+  pill.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stOpen(); } });
+  addEventListener('resize', place);
+  new MutationObserver(() => { if (!pill.hidden) place(); }).observe(pill, { attributes: true, attributeFilter: ['hidden'] });
+  place();
+})();
+stPillRender();
 
 // ---------- History: errechnete Ergebnisse nur lokal speichern ----------
 const HIST_KEY = 'fuzzypro-history', HIST_MAX = 300, HIST_WAIT = 2500;
@@ -2874,6 +3342,7 @@ const I18N = {
 "Fuzzy Calculator Pro ist ein kostenloser Tambour Rechner und Schwarte Rechner für Papiermaschine und Rollenschneider.": "Fuzzy Calculator Pro is a free tambour calculator and reel build-up calculator for paper machines and winders.",
 "Er berechnet die benötigte Tambourschwarte aus Stangen, Rollendurchmesser und Hülse, plant Klebestellen (Splice) und Ausschuss im Tambour und findet die optimale Einstellung für die letzte Stange.": "It calculates the required reel build-up from sets, roll diameter and core, plans splices and waste in the reel and finds the optimal setting for the last set.",
 "Auf Englisch heißt er Tambour Calculator bzw. Reel Calculator – für Reel, Build-up und Splice.": "In German it is called Tambour Rechner or Schwarte Rechner – for Tambour (reel), Schwarte (build-up) and Klebestelle (splice).",
+"Für die Papierindustrie: Tambour an der Papiermaschine, Abwicklung (Unwinder) und Aufwicklung (Winder) am Rollenschneider. Früher unter fuzzypro.app, jetzt auf reelcalc.app.": "For the paper industry: reels on the paper machine, unwinder and winder on the slitter. Formerly fuzzypro.app, now at reelcalc.app.",
 "Fuzzy Calculator Pro – Tambour und Schwarte Rechner": "Fuzzy Calculator Pro – tambour and build-up calculator",
 "Parameter": "Parameters",
 "Zeilen leeren": "Clear rows",
@@ -2924,6 +3393,31 @@ const I18N = {
 "Laufmeter-Rechner öffnen": "Open running metres calculator",
 "Durchmesser-Mix öffnen": "Open diameter mix",
 "Kombibreite-Rechner": "Combination width calculator",
+"Stangen-Timer": "Set timer",
+"Eine Stange virtuell mitwickeln – mit Hoch- und Abrampe: Wie weit die Stange ist, aktueller Ø und wann sie fertig ist. Läuft weiter, auch wenn die App zu ist.": "Wind a set virtually alongside the machine – with ramp-up and ramp-down: how far the set is, current Ø and when it will be done. Keeps running even when the app is closed.",
+"Stangen-Timer öffnen": "Open set timer",
+"Stange virtuell mitwickeln": "Wind a set virtually",
+"Geschwindigkeit (m/min)": "Speed (m/min)",
+"Soll-Ø": "Target Ø",
+"Hochrampe (s)": "Ramp-up (s)",
+"Abrampe (s)": "Ramp-down (s)",
+"Laufmeter (m)": "Running metres (m)",
+"Schon gewickelt (m)": "Already wound (m)",
+"automatisch": "automatic",
+"Start": "Start",
+"Pause": "Pause",
+"Stopp": "Stop",
+"Start drücken, wenn die Stange anfährt. Der Timer rechnet mit linearen Rampen: Hochrampe = Zeit von 0 auf die Geschwindigkeit, Abrampe = von der Geschwindigkeit auf 0. Ist die Stange zu kurz für die volle Geschwindigkeit, wird früher abgebremst. Laufmeter leer = aus der Referenzstange im Laufmeter-Rechner (Hülse aus den Parametern). Schon gewickelt = wenn du den Timer erst später startest (Meter vom Leitstand). Die kleine Anzeige auf der Startseite lässt sich verschieben und öffnet den Timer beim Antippen.": "Press Start when the set starts up. The timer uses linear ramps: ramp-up = time from 0 to the speed, ramp-down = from the speed to 0. If the set is too short for full speed, it brakes earlier. Running metres empty = from the reference set in the running metres calculator (core from the parameters). Already wound = if you start the timer later (metres from the control desk). The small display on the main page can be dragged and opens the timer when tapped.",
+"Eine Kombi": "One combination",
+"Formatstellungen (t)": "Patterns (t)",
+"beliebig": "any",
+"Auftrag in Tonnen auf mehrere Formatstellungen aufteilen (wie in der Prüfung): Die 3 Lösungen mit dem wenigsten Randabfall – mit komplettem Rechenweg.": "Split an order in tonnes over several cutting patterns (as in the exam): the 3 solutions with the least edge waste – with the complete calculation.",
+"Arbeitsbreite unbeschnitten (cm)": "Working width untrimmed (cm)",
+"Randbändel mind. je Seite (cm)": "Edge trim min. per side (cm)",
+"Angezeigte Lösungen": "Solutions shown",
+"Rollenbreiten & Bedarf": "Roll widths & requirement",
+"Beispiel laden (605 cm: 126 / 95 / 84 / 31 cm)": "Load example (605 cm: 126 / 95 / 84 / 31 cm)",
+"Bedarf leer = „Rest nach Anfall“: Diese Breite füllt nur auf, die Menge ergibt sich. Lehrbuch-Regel: In jeder Formatstellung hat die Breite, die damit fertig wird, die meisten Rollen, und der Randbeschnitt ist so klein wie möglich. Rechnerisch geht es manchmal noch etwas besser – das wird darunter extra gezeigt.": "Requirement empty = “rest as it comes”: this width only fills up, the amount follows from the others. Textbook rule: in each pattern the width it finishes has the most rolls, and the edge trim is as small as possible. By pure calculation it is sometimes a little better – that is shown separately below.",
 "Rollenbreiten am Rollenschneider kombinieren: Die Kombis zwischen schmalster und breitester erlaubter Kombibreite, bei denen am wenigsten Ausschuss bleibt.": "Combine roll widths on the winder: the combinations between the narrowest and widest allowed width that leave the least waste.",
 "Kombibreite-Rechner öffnen": "Open combination width calculator",
 "Die Kombis mit dem geringsten Ausschuss": "The combinations with the least waste",

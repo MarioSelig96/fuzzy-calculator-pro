@@ -47,6 +47,8 @@ Die App ist eine einzelne HTML-Datei ohne Abhängigkeiten, ohne Build-Schritt un
 | **Parameter** | Hülsen-Ø, Eisen-Ø, Korrekturfaktor, max. Tambour-Ø, Einheit, Sprache. Untermenü **Design**: Schriftgröße (4 Stufen), 13 Farbdesigns (Slate Steel, Deep Ocean, Midnight, Aurora, Sunset, Daylight, Neon HUD, Glass, Steuerpult, Papier, Black & Gold, Brutal und Graphite – hell sind Daylight, Papier und Brutal), Anordnung und „Zum Startbildschirm hinzufügen“. |
 | **Anordnung** | Jeden Bereich (Ausschuss und Klebestelle einzeln) am Griff ⠿ oben rechts verschieben (oder mit den Pfeiltasten). Griff antippen: Bereich halb breit (zwei nebeneinander), kompakt (ohne Hinweise) oder eingeklappt – so passt z. B. das Ergebnis der Schwarte ohne Scrollen auf den Bildschirm. Alles bleibt auf dem Gerät gespeichert; *Design → Standard-Reihenfolge wiederherstellen* setzt es zurück. |
 | **Neuigkeiten** | Knopf in der Kopfzeile (✦) mit allen neuen Funktionen und Updates auf Deutsch und Englisch; ein roter Punkt zeigt ungelesene Neuigkeiten. |
+| **Formatstellungen (t)** | Zweiter Tab im Kombibreite-Rechner: Auftrag in Tonnen je Rollenbreite mit Mindest-Randbändel je Seite auf mehrere Formatstellungen aufteilen (wie in der Papiermacher-Prüfung). Zeigt die 3 Lösungen mit dem wenigsten Randabfall, t und kg je Breite und den kompletten Rechenweg. |
+| **Stangen-Timer** | Stange virtuell mitwickeln: Geschwindigkeit, Hoch-/Abrampe und Soll-Ø; Laufmeter automatisch aus dem Laufmeter-Rechner. Zeigt Prozent, Ø, Meter, Restzeit und Fertig-Uhrzeit, läuft auch bei geschlossener App weiter; verschiebbare Mini-Anzeige auf der Startseite. |
 | **History** | Jedes errechnete Ergebnis (Schwarte, Klebestellen-Bot, Laufmeter, verschiedene Durchmesser, Kombibreite) wird automatisch gespeichert – nur lokal auf dem Gerät, die letzten 300. Filter je Rechner, antippen lädt die Eingaben wieder. |
 
 ## Begriffe
@@ -174,6 +176,8 @@ Die wichtigsten Funktionen in `index.html`:
 | `abCalc()` | Klebestellen-Bot (k-best-DP über Teilmengen, Alternativen, PM-Wechselgrößen) |
 | `dmCalc()` | Verschiedene Durchmesser (Suche über Anzahl-Kombinationen, geringster Ausschuss) |
 | `kbCalc()` | Kombibreite-Rechner (Rollenbreiten zwischen schmalster und maximaler Kombibreite, geringster Ausschuss) |
+| `kfCalc()` | Formatstellungen in Tonnen (Lehrbuch-Regel, geringster Randabfall) |
+| `stProfile()` | Stangen-Timer (Trapez-/Dreiecksprofil mit Rampen) |
 | `histRecord()`, `histRender()` | History (nur lokal, `localStorage`-Schlüssel `fuzzypro-history`) |
 | `schwForPaper(c, P, L)` | Papierfläche → Schwarte auf einem Tambour mit Verlustring L |
 | `L(de, en)`, `I18N` | Sprache: Texte mit Zahlen über `L()`, feste Texte über die Tabelle `I18N` |

@@ -457,6 +457,42 @@ Beispiel: 200 cm (Anzahl 3) bei 300 bis 320 cm ergibt „Zu breit · 600 cm, 280
 
 Der Rechner plant eine einzelne Kombi. Er verteilt keine Auftragsmenge auf mehrere Kombis. Messerabstände, Mindestbreiten je Rolle und die Zugabe auf die Hülsenbreite rechnet er nicht ein: Sollen sie berücksichtigt werden, die Rollenbreiten mit Zugabe eingeben. Die Ergebnisse werden in der History gespeichert (Filter „Kombibreite“).
 
+## 5e. Formatstellungen in Tonnen (`kfCalc`, Tab 2 im Kombibreite-Rechner)
+
+### Wofür
+Ein Auftrag in Tonnen je Rollenbreite (z. B. 100 t à 126 cm, 120 t à 95 cm, 80 t à 84 cm, 31 cm „Rest nach Anfall“) wird auf mehrere Formatstellungen aufgeteilt – so wie in der Papiermacher-Prüfung.
+
+### Eingaben
+Arbeitsbreite unbeschnitten `W`, Randbändel je Seite `R` (Standard 2 cm), optional max. Rollen pro Kombi, Rollenbreiten mit Bedarf in t. Leerer Bedarf = „Rest nach Anfall“ (füllt nur auf).
+
+### Rechenweg
+- Nutzbare Breite = `W − 2·R`, Randbeschnitt einer Formatstellung = `W − belegte Breite`.
+- Jede Formatstellung macht genau eine bestellte Breite fertig (Hauptbreite):
+  `Gewicht je cm = offene Tonnen der Hauptbreite ÷ (Anzahl × Breite)`.
+- Jede andere Breite bekommt `Anzahl × Breite × Gewicht je cm`, der Rand `Randbeschnitt × Gewicht je cm`. Mitgelaufene Tonnen werden (auf kg gerundet, wie auf dem Papier) von der Bestellung abgezogen; mehr als bestellt ist nicht erlaubt.
+- Gesucht werden alle Reihenfolgen und alle Formatstellungen, in die keine weitere Rolle mehr passt.
+
+### Rangfolge (Lehrbuch-Regel)
+In jeder Formatstellung hat die Hauptbreite die meisten Rollen, und unter den möglichen Formatstellungen wird die mit dem kleinsten Randbeschnitt genommen. Sortiert nach Randabfall gesamt (auf kg gleich → mehr Rollen der Hauptbreiten zuerst). Die rechnerisch beste Aufteilung ohne diese Regel wird zusätzlich aufklappbar gezeigt, wenn sie weniger Randabfall hat.
+
+### Beispiel (Beispiel Nr. 26)
+605 cm, 2 cm Randbändel: 4 × 126 + 95 (Rand 6 cm, 0,198413 t/cm) → 6 × 84 + 95 (Rand 6 cm, 0,158730 t/cm) → 6 × 95 + 31 (Rand 4 cm, 86,072 t ÷ 570 = 0,151004 t/cm). Randabfall 1,190 + 0,952 + 0,604 = **2,747 t**. Ohne Lehrbuch-Regel wären 2,641 t möglich.
+
+## 5f. Stangen-Timer (`stProfile`, `stNow`)
+
+### Wofür
+Eine Stange am Rollenschneider ohne fliegenden Wechsel virtuell mitwickeln: Fortschritt, aktueller Ø, Restzeit und Uhrzeit, wann sie fertig ist.
+
+### Rechenweg
+- Laufmeter `L`: Eingabe oder aus der Referenzstange des Laufmeter-Rechners: `L = M_ref ÷ (n_ref · (D_ref² − H²)) · (D² − H²)`.
+- Lineare Rampen: Hochrampe `t_u` (0 → v), Abrampe `t_d` (v → 0). Meter in den Rampen `v · (t_u + t_d) / 2`.
+- Reicht `L` dafür nicht, wird die Spitzengeschwindigkeit `v_p = √(2·L·v / (t_u + t_d))` (gleiche Beschleunigung, Dreiecksprofil).
+- Gewickelte Meter `m(t)` aus dem Trapez-/Dreiecksprofil, Ø jetzt `d = √(H² + (D² − H²) · m / L)`.
+- Der Start wird als Zeitstempel gespeichert; der Timer läuft deshalb auch bei geschlossener App weiter. „Schon gewickelt“ setzt den Start an die passende Stelle im Profil.
+
+### Beispiel
+2.500 m/min, Rampen je 115 s, 29.003 m: 4.792 m in den Rampen, 9:41 min volle Geschwindigkeit, gesamt 13:31 min.
+
 ## 6. Rundung und Toleranzen
 
 - Alle Ergebnisse werden auf eine Nachkommastelle angezeigt. Intern rechnet die App ungerundet weiter, damit sich Rundungsfehler nicht aufsummieren.

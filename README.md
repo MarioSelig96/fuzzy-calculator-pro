@@ -47,6 +47,8 @@ The app is a single HTML file with no dependencies, no build step and no framewo
 | **Parameters** | Core Ø, spool Ø, correction factor, max. reel Ø, unit, language. Submenu **Design**: font size (4 steps), 13 colour designs (Slate Steel, Deep Ocean, Midnight, Aurora, Sunset, Daylight, Neon HUD, Glass, Control panel, Paper, Black & Gold, Brutal and Graphite – Daylight, Paper and Brutal are light), layout and "Add to home screen". |
 | **Layout** | Every section (waste and splice separately) can be moved by the ⠿ handle at its top right (or with the arrow keys). Tap the handle to make a section half width (two side by side), compact (no hints) or collapsed – so e.g. the build-up result fits on screen without scrolling. Everything is saved on the device; *Design → Restore default order* resets it. |
 | **What’s new** | Button in the header (✦) with all new features and updates in German and English; a red dot marks news you have not seen yet. |
+| **Patterns (t)** | Second tab of the combination width calculator: split an order in tonnes per roll width with a minimum edge trim per side over several cutting patterns (as in the paper technologist exam). Shows the 3 solutions with the least edge waste, t and kg per width and the complete calculation. |
+| **Set timer** | Wind a set virtually: speed, ramp-up/down and target Ø; running metres automatically from the running metres calculator. Shows percent, Ø, metres, time left and finish time, keeps running with the app closed; draggable mini display on the main page. |
 | **History** | Every calculated result (build-up, Splice Bot, running metres, different diameters, combination width) is saved automatically – only locally on the device, the last 300. Filter by calculator, tap to load the inputs again. |
 
 ## Terms
@@ -175,6 +177,8 @@ The most important functions in `index.html`:
 | `abCalc()` | Splice Bot (k-best DP over subsets, alternatives, PM change sizes) |
 | `dmCalc()` | Different diameters (search over count combinations, least waste) |
 | `kbCalc()` | Combination width calculator (roll widths between narrowest and maximum width, least waste) |
+| `kfCalc()` | Patterns in tonnes (textbook rule, least edge waste) |
+| `stProfile()` | Set timer (trapezoid/triangle profile with ramps) |
 | `histRecord()`, `histRender()` | History (local only, `localStorage` key `fuzzypro-history`) |
 | `schwForPaper(c, P, L)` | Paper area → build-up on a reel with loss ring L |
 | `L(de, en)`, `I18N` | Language: texts with numbers via `L()`, fixed texts via the `I18N` table |

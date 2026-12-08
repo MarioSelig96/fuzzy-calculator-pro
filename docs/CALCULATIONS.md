@@ -459,6 +459,42 @@ Example: 200 cm (count 3) at 300 to 320 cm gives “Too wide · 600 cm, 280 cm a
 
 The calculator plans a single combination. It does not spread an order quantity over several combinations. It does not take knife spacing, minimum widths per roll or the core width allowance into account: to include them, enter the roll widths with the allowance. Results are saved in the history (filter “Combination width”).
 
+## 5e. Patterns in tonnes (`kfCalc`, tab 2 of the combination width calculator)
+
+### Purpose
+An order in tonnes per roll width (e.g. 100 t of 126 cm, 120 t of 95 cm, 80 t of 84 cm, 31 cm “rest as it comes”) is split over several cutting patterns – as in the paper technologist exam.
+
+### Inputs
+Untrimmed working width `W`, edge trim per side `R` (default 2 cm), optional max. rolls per combination, roll widths with the requirement in t. Empty requirement = “rest as it comes” (only fills up).
+
+### Calculation
+- Usable width = `W − 2·R`, edge trim of a pattern = `W − used width`.
+- Each pattern finishes exactly one ordered width (main width):
+  `weight per cm = open tonnes of the main width ÷ (count × width)`.
+- Every other width gets `count × width × weight per cm`, the edge trim `edge trim × weight per cm`. These tonnes are subtracted (rounded to kg, as on paper) from the order; more than ordered is not allowed.
+- All orders and all patterns into which no further roll fits are searched.
+
+### Ranking (textbook rule)
+In each pattern the main width has the most rolls, and among the possible patterns the one with the smallest edge trim is used. Sorted by total edge waste (equal to the kg → more main-width rolls first). The best split by pure calculation without this rule is shown additionally (collapsible) if it has less edge waste.
+
+### Example (exercise no. 26)
+605 cm, 2 cm edge trim: 4 × 126 + 95 (trim 6 cm, 0.198413 t/cm) → 6 × 84 + 95 (trim 6 cm, 0.158730 t/cm) → 6 × 95 + 31 (trim 4 cm, 86.072 t ÷ 570 = 0.151004 t/cm). Edge waste 1.190 + 0.952 + 0.604 = **2.747 t**. Without the textbook rule 2.641 t would be possible.
+
+## 5f. Set timer (`stProfile`, `stNow`)
+
+### Purpose
+Wind a set virtually alongside a winder without flying change: progress, current Ø, time left and the clock time it will be done.
+
+### Calculation
+- Running metres `L`: entered, or from the reference set of the running metres calculator: `L = M_ref ÷ (n_ref · (D_ref² − H²)) · (D² − H²)`.
+- Linear ramps: ramp-up `t_u` (0 → v), ramp-down `t_d` (v → 0). Metres in the ramps `v · (t_u + t_d) / 2`.
+- If `L` is shorter than that, the peak speed is `v_p = √(2·L·v / (t_u + t_d))` (same acceleration, triangular profile).
+- Wound metres `m(t)` from the trapezoid/triangle profile, Ø now `d = √(H² + (D² − H²) · m / L)`.
+- The start is stored as a timestamp, so the timer keeps running with the app closed. “Already wound” moves the start to the matching point of the profile.
+
+### Example
+2,500 m/min, ramps 115 s each, 29,003 m: 4,792 m in the ramps, 9:41 min at full speed, 13:31 min in total.
+
 ## 6. Rounding and tolerances
 
 - All results are shown with one decimal place. Internally the app keeps calculating with unrounded values so that rounding errors do not add up.
